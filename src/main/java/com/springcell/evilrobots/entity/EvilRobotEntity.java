@@ -30,6 +30,8 @@ public class EvilRobotEntity extends Monster {
     private boolean malfunctioned;
     private boolean helping;
     private String robotVariant = "unassigned";
+    private int signalJammedTicks;
+    private int proximitySignalLossTicks;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -51,7 +53,7 @@ public class EvilRobotEntity extends Monster {
                 .add(Attributes.ARMOR_TOUGHNESS, 20.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.34D)
-                .add(Attributes.FOLLOW_RANGE, 64.0D);
+                .add(Attributes.FOLLOW_RANGE, 256.0D);
     }
 
     @Override
@@ -69,6 +71,19 @@ public class EvilRobotEntity extends Monster {
         if (level().isClientSide || !huntEnabled || !malfunctioned) return;
         if (getControllingPassenger() instanceof Player) return;
 
+        if (signalJammedTicks > 0) {
+            signalJammedTicks--;
+            setTarget(null);
+            getNavigation().stop();
+            return;
+        }
+        if (proximitySignalLossTicks > 0) {
+            proximitySignalLossTicks--;
+            setTarget(null);
+            getNavigation().stop();
+            return;
+        }
+
         if (helping) {
             Player ally = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(48))
                     .stream().filter(p -> p.isAlive() && !p.isSpectator()
@@ -79,11 +94,20 @@ public class EvilRobotEntity extends Monster {
                     .stream().filter(m -> m != this && !(m instanceof EvilRobotEntity) && m.isAlive())
                     .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
             setTarget(threat);
-        } else if (getTarget() == null || !getTarget().isAlive()
-                || !(getTarget() instanceof Player p) || p.isSpectator()
-                || p.getPersistentData().getBoolean("evilrobots_safe_mode")) {
-            Player target = findTarget();
-            if (target != null) setTarget(target);
+        } else {
+            if (getTarget() instanceof Player current && isEligibleTarget(current)
+                    && distanceToSqr(current) <= 25.0D) {
+                proximitySignalLossTicks = 40;
+                setTarget(null);
+                getNavigation().stop();
+                return;
+            }
+            if (getTarget() == null || !getTarget().isAlive()
+                    || !(getTarget() instanceof Player p) || p.isSpectator()
+                    || p.getPersistentData().getBoolean("evilrobots_safe_mode")) {
+                Player target = findTarget();
+                if (target != null) setTarget(target);
+            }
         }
     }
 
@@ -96,13 +120,29 @@ public class EvilRobotEntity extends Monster {
         String preferredName = getPreferredPlayer();
         if (!preferredName.isBlank()) {
             Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
-            if (preferred != null && preferred.isAlive() && !preferred.isSpectator()
-                    && !preferred.getPersistentData().getBoolean("evilrobots_safe_mode")) return preferred;
+            if (preferred != null && preferred.serverLevel() == serverLevel && isEligibleTarget(preferred)
+                    && distanceToSqr(preferred) <= 65536.0D) return preferred;
         }
-        return level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(64))
-                .stream().filter(p -> p.isAlive() && !p.isSpectator()
-                        && !p.getPersistentData().getBoolean("evilrobots_safe_mode") && !hasPassenger(p))
+        return serverLevel.getServer().getPlayerList().getPlayers().stream()
+                .filter(p -> p.serverLevel() == serverLevel && isEligibleTarget(p)
+                        && distanceToSqr(p) <= 65536.0D)
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
+    }
+
+    private boolean isEligibleTarget(Player player) {
+        return player.isAlive() && !player.isSpectator()
+                && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
+                && !getPassengers().contains(player);
+    }
+
+    public void jamSignalFor(int ticks) {
+        signalJammedTicks = Math.max(signalJammedTicks, ticks);
+        setTarget(null);
+        getNavigation().stop();
+    }
+
+    public boolean isTracking(Player player) {
+        return getTarget() == player;
     }
 
     public static void startHunt() { huntEnabled = true; }
@@ -125,6 +165,8 @@ public class EvilRobotEntity extends Monster {
         tag.putBoolean("RobotActivated", activated);
         tag.putBoolean("RobotMalfunctioned", malfunctioned);
         tag.putBoolean("RobotHelping", helping);
+        tag.putInt("SignalJammedTicks", signalJammedTicks);
+        tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
     }
 
     @Override
@@ -134,6 +176,8 @@ public class EvilRobotEntity extends Monster {
         activated = tag.getBoolean("RobotActivated");
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         helping = tag.getBoolean("RobotHelping");
+        signalJammedTicks = tag.getInt("SignalJammedTicks");
+        proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
     }
 
     public void beginHunt() {
@@ -147,6 +191,8 @@ public class EvilRobotEntity extends Monster {
         activated = false;
         malfunctioned = false;
         helping = false;
+        signalJammedTicks = 0;
+        proximitySignalLossTicks = 0;
         setTarget(null);
         getNavigation().stop();
         ejectPassengers();
