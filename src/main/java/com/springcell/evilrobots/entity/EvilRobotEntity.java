@@ -4,18 +4,24 @@ import com.springcell.evilrobots.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.tags.DamageTypeTags;
 
 public class EvilRobotEntity extends Monster {
     private static boolean huntEnabled;
@@ -26,6 +32,13 @@ public class EvilRobotEntity extends Monster {
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         xpReward = 25;
+        setNoGravity(true);
+        moveControl = new FlyingMoveControl(this, 20, true);
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return new FlyingPathNavigation(this, level);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -43,7 +56,7 @@ public class EvilRobotEntity extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25D, false));
-        goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8D));
+        goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
     }
@@ -127,9 +140,22 @@ public class EvilRobotEntity extends Monster {
     }
 
     @Override public boolean fireImmune() { return true; }
-    @Override public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-        return super.isInvulnerableTo(source) || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE);
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        Entity attacker = source.getEntity();
+        Entity directAttacker = source.getDirectEntity();
+        return super.isInvulnerableTo(source)
+                || source.is(DamageTypeTags.IS_FIRE)
+                || attacker instanceof EvilRobotEntity
+                || directAttacker instanceof EvilRobotEntity;
     }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return false;
+    }
+
     protected String getRobotName() { return "Rogue Robot"; }
     protected String getPreferredPlayer() { return ""; }
 }
