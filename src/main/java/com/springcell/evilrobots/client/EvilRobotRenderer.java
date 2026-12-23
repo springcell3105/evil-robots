@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.UUID;
 
@@ -26,7 +25,7 @@ public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, Play
     }
 
     public static LayerDefinition createLayer() {
-        return LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false),  mesh -> {});
+        return LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64);
     }
 
     @Override
