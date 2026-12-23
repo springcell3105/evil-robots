@@ -3,5 +3,6 @@
   "item.evilrobots.energy_blaster": "Energy Blaster",
   "item.evilrobots.shock_blade": "Shock Blade",
   "item.evilrobots.heavy_hammer": "Heavy Hammer",
-  "entity.evilrobots.evil_robot": "Inactive Evil Robot"
+  "entity.evilrobots.evil_robot": "Inactive Evil Robot",
+  "item.evilrobots.signal_jammer": "Signal Jammer"
 }
