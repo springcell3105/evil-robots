@@ -78,6 +78,7 @@ public class RobotCommands {
                         }
                     }
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                        TraitorSystem.clearTraitorState(player);
                         if (player.getPersistentData().getBoolean(DEATH_SPECTATOR_TAG)) {
                             player.getPersistentData().remove(DEATH_SPECTATOR_TAG);
                             player.setGameMode(GameType.SURVIVAL);
