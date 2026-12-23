@@ -1,10 +1,25 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["IRI", "RDR", "IRI"],
+  "pattern": [
+    "IRI",
+    "RDB",
+    "   "
+  ],
   "key": {
-    "I": {"item": "minecraft:iron_ingot"},
-    "R": {"item": "minecraft:redstone"},
-    "D": {"item": "minecraft:diamond"}
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    }
   },
-  "result": {"item": "evilrobots:energy_blaster"}
+  "result": {
+    "item": "evilrobots:energy_blaster"
+  }
 }
