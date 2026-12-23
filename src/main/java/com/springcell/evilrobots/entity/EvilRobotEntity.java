@@ -103,10 +103,12 @@ public class EvilRobotEntity extends Monster {
         if (rejectedTraitor != null && getTarget() != rejectedTraitor) {
             setTarget(rejectedTraitor);
         }
-        if (getTarget() == null || !getTarget().isAlive()
+        Player priorityTarget = findTarget();
+        if (priorityTarget != null && getTarget() != priorityTarget) {
+            setTarget(priorityTarget);
+        } else if (getTarget() == null || !getTarget().isAlive()
                 || !(getTarget() instanceof Player p) || !isEligibleTarget(p)) {
-            Player target = findTarget();
-            if (target != null) setTarget(target);
+            setTarget(null);
         }
     }
 
