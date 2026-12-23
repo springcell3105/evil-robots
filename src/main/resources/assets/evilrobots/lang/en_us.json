@@ -4,5 +4,9 @@
   "item.evilrobots.shock_blade": "Shock Blade",
   "item.evilrobots.heavy_hammer": "Heavy Hammer",
   "entity.evilrobots.evil_robot": "Inactive Evil Robot",
-  "item.evilrobots.signal_jammer": "Signal Jammer"
+  "item.evilrobots.signal_jammer": "Signal Jammer",
+  "item.evilrobots.springcell_robot": "Springcell4216 Robot",
+  "item.evilrobots.furkanprime_robot": "Furkanprime Robot",
+  "item.evilrobots.itsselo2_robot": "itsselo2 Robot",
+  "item.evilrobots.buyukkfc_robot": "Büyükkfc Robot"
 }
