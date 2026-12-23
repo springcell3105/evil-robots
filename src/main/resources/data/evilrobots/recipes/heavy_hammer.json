@@ -1,10 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["IDI", "ISI", " S "],
+  "pattern": [
+    "IDI",
+    "S S",
+    "   "
+  ],
   "key": {
-    "I": {"item": "minecraft:iron_block"},
-    "D": {"item": "minecraft:diamond"},
-    "S": {"item": "minecraft:stick"}
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
   },
-  "result": {"item": "evilrobots:heavy_hammer"}
+  "result": {
+    "item": "evilrobots:heavy_hammer"
+  }
 }
