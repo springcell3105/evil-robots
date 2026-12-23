@@ -15,6 +15,8 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import java.util.HashSet;
+import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public class RobotCommands {
@@ -52,15 +54,51 @@ public class RobotCommands {
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
                     var server = context.getSource().getServer();
-                    EvilRobotEntity.startHunt();
-                    int count = 0;
+                    Set<String> requiredVariants = Set.of(
+                            "springcell4216", "furkanprime", "itsselo2", "buyukpopeyes");
+                    Set<String> preparedVariants = new HashSet<>();
+                    java.util.List<EvilRobotEntity> allRobots = new java.util.ArrayList<>();
+
                     for (var level : server.getAllLevels()) {
                         var robots = level.getEntitiesOfClass(EvilRobotEntity.class,
                                 new net.minecraft.world.phys.AABB(-3.0E7, level.getMinBuildHeight(), -3.0E7,
                                         3.0E7, level.getMaxBuildHeight(), 3.0E7));
-                        robots.forEach(EvilRobotEntity::beginHunt);
-                        count += robots.size();
+                        for (EvilRobotEntity robot : robots) {
+                            allRobots.add(robot);
+                            if (!robot.isActivated()) {
+                                context.getSource().sendFailure(Component.literal(
+                                        "§cBaşlatılamadı! " + robot.getName().getString()
+                                                + " henüz Robot Core almamış. Önce her robota bir Robot Core tak."));
+                                return 0;
+                            }
+                            String variant = robot.getRobotVariant();
+                            if (!requiredVariants.contains(variant)) {
+                                context.getSource().sendFailure(Component.literal(
+                                        "§cBaşlatılamadı! Bir robotun varyantı ayarlanmamış. /robotvariant ile dört varyantı tamamla."));
+                                return 0;
+                            }
+                            preparedVariants.add(variant);
+                        }
                     }
+
+                    if (allRobots.isEmpty()) {
+                        context.getSource().sendFailure(Component.literal(
+                                "§cBaşlatılamadı! Önce dört robot varyantını da oluşturup hazırlamalısın."));
+                        return 0;
+                    }
+
+                    Set<String> missingVariants = new HashSet<>(requiredVariants);
+                    missingVariants.removeAll(preparedVariants);
+                    if (!missingVariants.isEmpty()) {
+                        context.getSource().sendFailure(Component.literal(
+                                "§cBaşlatılamadı! Dört robot varyantının tamamı hazır değil. Eksik varyant sayısı: "
+                                        + missingVariants.size() + "."));
+                        return 0;
+                    }
+
+                    EvilRobotEntity.startHunt();
+                    allRobots.forEach(EvilRobotEntity::beginHunt);
+                    int count = allRobots.size();
                     context.getSource().sendSuccess(() -> Component.literal("§cEvil Robots saldırısı başladı!"), true);
                     return count;
                 }));
