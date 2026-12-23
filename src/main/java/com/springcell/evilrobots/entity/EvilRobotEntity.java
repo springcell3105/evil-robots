@@ -69,7 +69,8 @@ public class EvilRobotEntity extends Monster {
 
         if (helping) {
             Player ally = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(48))
-                    .stream().filter(p -> p.isAlive() && !p.isSpectator()\n                        && !p.getPersistentData().getBoolean("evilrobots_safe_mode") && !hasPassenger(p))
+                    .stream().filter(p -> p.isAlive() && !p.isSpectator()
+                        && !p.getPersistentData().getBoolean("evilrobots_safe_mode") && !hasPassenger(p))
                     .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
             if (ally != null && distanceToSqr(ally) > 9) getNavigation().moveTo(ally, 1.15D);
             Monster threat = level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(24))
@@ -77,7 +78,8 @@ public class EvilRobotEntity extends Monster {
                     .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
             setTarget(threat);
         } else if (getTarget() == null || !getTarget().isAlive()
-                || !(getTarget() instanceof Player p) || p.isSpectator()\n                || p.getPersistentData().getBoolean("evilrobots_safe_mode")) {
+                || !(getTarget() instanceof Player p) || p.isSpectator()
+                || p.getPersistentData().getBoolean("evilrobots_safe_mode")) {
             Player target = findTarget();
             if (target != null) setTarget(target);
         }
@@ -92,10 +94,12 @@ public class EvilRobotEntity extends Monster {
         String preferredName = getPreferredPlayer();
         if (!preferredName.isBlank()) {
             Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
-            if (preferred != null && preferred.isAlive() && !preferred.isSpectator()\n                    && !preferred.getPersistentData().getBoolean("evilrobots_safe_mode")) return preferred;
+            if (preferred != null && preferred.isAlive() && !preferred.isSpectator()
+                    && !preferred.getPersistentData().getBoolean("evilrobots_safe_mode")) return preferred;
         }
         return level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(64))
-                .stream().filter(p -> p.isAlive() && !p.isSpectator()\n                        && !p.getPersistentData().getBoolean("evilrobots_safe_mode") && !hasPassenger(p))
+                .stream().filter(p -> p.isAlive() && !p.isSpectator()
+                        && !p.getPersistentData().getBoolean("evilrobots_safe_mode") && !hasPassenger(p))
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
     }
 
