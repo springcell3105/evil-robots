@@ -2,6 +2,7 @@ package com.springcell.evilrobots.entity;
 
 import com.springcell.evilrobots.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -28,6 +29,7 @@ public class EvilRobotEntity extends Monster {
     private boolean activated;
     private boolean malfunctioned;
     private boolean helping;
+    private String robotVariant = "unassigned";
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -106,6 +108,34 @@ public class EvilRobotEntity extends Monster {
     public static void startHunt() { huntEnabled = true; }
     public static void stopHunt() { huntEnabled = false; }
 
+    public void setRobotVariant(String variant) {
+        this.robotVariant = variant;
+        if (activated || malfunctioned) {
+            setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
+            setCustomNameVisible(true);
+        }
+    }
+
+    public String getRobotVariant() { return robotVariant; }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("RobotVariant", robotVariant);
+        tag.putBoolean("RobotActivated", activated);
+        tag.putBoolean("RobotMalfunctioned", malfunctioned);
+        tag.putBoolean("RobotHelping", helping);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        robotVariant = tag.getString("RobotVariant");
+        activated = tag.getBoolean("RobotActivated");
+        malfunctioned = tag.getBoolean("RobotMalfunctioned");
+        helping = tag.getBoolean("RobotHelping");
+    }
+
     public void beginHunt() {
         activated = true;
         malfunctioned = true;
@@ -160,6 +190,23 @@ public class EvilRobotEntity extends Monster {
         return false;
     }
 
-    protected String getRobotName() { return "Rogue Robot"; }
-    protected String getPreferredPlayer() { return ""; }
+    protected String getRobotName() {
+        return switch (robotVariant) {
+            case "springcell4216" -> "Springcell4216";
+            case "furkanprime" -> "Furkanprime";
+            case "itsselo2" -> "itsselo2";
+            case "buyukpopeyes" -> "büyükpopeyes";
+            default -> "Rogue Robot";
+        };
+    }
+
+    protected String getPreferredPlayer() {
+        return switch (robotVariant) {
+            case "springcell4216" -> "springcell3105";
+            case "furkanprime" -> "furkan1359";
+            case "itsselo2" -> "itsselo1";
+            case "buyukpopeyes" -> "minikkfc";
+            default -> "";
+        };
+    }
 }
