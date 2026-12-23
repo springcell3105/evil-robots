@@ -2,6 +2,7 @@ package com.springcell.evilrobots.registry;
 
 import com.springcell.evilrobots.EvilRobots;
 import com.springcell.evilrobots.item.RobotAssemblyItem;
+import com.springcell.evilrobots.item.StatusTabletItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -15,6 +16,8 @@ public class ModItems {
     public static final RegistryObject<Item> BUYUKKFC_ROBOT = ITEMS.register("buyukkfc_robot", () -> new RobotAssemblyItem("buyukpopeyes", new Item.Properties()));
     public static final RegistryObject<Item> ROBOT_TAB_ICON = ITEMS.register("robot_tab_icon",
             () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> STATUS_TABLET = ITEMS.register("status_tablet",
+            () -> new StatusTabletItem(new Item.Properties()));
     public static final RegistryObject<Item> ROBOT_CORE = ITEMS.register("robot_core",
             () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> ENERGY_BLASTER = ITEMS.register("energy_blaster",
