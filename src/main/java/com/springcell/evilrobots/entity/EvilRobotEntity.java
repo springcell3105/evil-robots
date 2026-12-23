@@ -15,7 +15,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
@@ -68,9 +67,6 @@ public class EvilRobotEntity extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.5D, false));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10,
-                true, false, entity -> huntEnabled && malfunctioned
-                        && entity instanceof Player target && isEligibleTarget(target)));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -104,24 +100,16 @@ public class EvilRobotEntity extends Monster {
             getNavigation().stop();
             return;
         }
-        // Hedef taramasını her tick yerine yarım saniyede bir yap; büyük AABB taramasından kaçın.
-        if (tickCount % 10 != 0) return;
-        if (!(level() instanceof ServerLevel serverLevel)) return;
-        Player rejectedTraitor = serverLevel.getServer().getPlayerList().getPlayers().stream()
-                .filter(p -> p.level() == serverLevel && isEligibleTarget(p)
-                        && p.getPersistentData().getBoolean("evilrobots_traitor_declined"))
-                .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
-        if (rejectedTraitor != null && getTarget() != rejectedTraitor) {
-            setTarget(rejectedTraitor);
-        }
-        Player priorityTarget = findTarget();
-        if (priorityTarget != null && getTarget() != priorityTarget) {
-            setTarget(priorityTarget);
-        } else if (getTarget() == null || !getTarget().isAlive()
-                || !(getTarget() instanceof Player p) || !isEligibleTarget(p)) {
+        // Hedef taramasını saniyede bir yap; hedef geçerliyse her tick yeniden arama.
+        if (tickCount % 20 != 0) return;
+        if (getTarget() instanceof Player current && !isEligibleTarget(current)) {
             setTarget(null);
         }
-        setAggressive(getTarget() != null);
+        Player selectedTarget = findTarget();
+        if (selectedTarget != null && getTarget() != selectedTarget) {
+            setTarget(selectedTarget);
+        }
+        setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
     }
 
     @Override
@@ -169,21 +157,33 @@ public class EvilRobotEntity extends Monster {
     }
 
     private Player findTarget() {
-        if (!(level() instanceof ServerLevel serverLevel)) return null;
-        Player traitorTarget = serverLevel.getServer().getPlayerList().getPlayers().stream()
-                .filter(p -> p.level() == serverLevel && isEligibleTarget(p)
-                        && p.getPersistentData().getBoolean("evilrobots_traitor_declined"))
-                .min((x, y) -> Double.compare(distanceToSqr(x), distanceToSqr(y))).orElse(null);
-        if (traitorTarget != null) return traitorTarget;
+        // Yalnızca aynı boyuttaki oyuncuları tara; tüm sunucudaki oyuncu listesini dolaşma.
         String preferredName = getPreferredPlayer();
-        if (!preferredName.isBlank()) {
-            Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
-            if (preferred != null && preferred.level() == serverLevel && isEligibleTarget(preferred)
-                     ) return preferred;
+        Player preferred = null;
+        Player nearest = null;
+        Player rejectedTraitor = null;
+        double nearestDistance = Double.MAX_VALUE;
+        double traitorDistance = Double.MAX_VALUE;
+
+        for (Player candidate : level().players()) {
+            if (!isEligibleTarget(candidate)) continue;
+            double distance = distanceToSqr(candidate);
+            if (candidate.getPersistentData().getBoolean("evilrobots_traitor_declined")) {
+                if (distance < traitorDistance) {
+                    traitorDistance = distance;
+                    rejectedTraitor = candidate;
+                }
+            }
+            if (!preferredName.isBlank() && preferredName.equals(candidate.getGameProfile().getName())) {
+                preferred = candidate;
+            }
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
         }
-        return serverLevel.getServer().getPlayerList().getPlayers().stream()
-                .filter(p -> p.level() == serverLevel && isEligibleTarget(p))
-                .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
+        if (rejectedTraitor != null) return rejectedTraitor;
+        return preferred != null ? preferred : nearest;
     }
 
     private boolean isEligibleTarget(Player player) {
