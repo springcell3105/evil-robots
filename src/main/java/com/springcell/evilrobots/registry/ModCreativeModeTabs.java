@@ -27,7 +27,7 @@ public class ModCreativeModeTabs {
     public static final RegistryObject<CreativeModeTab> EVIL_ROBOT_ROBOTS =
             TABS.register("evil_robot_robots", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.evilrobots.evil_robot_robots"))
-                    .icon(() -> new ItemStack(ModItems.ROBOT_CORE.get()))
+                    .icon(() -> new ItemStack(ModItems.ROBOT_TAB_ICON.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.ROBOT_CORE.get());
                         output.accept(ModItems.SPRINGCELL_ROBOT.get());
