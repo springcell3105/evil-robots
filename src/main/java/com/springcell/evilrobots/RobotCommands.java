@@ -131,6 +131,19 @@ public class RobotCommands {
                     return count;
                 }));
 
+        event.getDispatcher().register(Commands.literal("unpossess")
+                .requires(source -> source.getEntity() instanceof ServerPlayer)
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    if (player.getCamera() == player) {
+                        context.getSource().sendFailure(Component.literal("Şu anda bir robotu kontrol etmiyorsun."));
+                        return 0;
+                    }
+                    player.setCamera(player);
+                    context.getSource().sendSuccess(() -> Component.literal("§aRobot kontrolünden çıktın."), false);
+                    return 1;
+                }));
+
         event.getDispatcher().register(Commands.literal("possess")
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
