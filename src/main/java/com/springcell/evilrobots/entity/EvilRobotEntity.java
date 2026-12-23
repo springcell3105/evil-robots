@@ -2,6 +2,7 @@ package com.springcell.evilrobots.entity;
 
 import com.springcell.evilrobots.registry.ModItems;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -111,7 +112,7 @@ public class EvilRobotEntity extends Monster {
         super.travel(travelVector);
     }
 
-    public void remoteControl(Player controller, float yaw, float pitch, float forward,
+    public void remoteControl(ServerPlayer controller, float yaw, float pitch, float forward,
                               float strafe, boolean jump, boolean sneak, boolean attack) {
         if (!controller.isSpectator() || controller.getCamera() != this) return;
         remoteControlTicks = 3;
