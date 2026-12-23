@@ -5,6 +5,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.EntityType;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -13,6 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public class RobotCommands {
     private static final String DEATH_SPECTATOR_TAG = "evilrobots_death_spectator";
+    private static final String SAFE_MODE_TAG = "evilrobots_safe_mode";
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
