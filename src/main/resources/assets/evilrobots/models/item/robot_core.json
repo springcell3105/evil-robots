@@ -1,1 +1,1 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"evilrobots:item/robot_core"}}
+{"parent":"minecraft:item/generated","textures":{"layer0":"evilrobots:item/robot_core"},"elements":[{"from":[7,4,5],"to":[11,8,9],"faces":{"north":{"uv":[0,0,4,4],"texture":"#layer0"},"east":{"uv":[0,4,4,8],"texture":"#layer0"},"south":{"uv":[4,0,8,4],"texture":"#layer0"},"west":{"uv":[4,4,8,8],"texture":"#layer0"},"up":{"uv":[0,8,4,12],"texture":"#layer0"},"down":{"uv":[8,0,12,4],"texture":"#layer0"}}}],"display":{"thirdperson_righthand":{"translation":[-1,1.75,-1]}}}
