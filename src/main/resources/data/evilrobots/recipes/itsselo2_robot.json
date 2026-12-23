@@ -1,21 +1,24 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IRI",
-    "RGO",
-    "IRI"
+    "IGI",
+    "ROR",
+    "ISI"
   ],
   "key": {
     "I": {
       "item": "minecraft:iron_block"
     },
+    "G": {
+      "item": "minecraft:glass"
+    },
     "R": {
       "item": "minecraft:redstone"
     },
-    "G": {
+    "O": {
       "item": "minecraft:observer"
     },
-    "O": {
+    "S": {
       "item": "minecraft:iron_ingot"
     }
   },
