@@ -34,7 +34,7 @@ public class RobotCommands {
     private static final String ROBOT_DEATH_PENDING = "evilrobots_robot_death_pending";
     private static final String POSSESSED = "evilrobots_possessed";
     private static final String POSSESSION_DATA = "evilrobots_possession_data";
-    private static final String HIDDEN_TEAM = "evilrobots_hidden_robots";
+    private static final String HIDDEN_TEAM_PREFIX = "er_";
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
@@ -300,6 +300,9 @@ public class RobotCommands {
         snapshot.putDouble("armor", base(player, Attributes.ARMOR));
         snapshot.putDouble("toughness", base(player, Attributes.ARMOR_TOUGHNESS));
         snapshot.putDouble("speed", base(player, Attributes.MOVEMENT_SPEED));
+        snapshot.putDouble("flyingSpeed", base(player, Attributes.FLYING_SPEED));
+        snapshot.putDouble("knockbackResistance", base(player, Attributes.KNOCKBACK_RESISTANCE));
+        snapshot.putString("originalTeam", player.getTeam() == null ? "" : player.getTeam().getName());
         snapshot.putBoolean("mayfly", player.getAbilities().mayfly);
         snapshot.putBoolean("flying", player.getAbilities().flying);
         snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
@@ -308,9 +311,10 @@ public class RobotCommands {
         data.putString("evilrobots_robot_variant", robot.getRobotVariant());
 
         var scoreboard = player.serverLevel().getScoreboard();
-        PlayerTeam hidden = scoreboard.getPlayerTeam(HIDDEN_TEAM);
+        String teamName = HIDDEN_TEAM_PREFIX + robot.getRobotVariant();
+        PlayerTeam hidden = scoreboard.getPlayerTeam(teamName);
         if (hidden == null) {
-            hidden = scoreboard.addPlayerTeam(HIDDEN_TEAM);
+            hidden = scoreboard.addPlayerTeam(teamName);
             hidden.setNameTagVisibility(Team.Visibility.NEVER);
             hidden.setDeathMessageVisibility(Team.Visibility.NEVER);
         }
@@ -321,6 +325,8 @@ public class RobotCommands {
         setBase(player, Attributes.ARMOR, robot.getAttribute(Attributes.ARMOR).getValue());
         setBase(player, Attributes.ARMOR_TOUGHNESS, robot.getAttribute(Attributes.ARMOR_TOUGHNESS).getValue());
         setBase(player, Attributes.MOVEMENT_SPEED, robot.getAttribute(Attributes.MOVEMENT_SPEED).getValue());
+        setBase(player, Attributes.FLYING_SPEED, robot.getAttribute(Attributes.FLYING_SPEED).getValue());
+        setBase(player, Attributes.KNOCKBACK_RESISTANCE, robot.getAttribute(Attributes.KNOCKBACK_RESISTANCE).getValue());
         player.setHealth(player.getMaxHealth());
         player.teleportTo(robot.getX(), robot.getY(), robot.getZ());
         player.setYRot(robot.getYRot());
@@ -352,13 +358,19 @@ public class RobotCommands {
         setBase(player, Attributes.ARMOR, snapshot.getDouble("armor"));
         setBase(player, Attributes.ARMOR_TOUGHNESS, snapshot.getDouble("toughness"));
         setBase(player, Attributes.MOVEMENT_SPEED, snapshot.getDouble("speed"));
+        setBase(player, Attributes.FLYING_SPEED, snapshot.getDouble("flyingSpeed"));
+        setBase(player, Attributes.KNOCKBACK_RESISTANCE, snapshot.getDouble("knockbackResistance"));
         player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
         player.getAbilities().mayfly = snapshot.getBoolean("mayfly");
         player.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
         player.getAbilities().instabuild = snapshot.getBoolean("instabuild");
         player.onUpdateAbilities();
-        PlayerTeam team = player.serverLevel().getScoreboard().getPlayerTeam(HIDDEN_TEAM);
-        if (team != null) player.serverLevel().getScoreboard().removePlayerFromTeam(player.getScoreboardName(), team);
+        var scoreboard = player.serverLevel().getScoreboard();
+        PlayerTeam team = scoreboard.getPlayerTeam(HIDDEN_TEAM_PREFIX + data.getString("evilrobots_robot_variant"));
+        if (team != null) scoreboard.removePlayerFromTeam(player.getScoreboardName(), team);
+        String originalTeam = snapshot.getString("originalTeam");
+        PlayerTeam previousTeam = originalTeam.isEmpty() ? null : scoreboard.getPlayerTeam(originalTeam);
+        if (previousTeam != null) scoreboard.addPlayerToTeam(player.getScoreboardName(), previousTeam);
         data.remove(POSSESSED);
         data.remove(POSSESSION_DATA);
         data.remove("evilrobots_robot_variant");
