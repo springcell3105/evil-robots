@@ -14,12 +14,21 @@ public class ClientRobotControl {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !(mc.getCameraEntity() instanceof EvilRobotEntity robot)) return;
-        float forward = (mc.options.keyUp.isDown() ? 1.0F : 0.0F)
-                - (mc.options.keyDown.isDown() ? 1.0F : 0.0F);
-        float strafe = (mc.options.keyRight.isDown() ? 1.0F : 0.0F)
-                - (mc.options.keyLeft.isDown() ? 1.0F : 0.0F);
-        RobotControlNetwork.send(robot.getYRot(), robot.getXRot(), forward, strafe,
-                mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), mc.options.keyAttack.consumeClick());
+        if (mc.player == null) return;
+        if (mc.getCameraEntity() instanceof EvilRobotEntity robot) {
+            float forward = (mc.options.keyUp.isDown() ? 1.0F : 0.0F)
+                    - (mc.options.keyDown.isDown() ? 1.0F : 0.0F);
+            float strafe = (mc.options.keyRight.isDown() ? 1.0F : 0.0F)
+                    - (mc.options.keyLeft.isDown() ? 1.0F : 0.0F);
+            RobotControlNetwork.send(robot.getYRot(), robot.getXRot(), forward, strafe,
+                    mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), mc.options.keyAttack.consumeClick());
+            return;
+        }
+        if (mc.player.getTeam() != null
+                && mc.player.getTeam().getName().equals("er_springcell4216")
+                && mc.player.getPersistentData().getBoolean("evilrobots_possessed")
+                && mc.options.keyAttack.consumeClick()) {
+            RobotControlNetwork.sendLaser();
+        }
     }
 }
