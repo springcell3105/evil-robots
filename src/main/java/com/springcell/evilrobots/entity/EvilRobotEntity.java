@@ -147,7 +147,8 @@ public class EvilRobotEntity extends Monster {
         Vec3 flatForward = new Vec3(-Math.sin(Math.toRadians(yaw)), 0.0D,
                 Math.cos(Math.toRadians(yaw))).normalize();
         Vec3 right = new Vec3(flatForward.z, 0.0D, -flatForward.x);
-        Vec3 motion = flatForward.scale(forward).add(right.scale(strafe));
+        // W/S follows the camera pitch, allowing the robot to fly where it aims.
+        Vec3 motion = look.scale(forward).add(right.scale(strafe));
         if (motion.lengthSqr() > 1.0D) motion = motion.normalize();
         double vertical = (jump ? 0.65D : 0.0D) - (sneak ? 0.65D : 0.0D);
         move(MoverType.SELF, new Vec3(motion.x * 0.75D, vertical, motion.z * 0.75D));
