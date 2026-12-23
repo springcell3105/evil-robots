@@ -1,14 +1,17 @@
 package com.springcell.evilrobots;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.springcell.evilrobots.entity.EvilRobotEntity;
 import net.minecraft.commands.Commands;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameType;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -20,7 +23,6 @@ public class RobotCommands {
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
-
         event.getDispatcher().register(Commands.literal("robotvariant")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.argument("variant", StringArgumentType.word())
@@ -59,7 +61,7 @@ public class RobotCommands {
                         robots.forEach(EvilRobotEntity::beginHunt);
                         count += robots.size();
                     }
-                    context.getSource().sendSuccess(() -> Component.literal("§cEvil Robots avı başlattı!"), true);
+                    context.getSource().sendSuccess(() -> Component.literal("§cEvil Robots saldırısı başladı!"), true);
                     return count;
                 }));
         event.getDispatcher().register(Commands.literal("restart")
@@ -157,11 +159,6 @@ public class RobotCommands {
                             context.getSource().sendFailure(Component.literal("Hedef bulunamadı. /possess yazıp önerilen hedeflerden birini seç."));
                             return 0;
                         })));
-
-        event.getDispatcher().register(Commands.literal("robotmode")
-                .requires(source -> source.getEntity() instanceof ServerPlayer)
-                .then(Commands.literal("help").executes(context -> setMode(context.getSource().getPlayerOrException(), true, context.getSource())))
-                .then(Commands.literal("hunt").executes(context -> setMode(context.getSource().getPlayerOrException(), false, context.getSource()))));
     }
 
     private static int possessRobot(ServerPlayer player, EvilRobotEntity robot,
@@ -176,24 +173,10 @@ public class RobotCommands {
         }
         player.stopRiding();
         player.startRiding(robot, true);
-        robot.setHelping(false);
         source.sendSuccess(() -> Component.literal("§a" + robot.getName().getString()
-                + " bedenini ele geçirdin. /robotmode help veya /robotmode hunt"), false);
+                + " bedenini ele geçirdin. Hareketlerin robotu kontrol edecek."), false);
         return 1;
     }
-
-    private static int setMode(ServerPlayer player, boolean help, net.minecraft.commands.CommandSourceStack source) {
-        if (!(player.getVehicle() instanceof EvilRobotEntity robot)) {
-            source.sendFailure(Component.literal("Önce /possess ile bir robotun bedenini ele geçir."));
-            return 0;
-        }
-        robot.setHelping(help);
-        source.sendSuccess(() -> Component.literal(help
-                ? "§aYardım modu: robot diğer oyuncuları koruyacak."
-                : "§cAv modu: robot diğer oyuncuları avlayacak."), false);
-        return 1;
-    }
-
 
     @SubscribeEvent
     public static void onDragonDeath(LivingDeathEvent event) {
