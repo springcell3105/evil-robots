@@ -120,11 +120,11 @@ public class EvilRobotEntity extends Monster {
         String preferredName = getPreferredPlayer();
         if (!preferredName.isBlank()) {
             Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
-            if (preferred != null && preferred.serverLevel() == serverLevel && isEligibleTarget(preferred)
+            if (preferred != null && preferred.level() == serverLevel && isEligibleTarget(preferred)
                    ) return preferred;
         }
         return serverLevel.getServer().getPlayerList().getPlayers().stream()
-                .filter(p -> p.serverLevel() == serverLevel && isEligibleTarget(p))
+                .filter(p -> p.level() == serverLevel && isEligibleTarget(p))
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
     }
 
