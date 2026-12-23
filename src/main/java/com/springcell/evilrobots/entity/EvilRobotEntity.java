@@ -33,6 +33,8 @@ public class EvilRobotEntity extends Monster {
     private String robotVariant = "unassigned";
     private int signalJammedTicks;
     private int proximitySignalLossTicks;
+    private int remoteControlTicks;
+    private int remoteAttackCooldown;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -72,7 +74,9 @@ public class EvilRobotEntity extends Monster {
         super.tick();
         if (level().isClientSide) return;
 
-        if (getControllingPassenger() instanceof Player) {
+        if (remoteAttackCooldown > 0) remoteAttackCooldown--;
+        if (remoteControlTicks > 0) {
+            remoteControlTicks--;
             setTarget(null);
             getNavigation().stop();
             return;
@@ -118,30 +122,39 @@ public class EvilRobotEntity extends Monster {
 
     @Override
     public void travel(Vec3 travelVector) {
-        if (getControllingPassenger() instanceof Player controller) {
-            setYRot(controller.getYRot());
-            setXRot(controller.getXRot());
-            yRotO = getYRot();
-            xRotO = getXRot();
-
-            float forward = controller.zza;
-            float strafe = controller.xxa;
-            Vec3 look = getLookAngle();
-            Vec3 horizontalForward = new Vec3(look.x, 0.0D, look.z);
-            if (horizontalForward.lengthSqr() > 1.0E-6D) horizontalForward = horizontalForward.normalize();
-            Vec3 right = new Vec3(-horizontalForward.z, 0.0D, horizontalForward.x);
-            Vec3 movement = horizontalForward.scale(forward).add(right.scale(strafe));
-            if (movement.lengthSqr() > 1.0D) movement = movement.normalize();
-
-            // Kamera yukarı/aşağı bakarken ileri hareket uçuş yüksekliğini de kontrol eder.
-            double vertical = -look.y * forward;
-            if (controller.isShiftKeyDown()) vertical = -1.0D;
-            setDeltaMovement(movement.x * 0.85D, vertical * 0.65D, movement.z * 0.85D);
-            move(MoverType.SELF, getDeltaMovement());
-            setDeltaMovement(Vec3.ZERO);
-            return;
-        }
         super.travel(travelVector);
+    }
+
+    public void remoteControl(Player controller, float yaw, float pitch, float forward,
+                              float strafe, boolean jump, boolean sneak, boolean attack) {
+        if (!controller.isSpectator() || controller.getCamera() != this) return;
+        remoteControlTicks = 3;
+        setYRot(yaw);
+        setXRot(pitch);
+        yRotO = yaw;
+        xRotO = pitch;
+        Vec3 look = getLookAngle();
+        Vec3 flatForward = new Vec3(-Math.sin(Math.toRadians(yaw)), 0.0D,
+                Math.cos(Math.toRadians(yaw))).normalize();
+        Vec3 right = new Vec3(-flatForward.z, 0.0D, flatForward.x);
+        Vec3 motion = flatForward.scale(forward).add(right.scale(strafe));
+        if (motion.lengthSqr() > 1.0D) motion = motion.normalize();
+        double vertical = (jump ? 0.65D : 0.0D) - (sneak ? 0.65D : 0.0D);
+        move(MoverType.SELF, new Vec3(motion.x * 0.75D, vertical, motion.z * 0.75D));
+        setDeltaMovement(Vec3.ZERO);
+        if (attack && remoteAttackCooldown == 0) {
+            Vec3 eye = getEyePosition();
+            Vec3 end = eye.add(look.scale(3.5D));
+            var box = getBoundingBox().expandTowards(look.scale(3.5D)).inflate(0.8D);
+            var target = level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                    e -> e != this && e.isAlive() && !(e instanceof EvilRobotEntity))
+                    .stream().filter(e -> e.getBoundingBox().clip(eye, end).isPresent())
+                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
+            if (target != null) {
+                doHurtTarget(target);
+                remoteAttackCooldown = 10;
+            }
+        }
     }
 
     private Player findTarget() {
@@ -229,6 +242,8 @@ public class EvilRobotEntity extends Monster {
         setTarget(null);
         getNavigation().stop();
         ejectPassengers();
+        remoteControlTicks = 0;
+        remoteAttackCooldown = 0;
     }
 
     public boolean isActivated() { return activated; }
