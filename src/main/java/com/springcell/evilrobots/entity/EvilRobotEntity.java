@@ -89,13 +89,6 @@ public class EvilRobotEntity extends Monster {
             getNavigation().stop();
             return;
         }
-        if (proximitySignalLossTicks > 0) {
-            proximitySignalLossTicks--;
-            setTarget(null);
-            getNavigation().stop();
-            return;
-        }
-
         // Hedef taramasını her tick yerine yarım saniyede bir yap; büyük AABB taramasından kaçın.
         if (tickCount % 10 != 0) return;
         if (!(level() instanceof ServerLevel serverLevel)) return;
@@ -105,13 +98,6 @@ public class EvilRobotEntity extends Monster {
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
         if (rejectedTraitor != null && getTarget() != rejectedTraitor) {
             setTarget(rejectedTraitor);
-        }
-        if (getTarget() instanceof Player current && isEligibleTarget(current)
-                && distanceToSqr(current) <= 25.0D) {
-            proximitySignalLossTicks = 40;
-            setTarget(null);
-            getNavigation().stop();
-            return;
         }
         if (getTarget() == null || !getTarget().isAlive()
                 || !(getTarget() instanceof Player p) || !isEligibleTarget(p)) {
@@ -168,10 +154,10 @@ public class EvilRobotEntity extends Monster {
         if (!preferredName.isBlank()) {
             Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
             if (preferred != null && preferred.level() == serverLevel && isEligibleTarget(preferred)
-                    && distanceToSqr(preferred) > 25.0D) return preferred;
+                     ) return preferred;
         }
         return serverLevel.getServer().getPlayerList().getPlayers().stream()
-                .filter(p -> p.level() == serverLevel && isEligibleTarget(p) && distanceToSqr(p) > 25.0D)
+                .filter(p -> p.level() == serverLevel && isEligibleTarget(p))
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
     }
 
