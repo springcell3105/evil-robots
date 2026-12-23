@@ -90,6 +90,7 @@ public class EvilRobotEntity extends Monster {
         }
         // Hunt kapalıyken hedef seçilmesini veya yarım kalmış saldırıların sürmesini engelle.
         if (!huntEnabled || !malfunctioned) {
+            setAggressive(false);
             if (getTarget() != null) setTarget(null);
             if (!getNavigation().isDone()) getNavigation().stop();
             return;
@@ -97,6 +98,7 @@ public class EvilRobotEntity extends Monster {
 
         if (signalJammedTicks > 0) {
             signalJammedTicks--;
+            setAggressive(false);
             setTarget(null);
             getNavigation().stop();
             return;
@@ -118,6 +120,7 @@ public class EvilRobotEntity extends Monster {
                 || !(getTarget() instanceof Player p) || !isEligibleTarget(p)) {
             setTarget(null);
         }
+        setAggressive(getTarget() != null);
     }
 
     @Override
@@ -136,7 +139,7 @@ public class EvilRobotEntity extends Monster {
         Vec3 look = getLookAngle();
         Vec3 flatForward = new Vec3(-Math.sin(Math.toRadians(yaw)), 0.0D,
                 Math.cos(Math.toRadians(yaw))).normalize();
-        Vec3 right = new Vec3(-flatForward.z, 0.0D, flatForward.x);
+        Vec3 right = new Vec3(flatForward.z, 0.0D, -flatForward.x);
         Vec3 motion = flatForward.scale(forward).add(right.scale(strafe));
         if (motion.lengthSqr() > 1.0D) motion = motion.normalize();
         double vertical = (jump ? 0.65D : 0.0D) - (sneak ? 0.65D : 0.0D);
@@ -232,6 +235,7 @@ public class EvilRobotEntity extends Monster {
         malfunctioned = true;
         Player initialTarget = findTarget();
         if (initialTarget != null) setTarget(initialTarget);
+        setAggressive(initialTarget != null);
         setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
         setCustomNameVisible(true);
     }
@@ -242,6 +246,7 @@ public class EvilRobotEntity extends Monster {
         signalJammedTicks = 0;
         proximitySignalLossTicks = 0;
         setTarget(null);
+        setAggressive(false);
         getNavigation().stop();
         ejectPassengers();
         remoteControlTicks = 0;
