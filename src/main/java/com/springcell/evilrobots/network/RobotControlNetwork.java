@@ -45,7 +45,7 @@ public final class RobotControlNetwork {
                     && player.getTeam() != null && player.getTeam().getName().equals("er_springcell4216")) {
                 long now = player.level().getGameTime();
                 long last = player.getPersistentData().getLong("evilrobots_last_laser");
-                if (now - last >= 25L) {
+                if (last == 0L || now - last >= 25L) {
                     player.getPersistentData().putLong("evilrobots_last_laser", now);
                     net.minecraft.world.phys.Vec3 start = player.getEyePosition();
                     net.minecraft.world.phys.Vec3 end = start.add(player.getLookAngle().scale(32.0D));
@@ -66,8 +66,10 @@ public final class RobotControlNetwork {
                     net.minecraft.world.phys.Vec3 particleEnd = entityHit == null ? hitEnd : entityHit.getLocation();
                     for (int i = 0; i < 12; i++) {
                         net.minecraft.world.phys.Vec3 point = start.lerp(particleEnd, i / 12.0D);
-                        player.level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
-                                point.x, point.y, point.z, 0.0D, 0.0D, 0.0D);
+                        if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                                    point.x, point.y, point.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                        }
                     }
                 }
             }
