@@ -3,5 +3,6 @@
   "item.evilrobots.energy_blaster": "Enerji Tüfeği",
   "item.evilrobots.shock_blade": "Şok Kılıcı",
   "item.evilrobots.heavy_hammer": "Ağır Çekiç",
-  "entity.evilrobots.evil_robot": "Hareketsiz Evil Robot"
+  "entity.evilrobots.evil_robot": "Hareketsiz Evil Robot",
+  "item.evilrobots.signal_jammer": "Sinyal Kesici"
 }
