@@ -47,7 +47,9 @@ public class EvilRobotEntity extends Monster {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new FlyingPathNavigation(this, level);
+        FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
+        navigation.setCanFloat(true);
+        return navigation;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -67,7 +69,8 @@ public class EvilRobotEntity extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.5D, false));
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10,
-                true, false, entity -> entity instanceof Player target && isEligibleTarget(target)));
+                true, false, entity -> huntEnabled && malfunctioned
+                        && entity instanceof Player target && isEligibleTarget(target)));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -85,7 +88,12 @@ public class EvilRobotEntity extends Monster {
             getNavigation().stop();
             return;
         }
-        if (!huntEnabled || !malfunctioned) return;
+        // Hunt kapalıyken hedef seçilmesini veya yarım kalmış saldırıların sürmesini engelle.
+        if (!huntEnabled || !malfunctioned) {
+            if (getTarget() != null) setTarget(null);
+            if (!getNavigation().isDone()) getNavigation().stop();
+            return;
+        }
 
         if (signalJammedTicks > 0) {
             signalJammedTicks--;
