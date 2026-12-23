@@ -26,7 +26,6 @@ public class ClientRobotControl {
         }
         if (mc.player.getTeam() != null
                 && mc.player.getTeam().getName().equals("er_springcell4216")
-                && mc.player.getPersistentData().getBoolean("evilrobots_possessed")
                 && mc.options.keyAttack.consumeClick()) {
             RobotControlNetwork.sendLaser();
         }
