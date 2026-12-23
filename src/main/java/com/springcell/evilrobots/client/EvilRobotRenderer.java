@@ -30,6 +30,15 @@ public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, Play
 
     @Override
     public ResourceLocation getTextureLocation(EvilRobotEntity entity) {
+        String variant = entity.getRobotVariant();
+        if (java.util.Set.of("springcell4216", "furkanprime", "itsselo2", "buyukpopeyes").contains(variant)) {
+            ResourceLocation custom = new ResourceLocation(EvilRobots.MOD_ID,
+                    "textures/entity/robots/" + variant + ".png");
+            if (net.minecraft.client.Minecraft.getInstance().getResourceManager()
+                    .getResource(custom).isPresent()) {
+                return custom;
+            }
+        }
         return DefaultPlayerSkin.getDefaultSkin(PLACEHOLDER_UUID);
     }
 }
