@@ -121,18 +121,17 @@ public class EvilRobotEntity extends Monster {
         if (!preferredName.isBlank()) {
             Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
             if (preferred != null && preferred.serverLevel() == serverLevel && isEligibleTarget(preferred)
-                    && distanceToSqr(preferred) <= 65536.0D) return preferred;
+                   ) return preferred;
         }
         return serverLevel.getServer().getPlayerList().getPlayers().stream()
-                .filter(p -> p.serverLevel() == serverLevel && isEligibleTarget(p)
-                        && distanceToSqr(p) <= 65536.0D)
+                .filter(p -> p.serverLevel() == serverLevel && isEligibleTarget(p))
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
     }
 
     private boolean isEligibleTarget(Player player) {
         return player.isAlive() && !player.isSpectator()
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
-                && !getPassengers().contains(player);
+                && !(player.getVehicle() instanceof EvilRobotEntity);
     }
 
     public void jamSignalFor(int ticks) {
