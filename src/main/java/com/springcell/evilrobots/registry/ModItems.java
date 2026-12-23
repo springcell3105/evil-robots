@@ -13,7 +13,9 @@ public class ModItems {
     public static final RegistryObject<Item> FURKANPRIME_ROBOT = ITEMS.register("furkanprime_robot", () -> new RobotAssemblyItem("furkanprime", new Item.Properties()));
     public static final RegistryObject<Item> ITSSELO2_ROBOT = ITEMS.register("itsselo2_robot", () -> new RobotAssemblyItem("itsselo2", new Item.Properties()));
     public static final RegistryObject<Item> BUYUKKFC_ROBOT = ITEMS.register("buyukkfc_robot", () -> new RobotAssemblyItem("buyukpopeyes", new Item.Properties()));
-    public static final RegistryObject<Item> ROBOT_TAB_ICON = ITEMS.register("robot_tab_icon",\n            () -> new Item(new Item.Properties()));\n    public static final RegistryObject<Item> ROBOT_CORE = ITEMS.register("robot_core",
+    public static final RegistryObject<Item> ROBOT_TAB_ICON = ITEMS.register("robot_tab_icon",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ROBOT_CORE = ITEMS.register("robot_core",
             () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> ENERGY_BLASTER = ITEMS.register("energy_blaster",
             () -> new com.springcell.evilrobots.item.EnergyBlasterItem(new Item.Properties()));
