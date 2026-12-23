@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IRI",
+    "RGO",
+    "IRI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "G": {
+      "item": "minecraft:observer"
+    },
+    "O": {
+      "item": "minecraft:cooked_chicken"
+    }
+  },
+  "result": {
+    "item": "evilrobots:buyukkfc_robot"
+  }
+}
