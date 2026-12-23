@@ -45,7 +45,8 @@ public final class RobotControlNetwork {
             return new ControlPacket(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
                     buf.readBoolean(), buf.readBoolean(), buf.readBoolean());
         }
-        public void handle(net.minecraftforge.network.NetworkEvent.Context context) {
+        public void handle(java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> contextSupplier) {
+            net.minecraftforge.network.NetworkEvent.Context context = contextSupplier.get();
             ServerPlayer player = context.getSender();
             if (player != null && player.isSpectator()
                     && player.getCamera() instanceof EvilRobotEntity robot
