@@ -8,6 +8,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
@@ -23,12 +24,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.phys.Vec3;
 
 public class EvilRobotEntity extends Monster {
     private static boolean huntEnabled;
     private boolean activated;
     private boolean malfunctioned;
-    private boolean helping;
     private String robotVariant = "unassigned";
     private int signalJammedTicks;
     private int proximitySignalLossTicks;
@@ -68,8 +69,14 @@ public class EvilRobotEntity extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide || !huntEnabled || !malfunctioned) return;
-        if (getControllingPassenger() instanceof Player) return;
+        if (level().isClientSide) return;
+
+        if (getControllingPassenger() instanceof Player) {
+            setTarget(null);
+            getNavigation().stop();
+            return;
+        }
+        if (!huntEnabled || !malfunctioned) return;
 
         if (signalJammedTicks > 0) {
             signalJammedTicks--;
@@ -84,41 +91,53 @@ public class EvilRobotEntity extends Monster {
             return;
         }
 
-        if (helping) {
-            Player ally = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(48))
-                    .stream().filter(p -> p.isAlive() && !p.isSpectator()
-                        && !p.getPersistentData().getBoolean("evilrobots_safe_mode") && !hasPassenger(p))
-                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
-            if (ally != null && distanceToSqr(ally) > 9) getNavigation().moveTo(ally, 1.15D);
-            Monster threat = level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(24))
-                    .stream().filter(m -> m != this && !(m instanceof EvilRobotEntity) && m.isAlive())
-                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
-            setTarget(threat);
-        } else {
-            Player rejectedTraitor = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(256))
-                    .stream().filter(p -> isEligibleTarget(p)
-                            && p.getPersistentData().getBoolean("evilrobots_traitor_declined"))
-                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
-            if (rejectedTraitor != null && getTarget() != rejectedTraitor) {
-                setTarget(rejectedTraitor);
-            }
-            if (getTarget() instanceof Player current && isEligibleTarget(current)
-                    && distanceToSqr(current) <= 25.0D) {
-                proximitySignalLossTicks = 40;
-                setTarget(null);
-                getNavigation().stop();
-                return;
-            }
-            if (getTarget() == null || !getTarget().isAlive()
-                    || !(getTarget() instanceof Player p) || !isEligibleTarget(p)) {
-                Player target = findTarget();
-                if (target != null) setTarget(target);
-            }
+        Player rejectedTraitor = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(256))
+                .stream().filter(p -> isEligibleTarget(p)
+                        && p.getPersistentData().getBoolean("evilrobots_traitor_declined"))
+                .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
+        if (rejectedTraitor != null && getTarget() != rejectedTraitor) {
+            setTarget(rejectedTraitor);
+        }
+        if (getTarget() instanceof Player current && isEligibleTarget(current)
+                && distanceToSqr(current) <= 25.0D) {
+            proximitySignalLossTicks = 40;
+            setTarget(null);
+            getNavigation().stop();
+            return;
+        }
+        if (getTarget() == null || !getTarget().isAlive()
+                || !(getTarget() instanceof Player p) || !isEligibleTarget(p)) {
+            Player target = findTarget();
+            if (target != null) setTarget(target);
         }
     }
 
-    private boolean hasPassenger(Player player) {
-        return getPassengers().contains(player);
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (getControllingPassenger() instanceof Player controller) {
+            setYRot(controller.getYRot());
+            setXRot(controller.getXRot());
+            yRotO = getYRot();
+            xRotO = getXRot();
+
+            float forward = controller.zza;
+            float strafe = controller.xxa;
+            Vec3 look = getLookAngle();
+            Vec3 horizontalForward = new Vec3(look.x, 0.0D, look.z);
+            if (horizontalForward.lengthSqr() > 1.0E-6D) horizontalForward = horizontalForward.normalize();
+            Vec3 right = new Vec3(-horizontalForward.z, 0.0D, horizontalForward.x);
+            Vec3 movement = horizontalForward.scale(forward).add(right.scale(strafe));
+            if (movement.lengthSqr() > 1.0D) movement = movement.normalize();
+
+            // Kamera yukarı/aşağı bakarken ileri hareket uçuş yüksekliğini de kontrol eder.
+            double vertical = -look.y * forward;
+            if (controller.isShiftKeyDown()) vertical = -1.0D;
+            setDeltaMovement(movement.x * 0.85D, vertical * 0.65D, movement.z * 0.85D);
+            move(MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        super.travel(travelVector);
     }
 
     private Player findTarget() {
@@ -131,8 +150,8 @@ public class EvilRobotEntity extends Monster {
         String preferredName = getPreferredPlayer();
         if (!preferredName.isBlank()) {
             Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
-            if (preferred != null && preferred.level() == serverLevel && isEligibleTarget(preferred) && distanceToSqr(preferred) > 25.0D
-                   ) return preferred;
+            if (preferred != null && preferred.level() == serverLevel && isEligibleTarget(preferred)
+                    && distanceToSqr(preferred) > 25.0D) return preferred;
         }
         return serverLevel.getServer().getPlayerList().getPlayers().stream()
                 .filter(p -> p.level() == serverLevel && isEligibleTarget(p) && distanceToSqr(p) > 25.0D)
@@ -177,7 +196,6 @@ public class EvilRobotEntity extends Monster {
         tag.putString("RobotVariant", robotVariant);
         tag.putBoolean("RobotActivated", activated);
         tag.putBoolean("RobotMalfunctioned", malfunctioned);
-        tag.putBoolean("RobotHelping", helping);
         tag.putInt("SignalJammedTicks", signalJammedTicks);
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
     }
@@ -188,7 +206,6 @@ public class EvilRobotEntity extends Monster {
         robotVariant = tag.getString("RobotVariant");
         activated = tag.getBoolean("RobotActivated");
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
-        helping = tag.getBoolean("RobotHelping");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
     }
@@ -203,7 +220,6 @@ public class EvilRobotEntity extends Monster {
     public void resetRobot() {
         activated = false;
         malfunctioned = false;
-        helping = false;
         signalJammedTicks = 0;
         proximitySignalLossTicks = 0;
         setTarget(null);
@@ -211,12 +227,6 @@ public class EvilRobotEntity extends Monster {
         ejectPassengers();
     }
 
-    public void setHelping(boolean value) {
-        helping = value;
-        setTarget(null);
-    }
-
-    public boolean isHelping() { return helping; }
     public boolean isActivated() { return activated; }
     public boolean hasMalfunctioned() { return malfunctioned; }
 
