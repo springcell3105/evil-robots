@@ -2,11 +2,13 @@ package com.springcell.evilrobots;
 
 import com.springcell.evilrobots.entity.EvilRobotEntity;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgumentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,6 +21,32 @@ public class RobotCommands {
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
+
+        event.getDispatcher().register(Commands.literal("robotvariant")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.argument("variant", StringArgumentType.word())
+                        .executes(context -> {
+                            String variant = StringArgumentType.getString(context, "variant").toLowerCase();
+                            if (!java.util.Set.of("springcell4216", "furkanprime", "itsselo2", "buyukpopeyes").contains(variant)) {
+                                context.getSource().sendFailure(Component.literal("Geçersiz robot. Seçenekler: springcell4216, furkanprime, itsselo2, buyukpopeyes"));
+                                return 0;
+                            }
+                            var source = context.getSource();
+                            var level = source.getLevel();
+                            var pos = source.getPosition();
+                            var box = new net.minecraft.world.phys.AABB(pos.x - 8, pos.y - 8, pos.z - 8, pos.x + 8, pos.y + 8, pos.z + 8);
+                            EvilRobotEntity robot = level.getEntitiesOfClass(EvilRobotEntity.class, box)
+                                    .stream().min((a, b) -> Double.compare(source.getPosition().distanceToSqr(a.position()),
+                                            source.getPosition().distanceToSqr(b.position()))).orElse(null);
+                            if (robot == null) {
+                                source.sendFailure(Component.literal("Yakınında 8 blok içinde robot yok."));
+                                return 0;
+                            }
+                            robot.setRobotVariant(variant);
+                            source.sendSuccess(() -> Component.literal("§aRobot kimliği ayarlandı: " + variant), true);
+                            return 1;
+                        })));
+
         event.getDispatcher().register(Commands.literal("start")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
@@ -98,6 +126,18 @@ public class RobotCommands {
                 ? "§aYardım modu: robot diğer oyuncuları koruyacak."
                 : "§cAv modu: robot diğer oyuncuları avlayacak."), false);
         return 1;
+    }
+
+
+    @SubscribeEvent
+    public static void onDragonDeath(LivingDeathEvent event) {
+        if (event.getEntity().getType() != EntityType.ENDER_DRAGON) return;
+        net.minecraft.world.entity.Entity killer = event.getSource().getEntity();
+        if (!(killer instanceof ServerPlayer)) killer = event.getSource().getDirectEntity();
+        if (killer instanceof ServerPlayer player) {
+            player.getPersistentData().putBoolean(SAFE_MODE_TAG, true);
+            player.sendSystemMessage(Component.literal("§aEnder Dragon'u yendin! Evil Robots artık seni hedef almayacak."));
+        }
     }
 
     @SubscribeEvent
