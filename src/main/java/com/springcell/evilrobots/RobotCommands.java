@@ -61,11 +61,10 @@ public class RobotCommands {
                     Set<String> preparedVariants = new HashSet<>();
                     java.util.List<EvilRobotEntity> allRobots = new java.util.ArrayList<>();
 
+                    // Yalnızca yüklenmiş entity'leri dolaş; dünya boyutunda dev AABB sorgusu yapma.
                     for (var level : server.getAllLevels()) {
-                        var robots = level.getEntitiesOfClass(EvilRobotEntity.class,
-                                new net.minecraft.world.phys.AABB(-3.0E7, level.getMinBuildHeight(), -3.0E7,
-                                        3.0E7, level.getMaxBuildHeight(), 3.0E7));
-                        for (EvilRobotEntity robot : robots) {
+                        for (Entity entity : level.getEntities().getAll()) {
+                            if (!(entity instanceof EvilRobotEntity robot)) continue;
                             allRobots.add(robot);
                             if (!robot.isActivated()) {
                                 context.getSource().sendFailure(Component.literal(
@@ -111,12 +110,11 @@ public class RobotCommands {
                     EvilRobotEntity.stopHunt();
                     int count = 0;
                     for (var level : server.getAllLevels()) {
-                        var robots = level.getEntitiesOfClass(EvilRobotEntity.class,
-                                new net.minecraft.world.phys.AABB(-3.0E7, level.getMinBuildHeight(), -3.0E7,
-                                        3.0E7, level.getMaxBuildHeight(), 3.0E7));
-                        for (EvilRobotEntity robot : robots) {
-                            robot.resetRobot();
-                            count++;
+                        for (Entity entity : level.getEntities().getAll()) {
+                            if (entity instanceof EvilRobotEntity robot) {
+                                robot.resetRobot();
+                                count++;
+                            }
                         }
                     }
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
