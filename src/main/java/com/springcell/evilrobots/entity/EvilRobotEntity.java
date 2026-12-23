@@ -36,8 +36,6 @@ public class EvilRobotEntity extends Monster {
     private int proximitySignalLossTicks;
     private int remoteControlTicks;
     private int remoteAttackCooldown;
-    private int itsseloShowoffCooldown;
-    private int itsseloShowoffTicks;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -80,7 +78,7 @@ public class EvilRobotEntity extends Monster {
         if (level().isClientSide) return;
 
         if (remoteAttackCooldown > 0) remoteAttackCooldown--;
-        tickItsseloShowoff();
+        tickVisualEffects();
         if (remoteControlTicks > 0) {
             remoteControlTicks--;
             setAggressive(false);
@@ -113,6 +111,14 @@ public class EvilRobotEntity extends Monster {
             setTarget(selectedTarget);
         }
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
+    }
+
+    private void tickVisualEffects() {
+        if (!(level() instanceof ServerLevel server) || !malfunctioned || tickCount % 6 != 0) return;
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                getX(), getY() + getBbHeight() * 0.55D, getZ(), 2, 0.32D, 0.42D, 0.32D, 0.015D);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                getX(), getY() + getBbHeight() * 0.5D, getZ(), 1, 0.22D, 0.28D, 0.22D, 0.005D);
     }
 
     @Override
@@ -155,48 +161,6 @@ public class EvilRobotEntity extends Monster {
             if (target != null) {
                 doHurtTarget(target);
                 remoteAttackCooldown = 10;
-            }
-        }
-    }
-
-    // itsselo2 gets visibly overexcited when itsselo1 is nearby: an aerial spin/dash
-    // with electric particles and a dramatic sound. The cooldown prevents spam.
-    private void tickItsseloShowoff() {
-        if (!"itsselo2".equals(robotVariant)) return;
-        if (itsseloShowoffCooldown > 0) itsseloShowoffCooldown--;
-
-        if (itsseloShowoffTicks <= 0) {
-            if (!(getTarget() instanceof Player target)
-                    || !target.isAlive()
-                    || !"itsselo1".equals(target.getGameProfile().getName())
-                    || distanceToSqr(target) > 24.0D * 24.0D
-                    || itsseloShowoffCooldown > 0) return;
-
-            itsseloShowoffTicks = 32;
-            itsseloShowoffCooldown = 20 * 18;
-            if (level() instanceof ServerLevel server) {
-                server.playSound(null, blockPosition(),
-                        net.minecraft.sounds.SoundEvents.TRIDENT_THUNDER,
-                        net.minecraft.sounds.SoundSource.HOSTILE, 0.75F, 1.35F);
-                server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
-                        getX(), getY() + 1.0D, getZ(), 45, 0.8D, 0.9D, 0.8D, 0.12D);
-                server.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
-                        getX(), getY() + 1.0D, getZ(), 24, 0.6D, 0.7D, 0.6D, 0.04D);
-            }
-            // A short vertical burst makes the show-off move obvious from the ground.
-            setDeltaMovement(getDeltaMovement().add(0.0D, 0.85D, 0.0D));
-            hasImpulse = true;
-        }
-
-        if (itsseloShowoffTicks > 0) {
-            itsseloShowoffTicks--;
-            setYRot(getYRot() + 28.0F);
-            yRotO = getYRot();
-            if (level() instanceof ServerLevel server && tickCount % 2 == 0) {
-                server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
-                        getX(), getY() + 0.8D, getZ(), 8, 0.35D, 0.45D, 0.35D, 0.08D);
-                server.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
-                        getX(), getY() + 0.8D, getZ(), 4, 0.25D, 0.35D, 0.25D, 0.04D);
             }
         }
     }
@@ -272,8 +236,6 @@ public class EvilRobotEntity extends Monster {
         tag.putBoolean("RobotMalfunctioned", malfunctioned);
         tag.putInt("SignalJammedTicks", signalJammedTicks);
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
-        tag.putInt("ItsseloShowoffCooldown", itsseloShowoffCooldown);
-        tag.putInt("ItsseloShowoffTicks", itsseloShowoffTicks);
     }
 
     @Override
@@ -284,8 +246,6 @@ public class EvilRobotEntity extends Monster {
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
-        itsseloShowoffCooldown = tag.getInt("ItsseloShowoffCooldown");
-        itsseloShowoffTicks = tag.getInt("ItsseloShowoffTicks");
     }
 
     public void beginHunt() {
@@ -296,6 +256,14 @@ public class EvilRobotEntity extends Monster {
         setAggressive(initialTarget != null);
         setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
         setCustomNameVisible(true);
+        if (level() instanceof ServerLevel server) {
+            server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,
+                    net.minecraft.sounds.SoundSource.HOSTILE, 0.9F, 0.75F);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL,
+                    getX(), getY() + 1.0D, getZ(), 55, 0.8D, 0.9D, 0.8D, 0.15D);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                    getX(), getY() + 1.0D, getZ(), 35, 0.7D, 0.8D, 0.7D, 0.08D);
+        }
     }
 
     public void resetRobot() {
@@ -320,6 +288,12 @@ public class EvilRobotEntity extends Monster {
             if (!level().isClientSide) {
                 player.getItemInHand(hand).shrink(1);
                 activated = true;
+                if (level() instanceof ServerLevel server) {
+                    server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT,
+                            net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.25F);
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                            getX(), getY() + 1.0D, getZ(), 20, 0.45D, 0.55D, 0.45D, 0.04D);
+                }
                 setCustomName(net.minecraft.network.chat.Component.literal("§a" + getRobotName()));
                 setCustomNameVisible(true);
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aRobot Core etkinleştirildi: " + getRobotName()));
