@@ -95,7 +95,7 @@ public class EvilRobotEntity extends Monster {
             if (preferred != null && preferred.isAlive() && !preferred.isSpectator()\n                    && !preferred.getPersistentData().getBoolean("evilrobots_safe_mode")) return preferred;
         }
         return level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(64))
-                .stream().filter(p -> p.isAlive() && !p.isSpectator() && !hasPassenger(p))
+                .stream().filter(p -> p.isAlive() && !p.isSpectator()\n                        && !p.getPersistentData().getBoolean("evilrobots_safe_mode") && !hasPassenger(p))
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
     }
 
