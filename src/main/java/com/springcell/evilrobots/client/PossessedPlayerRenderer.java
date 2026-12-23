@@ -25,7 +25,7 @@ public final class PossessedPlayerRenderer {
 
     @SubscribeEvent
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        AbstractClientPlayer player = event.getEntity();
+        if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
         if (player.getTeam() == null) return;
 
         String teamName = player.getTeam().getName();
