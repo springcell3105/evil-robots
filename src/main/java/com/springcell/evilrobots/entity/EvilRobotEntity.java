@@ -54,6 +54,7 @@ public class EvilRobotEntity extends Monster {
                 .add(Attributes.ARMOR_TOUGHNESS, 20.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.34D)
+                .add(Attributes.FLYING_SPEED, 0.6D)
                 .add(Attributes.FOLLOW_RANGE, 256.0D);
     }
 
