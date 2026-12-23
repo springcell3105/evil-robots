@@ -18,9 +18,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 public class EvilRobotEntity extends Monster {
+    private static boolean huntEnabled;
     private boolean activated;
-    private int malfunctionTicks = -1;
     private boolean malfunctioned;
+    private boolean helping;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -50,42 +51,75 @@ public class EvilRobotEntity extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide || !activated || malfunctioned) return;
+        if (level().isClientSide || !huntEnabled || !malfunctioned) return;
+        if (getControllingPassenger() instanceof Player) return;
 
-        malfunctionTicks++;
-        if (malfunctionTicks >= 20 * 60 * 5) {
-            malfunctioned = true;
-            setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
-            Player target = findPreferredTarget();
-            if (target != null) setTarget(target);
-        }
-        if (malfunctioned && (getTarget() == null || !getTarget().isAlive())) {
-            Player target = findPreferredTarget();
+        if (helping) {
+            Player ally = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(48))
+                    .stream().filter(p -> p.isAlive() && !p.isSpectator() && !hasPassenger(p))
+                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
+            if (ally != null && distanceToSqr(ally) > 9) getNavigation().moveTo(ally, 1.15D);
+            Monster threat = level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(24))
+                    .stream().filter(m -> m != this && !(m instanceof EvilRobotEntity) && m.isAlive())
+                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
+            setTarget(threat);
+        } else if (getTarget() == null || !getTarget().isAlive()
+                || !(getTarget() instanceof Player p) || p.isSpectator()) {
+            Player target = findTarget();
             if (target != null) setTarget(target);
         }
     }
 
-    private Player findPreferredTarget() {
+    private boolean hasPassenger(Player player) {
+        return getPassengers().contains(player);
+    }
+
+    private Player findTarget() {
         if (!(level() instanceof ServerLevel serverLevel)) return null;
-        Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(getPreferredPlayer());
-        if (preferred != null && preferred.isAlive()) return preferred;
-        return level().getEntitiesOfClass(Player.class, new AABB(blockPosition()).inflate(64))
-                .stream().filter(Player::isAlive)
-                .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b)))
-                .orElse(null);
+        String preferredName = getPreferredPlayer();
+        if (!preferredName.isBlank()) {
+            Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
+            if (preferred != null && preferred.isAlive() && !preferred.isSpectator()) return preferred;
+        }
+        return level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(64))
+                .stream().filter(p -> p.isAlive() && !p.isSpectator() && !hasPassenger(p))
+                .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
     }
 
-    public void activate() {
+    public static void startHunt() { huntEnabled = true; }
+    public static void stopHunt() { huntEnabled = false; }
+
+    public void beginHunt() {
         activated = true;
-        malfunctionTicks = 0;
+        malfunctioned = true;
+        setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
+        setCustomNameVisible(true);
     }
+
+    public void resetRobot() {
+        activated = false;
+        malfunctioned = false;
+        helping = false;
+        setTarget(null);
+        getNavigation().stop();
+        ejectPassengers();
+    }
+
+    public void setHelping(boolean value) {
+        helping = value;
+        setTarget(null);
+    }
+
+    public boolean isHelping() { return helping; }
+    public boolean isActivated() { return activated; }
+    public boolean hasMalfunctioned() { return malfunctioned; }
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!activated && player.getItemInHand(hand).is(ModItems.ROBOT_CORE.get())) {
             if (!level().isClientSide) {
                 player.getItemInHand(hand).shrink(1);
-                activate();
+                activated = true;
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -93,8 +127,9 @@ public class EvilRobotEntity extends Monster {
     }
 
     @Override public boolean fireImmune() { return true; }
-    public boolean isActivated() { return activated; }
-    public boolean hasMalfunctioned() { return malfunctioned; }
+    @Override public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return super.isInvulnerableTo(source) || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE);
+    }
     protected String getRobotName() { return "Rogue Robot"; }
     protected String getPreferredPlayer() { return ""; }
 }
