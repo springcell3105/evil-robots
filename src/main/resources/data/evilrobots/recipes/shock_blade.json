@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["  E", " E ", "S  "],
+  "key": {
+    "E": {"item": "minecraft:lightning_rod"},
+    "S": {"item": "minecraft:diamond_sword"}
+  },
+  "result": {"item": "evilrobots:shock_blade"}
+}
