@@ -189,6 +189,7 @@ public class EvilRobotEntity extends Monster {
     private boolean isEligibleTarget(Player player) {
         return player.isAlive() && !player.isSpectator()
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
+                && !player.getPersistentData().getBoolean("evilrobots_possessed")
                 && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
                 && !(player.getPersistentData().getBoolean("evilrobots_traitor_active")
                      && player.getPersistentData().getBoolean("evilrobots_traitor_robot_override"))
