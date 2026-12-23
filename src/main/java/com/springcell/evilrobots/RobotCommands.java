@@ -86,12 +86,13 @@ public class RobotCommands {
                     context.getSource().sendSuccess(() -> Component.literal("§aRobotlar durduruldu; ele geçirilen oyuncular serbest!"), true);
                     return count;
                 }));
+
         event.getDispatcher().register(Commands.literal("possess")
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (!player.isSpectator()) {
-                        context.getSource().sendFailure(Component.literal("Bu komut yalnızca öldükten sonra Spectator olan oyuncular içindir."));
+                        context.getSource().sendFailure(Component.literal("Önce /gamemode spectator ile Spectator moduna geçmelisin. Böylece ölmeden de deneyebilirsin."));
                         return 0;
                     }
                     EvilRobotEntity robot = player.serverLevel().getEntitiesOfClass(EvilRobotEntity.class,
@@ -100,19 +101,84 @@ public class RobotCommands {
                             .min((a, b) -> Double.compare(player.distanceToSqr(a), player.distanceToSqr(b)))
                             .orElse(null);
                     if (robot == null) {
-                        context.getSource().sendFailure(Component.literal("64 blok içinde bozulmuş robot bulunamadı."));
+                        context.getSource().sendFailure(Component.literal("64 blok içinde bozulmuş robot bulunamadı. Hedefleri görmek için /possess yazıp boşluk bırak."));
                         return 0;
                     }
-                    player.stopRiding();
-                    player.startRiding(robot, true);
-                    robot.setHelping(false);
-                    context.getSource().sendSuccess(() -> Component.literal("Robot bedenini ele geçirdin. /robotmode help veya /robotmode hunt"), false);
-                    return 1;
-                }));
+                    return possessRobot(player, robot, context.getSource());
+                })
+                .then(Commands.argument("target", StringArgumentType.word())
+                        .suggests((context, builder) -> {
+                            ServerPlayer player = context.getSource().getPlayer();
+                            if (player == null || !player.isSpectator()) return builder.buildFuture();
+                            String remaining = builder.getRemainingLowerCase();
+                            for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
+                                String name = online.getGameProfile().getName();
+                                if (online != player && name.toLowerCase().startsWith(remaining)) {
+                                    builder.suggest(name, Component.literal("Oyuncu bedeni: " + name));
+                                }
+                            }
+                            for (EvilRobotEntity robot : player.serverLevel().getEntitiesOfClass(EvilRobotEntity.class,
+                                    player.getBoundingBox().inflate(128))) {
+                                if (robot.hasMalfunctioned()) {
+                                    String option = "robot_" + robot.getId();
+                                    if (option.toLowerCase().startsWith(remaining)) {
+                                        builder.suggest(option, Component.literal("Evil Robot: " + robot.getName().getString()));
+                                    }
+                                }
+                            }
+                            return builder.buildFuture();
+                        })
+                        .executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            if (!player.isSpectator()) {
+                                context.getSource().sendFailure(Component.literal("Önce /gamemode spectator ile Spectator moduna geçmelisin."));
+                                return 0;
+                            }
+                            String target = StringArgumentType.getString(context, "target");
+                            if (target.startsWith("robot_")) {
+                                try {
+                                    int entityId = Integer.parseInt(target.substring("robot_".length()));
+                                    var entity = player.serverLevel().getEntity(entityId);
+                                    if (entity instanceof EvilRobotEntity robot && robot.hasMalfunctioned()) {
+                                        return possessRobot(player, robot, context.getSource());
+                                    }
+                                } catch (NumberFormatException ignored) {
+                                    // Invalid robot target; report below.
+                                }
+                                context.getSource().sendFailure(Component.literal("Bu Evil Robot artık mevcut değil veya ele geçirilemez."));
+                                return 0;
+                            }
+                            ServerPlayer targetPlayer = player.server.getPlayerList().getPlayerByName(target);
+                            if (targetPlayer != null) {
+                                context.getSource().sendFailure(Component.literal("Oyuncu bedenini ele geçirme seçeneği listede gösteriliyor; bu kontrol türü henüz geliştirme aşamasında."));
+                                return 0;
+                            }
+                            context.getSource().sendFailure(Component.literal("Hedef bulunamadı. /possess yazıp önerilen hedeflerden birini seç."));
+                            return 0;
+                        })));
+
         event.getDispatcher().register(Commands.literal("robotmode")
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .then(Commands.literal("help").executes(context -> setMode(context.getSource().getPlayerOrException(), true, context.getSource())))
                 .then(Commands.literal("hunt").executes(context -> setMode(context.getSource().getPlayerOrException(), false, context.getSource()))));
+    }
+
+    private static int possessRobot(ServerPlayer player, EvilRobotEntity robot,
+                                    net.minecraft.commands.CommandSourceStack source) {
+        if (robot.level() != player.level()) {
+            source.sendFailure(Component.literal("Bu robot başka bir boyutta."));
+            return 0;
+        }
+        if (robot.getPassengers().stream().anyMatch(passenger -> passenger instanceof ServerPlayer)) {
+            source.sendFailure(Component.literal("Bu robot zaten kontrol ediliyor."));
+            return 0;
+        }
+        player.stopRiding();
+        player.startRiding(robot, true);
+        robot.setHelping(false);
+        source.sendSuccess(() -> Component.literal("§a" + robot.getName().getString()
+                + " bedenini ele geçirdin. /robotmode help veya /robotmode hunt"), false);
+        return 1;
     }
 
     private static int setMode(ServerPlayer player, boolean help, net.minecraft.commands.CommandSourceStack source) {
