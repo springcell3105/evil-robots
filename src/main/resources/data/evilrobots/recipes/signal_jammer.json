@@ -1,9 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IRI",
+    " I ",
     "RCR",
-    "IRI"
+    " P "
   ],
   "key": {
     "I": {
@@ -14,10 +14,12 @@
     },
     "C": {
       "item": "minecraft:clock"
+    },
+    "P": {
+      "item": "minecraft:compass"
     }
   },
   "result": {
-    "item": "evilrobots:signal_jammer",
-    "count": 1
+    "item": "evilrobots:signal_jammer"
   }
 }
