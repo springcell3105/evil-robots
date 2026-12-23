@@ -2,11 +2,10 @@ package com.springcell.evilrobots;
 
 import com.springcell.evilrobots.entity.EvilRobotEntity;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.RegisterCommandsEvent;
