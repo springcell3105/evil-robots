@@ -95,6 +95,13 @@ public class EvilRobotEntity extends Monster {
                     .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
             setTarget(threat);
         } else {
+            Player rejectedTraitor = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(256))
+                    .stream().filter(p -> isEligibleTarget(p)
+                            && p.getPersistentData().getBoolean("evilrobots_traitor_declined"))
+                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
+            if (rejectedTraitor != null && getTarget() != rejectedTraitor) {
+                setTarget(rejectedTraitor);
+            }
             if (getTarget() instanceof Player current && isEligibleTarget(current)
                     && distanceToSqr(current) <= 25.0D) {
                 proximitySignalLossTicks = 40;
