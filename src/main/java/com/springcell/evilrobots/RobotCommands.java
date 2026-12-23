@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.InteractionResult;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import java.util.HashSet;
@@ -118,6 +120,7 @@ public class RobotCommands {
                         }
                     }
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                        if (player.isSpectator()) player.setCamera(player);
                         TraitorSystem.clearTraitorState(player);
                         if (player.getPersistentData().getBoolean(DEATH_SPECTATOR_TAG)) {
                             player.getPersistentData().remove(DEATH_SPECTATOR_TAG);
@@ -210,10 +213,22 @@ public class RobotCommands {
             return 0;
         }
         player.stopRiding();
-        player.startRiding(robot, true);
+        player.setCamera(robot);
         source.sendSuccess(() -> Component.literal("§a" + robot.getName().getString()
-                + " bedenini ele geçirdin. Hareketlerin robotu kontrol edecek."), false);
+                + " kontrolüne geçtin. WASD: hareket, Space: yüksel, Shift: alçal, sol tık: saldırı. Kamera robotun gözünden."), false);
         return 1;
+    }
+
+
+    @SubscribeEvent
+    public static void onSpectatorRightClickRobot(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSpectator()) return;
+        if (!(event.getTarget() instanceof EvilRobotEntity robot) || !robot.hasMalfunctioned()) return;
+        player.setCamera(robot);
+        player.sendSystemMessage(Component.literal("§a" + robot.getName().getString()
+                + " kontrolüne geçtin. WASD: hareket, Space: yüksel, Shift: alçal, sol tık: saldırı."));
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
     }
 
     @SubscribeEvent
