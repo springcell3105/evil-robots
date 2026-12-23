@@ -23,4 +23,17 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SIGNAL_JAMMER.get());
                     })
                     .build());
+
+    public static final RegistryObject<CreativeModeTab> EVIL_ROBOT_ROBOTS =
+            TABS.register("evil_robot_robots", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.evilrobots.evil_robot_robots"))
+                    .icon(() -> new ItemStack(ModItems.ROBOT_CORE.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.ROBOT_CORE.get());
+                        output.accept(ModItems.SPRINGCELL_ROBOT.get());
+                        output.accept(ModItems.FURKANPRIME_ROBOT.get());
+                        output.accept(ModItems.ITSSELO2_ROBOT.get());
+                        output.accept(ModItems.BUYUKKFC_ROBOT.get());
+                    })
+                    .build());
 }

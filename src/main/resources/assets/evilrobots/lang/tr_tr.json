@@ -9,5 +9,6 @@
   "item.evilrobots.furkanprime_robot": "Furkanprime Robotu",
   "item.evilrobots.itsselo2_robot": "itsselo2 Robotu",
   "item.evilrobots.buyukkfc_robot": "Büyükkfc Robotu",
-  "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items"
+  "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items",
+  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots"
 }
