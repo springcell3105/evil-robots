@@ -36,8 +36,8 @@ public final class PossessedPlayerRenderer {
 
         ResourceLocation texture = new ResourceLocation(EvilRobots.MOD_ID,
                 "textures/entity/robots/" + variant + ".png");
-        if (!Minecraft.getInstance().getResourceManager().getResource(texture).isPresent()) return;
-
+        // The skin is packaged in assets/evilrobots/textures/entity/robots/<variant>.png.
+        // Do not leave the normal player skin visible because of a transient resource lookup.
         event.setCanceled(true);
         PlayerRenderer renderer = event.getRenderer();
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
