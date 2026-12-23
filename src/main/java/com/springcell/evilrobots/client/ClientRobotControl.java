@@ -14,12 +14,12 @@ public class ClientRobotControl {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !(mc.cameraEntity instanceof EvilRobotEntity)) return;
+        if (mc.player == null || !(mc.getCameraEntity() instanceof EvilRobotEntity robot)) return;
         float forward = (mc.options.keyUp.isDown() ? 1.0F : 0.0F)
                 - (mc.options.keyDown.isDown() ? 1.0F : 0.0F);
-        float strafe = (mc.options.keyLeft.isDown() ? 1.0F : 0.0F)
-                - (mc.options.keyRight.isDown() ? 1.0F : 0.0F);
-        RobotControlNetwork.send(mc.player.getYRot(), mc.player.getXRot(), forward, strafe,
+        float strafe = (mc.options.keyRight.isDown() ? 1.0F : 0.0F)
+                - (mc.options.keyLeft.isDown() ? 1.0F : 0.0F);
+        RobotControlNetwork.send(robot.getYRot(), robot.getXRot(), forward, strafe,
                 mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), mc.options.keyAttack.consumeClick());
     }
 }
