@@ -1,4 +1,7 @@
 {
   "item.evilrobots.robot_core": "Robot Çekirdeği",
+  "item.evilrobots.energy_blaster": "Enerji Tüfeği",
+  "item.evilrobots.shock_blade": "Şok Kılıcı",
+  "item.evilrobots.heavy_hammer": "Ağır Çekiç",
   "entity.evilrobots.evil_robot": "Hareketsiz Evil Robot"
 }
