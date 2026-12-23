@@ -67,7 +67,7 @@ public class EvilRobotEntity extends Monster {
 
     private Player findPreferredTarget() {
         if (!(level() instanceof ServerLevel serverLevel)) return null;
-        Player preferred = serverLevel.getPlayerByName(getPreferredPlayer());
+        Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(getPreferredPlayer());
         if (preferred != null && preferred.isAlive()) return preferred;
         return level().getEntitiesOfClass(Player.class, new AABB(blockPosition()).inflate(64))
                 .stream().filter(Player::isAlive)
