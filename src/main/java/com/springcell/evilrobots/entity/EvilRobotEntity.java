@@ -15,6 +15,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
@@ -64,7 +65,9 @@ public class EvilRobotEntity extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25D, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.5D, false));
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10,
+                true, false, this::isEligibleTarget));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -217,6 +220,8 @@ public class EvilRobotEntity extends Monster {
     public void beginHunt() {
         activated = true;
         malfunctioned = true;
+        Player initialTarget = findTarget();
+        if (initialTarget != null) setTarget(initialTarget);
         setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
         setCustomNameVisible(true);
     }
