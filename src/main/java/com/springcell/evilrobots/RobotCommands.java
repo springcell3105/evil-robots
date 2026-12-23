@@ -13,6 +13,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.scores.Team;
+import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -307,7 +308,7 @@ public class RobotCommands {
         data.putString("evilrobots_robot_variant", robot.getRobotVariant());
 
         var scoreboard = player.serverLevel().getScoreboard();
-        Team hidden = scoreboard.getPlayerTeam(HIDDEN_TEAM);
+        PlayerTeam hidden = scoreboard.getPlayerTeam(HIDDEN_TEAM);
         if (hidden == null) {
             hidden = scoreboard.addPlayerTeam(HIDDEN_TEAM);
             hidden.setNameTagVisibility(Team.Visibility.NEVER);
@@ -356,7 +357,7 @@ public class RobotCommands {
         player.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
         player.getAbilities().instabuild = snapshot.getBoolean("instabuild");
         player.onUpdateAbilities();
-        Team team = player.serverLevel().getScoreboard().getPlayerTeam(HIDDEN_TEAM);
+        PlayerTeam team = player.serverLevel().getScoreboard().getPlayerTeam(HIDDEN_TEAM);
         if (team != null) player.serverLevel().getScoreboard().removePlayerFromTeam(player.getScoreboardName(), team);
         data.remove(POSSESSED);
         data.remove(POSSESSION_DATA);
