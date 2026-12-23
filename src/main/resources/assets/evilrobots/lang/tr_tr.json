@@ -4,5 +4,9 @@
   "item.evilrobots.shock_blade": "Şok Kılıcı",
   "item.evilrobots.heavy_hammer": "Ağır Çekiç",
   "entity.evilrobots.evil_robot": "Hareketsiz Evil Robot",
-  "item.evilrobots.signal_jammer": "Sinyal Kesici"
+  "item.evilrobots.signal_jammer": "Sinyal Kesici",
+  "item.evilrobots.springcell_robot": "Springcell4216 Robotu",
+  "item.evilrobots.furkanprime_robot": "Furkanprime Robotu",
+  "item.evilrobots.itsselo2_robot": "itsselo2 Robotu",
+  "item.evilrobots.buyukkfc_robot": "Büyükkfc Robotu"
 }
