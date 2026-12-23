@@ -128,10 +128,12 @@ public class TraitorSystem {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        // Bu sistemin sayaçları saniye hassasiyetinde; her tick yerine saniyede bir çalıştır.
+        if (player.tickCount % 20 != 0) return;
         var data = player.getPersistentData();
         if (!data.getBoolean(ACTIVE) || data.getBoolean(ACCEPTED) || data.getBoolean(DECLINED)) return;
 
-        int timer = data.getInt(MESSAGE_TIMER) - 1;
+        int timer = data.getInt(MESSAGE_TIMER) - 20;
         if (timer <= 0) {
             String whisper = WHISPERS[player.getRandom().nextInt(WHISPERS.length)];
             player.sendSystemMessage(Component.literal("§4" + whisper));
@@ -139,7 +141,7 @@ public class TraitorSystem {
         }
         data.putInt(MESSAGE_TIMER, timer);
 
-        int idle = data.getInt(IDLE_TICKS) + 1;
+        int idle = data.getInt(IDLE_TICKS) + 20;
         data.putInt(IDLE_TICKS, idle);
         if (idle >= 20 * 180 && !data.getBoolean(ROBOT_OVERRIDE)) {
             data.putBoolean(ROBOT_OVERRIDE, true);
