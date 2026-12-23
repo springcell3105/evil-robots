@@ -195,7 +195,7 @@ public class EvilRobotEntity extends Monster {
             case "springcell4216" -> "Springcell4216";
             case "furkanprime" -> "Furkanprime";
             case "itsselo2" -> "itsselo2";
-            case "buyukpopeyes" -> "büyükpopeyes";
+            case "buyukpopeyes" -> "Büyükkfc";
             default -> "Rogue Robot";
         };
     }
