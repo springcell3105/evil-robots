@@ -22,6 +22,7 @@ import java.util.Set;
 public class RobotCommands {
     private static final String DEATH_SPECTATOR_TAG = "evilrobots_death_spectator";
     private static final String SAFE_MODE_TAG = "evilrobots_safe_mode";
+    private static final String ROBOT_DEATH_PENDING = "evilrobots_robot_death_pending";
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
@@ -228,11 +229,22 @@ public class RobotCommands {
     }
 
     @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            player.getPersistentData().putBoolean(DEATH_SPECTATOR_TAG, true);
-            player.setGameMode(GameType.SPECTATOR);
-            player.sendSystemMessage(Component.literal("§7Öldün! Spectator modundasın. Bir robotu ele geçirmek için /possess yaz."));
+    public static void onRobotDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer victim)) return;
+        Entity killer = event.getSource().getEntity();
+        if (!(killer instanceof EvilRobotEntity)) killer = event.getSource().getDirectEntity();
+        if (killer instanceof EvilRobotEntity) {
+            victim.getPersistentData().putBoolean(ROBOT_DEATH_PENDING, true);
         }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!player.getPersistentData().getBoolean(ROBOT_DEATH_PENDING)) return;
+        player.getPersistentData().remove(ROBOT_DEATH_PENDING);
+        player.getPersistentData().putBoolean(DEATH_SPECTATOR_TAG, true);
+        player.setGameMode(GameType.SPECTATOR);
+        player.sendSystemMessage(Component.literal("§7Bir robot tarafından öldürüldün! Spectator modundasın. Robot kontrolü için /possess kullanabilirsin."));
     }
 }
