@@ -1,0 +1,26 @@
+package com.springcell.evilrobots.registry;
+
+import com.springcell.evilrobots.EvilRobots;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModCreativeModeTabs {
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, EvilRobots.MOD_ID);
+
+    public static final RegistryObject<CreativeModeTab> EVIL_ROBOT_ITEMS =
+            TABS.register("evil_robot_items", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.evilrobots.evil_robot_items"))
+                    .icon(() -> new ItemStack(ModItems.SIGNAL_JAMMER.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.ENERGY_BLASTER.get());
+                        output.accept(ModItems.SHOCK_BLADE.get());
+                        output.accept(ModItems.HEAVY_HAMMER.get());
+                        output.accept(ModItems.SIGNAL_JAMMER.get());
+                    })
+                    .build());
+}

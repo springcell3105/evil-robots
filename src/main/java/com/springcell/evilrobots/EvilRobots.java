@@ -1,10 +1,10 @@
 package com.springcell.evilrobots;
 
 import com.springcell.evilrobots.entity.EvilRobotEntity;
+import com.springcell.evilrobots.registry.ModCreativeModeTabs;
 import com.springcell.evilrobots.registry.ModEntities;
 import com.springcell.evilrobots.registry.ModItems;
 import com.springcell.evilrobots.network.RobotControlNetwork;
-import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -19,6 +19,7 @@ public class EvilRobots {
         RobotControlNetwork.register();
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITY_TYPES.register(modBus);
+        ModCreativeModeTabs.TABS.register(modBus);
         modBus.addListener(this::registerAttributes);
     }
 
