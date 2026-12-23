@@ -236,6 +236,19 @@ public class EvilRobotEntity extends Monster {
             if (!level().isClientSide) {
                 player.getItemInHand(hand).shrink(1);
                 activated = true;
+                setCustomName(net.minecraft.network.chat.Component.literal("§a" + getRobotName()));
+                setCustomNameVisible(true);
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aRobot Core etkinleştirildi: " + getRobotName()));
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (activated && getHealth() < getMaxHealth()
+                && player.getItemInHand(hand).is(net.minecraft.world.item.Items.IRON_INGOT)) {
+            if (!level().isClientSide) {
+                player.getItemInHand(hand).shrink(1);
+                heal(25.0F);
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aRobot 25 HP tamir edildi. §f"
+                        + (int) getHealth() + "/" + (int) getMaxHealth() + " HP"));
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
