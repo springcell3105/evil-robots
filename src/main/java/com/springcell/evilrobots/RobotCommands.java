@@ -3,6 +3,7 @@ package com.springcell.evilrobots;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.springcell.evilrobots.entity.EvilRobotEntity;
+import com.springcell.evilrobots.registry.ModEntities;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,6 +54,34 @@ public class RobotCommands {
                             source.sendSuccess(() -> Component.literal("§aRobot kimliği ayarlandı: " + variant), true);
                             return 1;
                         })));
+
+        event.getDispatcher().register(Commands.literal("summonrobots")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    var source = context.getSource();
+                    var level = source.getLevel();
+                    var center = source.getPosition();
+                    String[] variants = {
+                            "buyukpopeyes", "itsselo2", "furkanprime", "springcell4216"
+                    };
+                    double[][] offsets = {
+                            {2.5D, 0.0D}, {0.0D, 2.5D}, {-2.5D, 0.0D}, {0.0D, -2.5D}
+                    };
+                    int spawned = 0;
+                    for (int i = 0; i < variants.length; i++) {
+                        EvilRobotEntity robot = ModEntities.EVIL_ROBOT.get().create(level);
+                        if (robot == null) continue;
+                        robot.setRobotVariant(variants[i]);
+                        robot.moveTo(center.x + offsets[i][0], center.y, center.z + offsets[i][1], 0.0F, 0.0F);
+                        if (level.addFreshEntity(robot)) spawned++;
+                    }
+                    if (spawned == variants.length) {
+                        source.sendSuccess(() -> Component.literal("§aDört robot da çağrıldı: Büyükkfc, itsselo2, Furkanprime ve Springcell4216!"), true);
+                        return spawned;
+                    }
+                    source.sendFailure(Component.literal("§cDört robottan yalnızca " + spawned + " tanesi çağrılabildi."));
+                    return spawned;
+                }));
 
         event.getDispatcher().register(Commands.literal("start")
                 .requires(source -> source.hasPermission(2))
