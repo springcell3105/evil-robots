@@ -91,8 +91,11 @@ public class EvilRobotEntity extends Monster {
             return;
         }
 
-        Player rejectedTraitor = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(256))
-                .stream().filter(p -> isEligibleTarget(p)
+        // Hedef taramasını her tick yerine yarım saniyede bir yap; büyük AABB taramasından kaçın.
+        if (tickCount % 10 != 0) return;
+        if (!(level() instanceof ServerLevel serverLevel)) return;
+        Player rejectedTraitor = serverLevel.getServer().getPlayerList().getPlayers().stream()
+                .filter(p -> p.level() == serverLevel && isEligibleTarget(p)
                         && p.getPersistentData().getBoolean("evilrobots_traitor_declined"))
                 .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
         if (rejectedTraitor != null && getTarget() != rejectedTraitor) {
