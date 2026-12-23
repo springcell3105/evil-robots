@@ -49,6 +49,10 @@ public final class RobotControlNetwork {
             net.minecraftforge.network.NetworkEvent.Context context = contextSupplier.get();
             ServerPlayer player = context.getSender();
             if (player != null && player.isSpectator()
+                    && Float.isFinite(yaw) && Float.isFinite(pitch)
+                    && Float.isFinite(forward) && Float.isFinite(strafe)
+                    && Math.abs(yaw) <= 36000.0F && Math.abs(pitch) <= 36000.0F
+                    && Math.abs(forward) <= 1.0F && Math.abs(strafe) <= 1.0F
                     && player.getCamera() instanceof EvilRobotEntity robot
                     && robot.hasMalfunctioned()) {
                 robot.remoteControl(player, yaw, pitch, forward, strafe, jump, sneak, attack);
