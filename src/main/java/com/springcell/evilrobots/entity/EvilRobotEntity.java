@@ -84,6 +84,7 @@ public class EvilRobotEntity extends Monster {
         if (remoteAttackCooldown > 0) remoteAttackCooldown--;
         if (remoteControlTicks > 0) {
             remoteControlTicks--;
+            setAggressive(false);
             setTarget(null);
             getNavigation().stop();
             return;
@@ -131,6 +132,12 @@ public class EvilRobotEntity extends Monster {
     public void remoteControl(ServerPlayer controller, float yaw, float pitch, float forward,
                               float strafe, boolean jump, boolean sneak, boolean attack) {
         if (!controller.isSpectator() || controller.getCamera() != this) return;
+        if (!Float.isFinite(yaw) || !Float.isFinite(pitch)
+                || !Float.isFinite(forward) || !Float.isFinite(strafe)) return;
+        yaw = yaw % 360.0F;
+        pitch = Math.max(-90.0F, Math.min(90.0F, pitch));
+        forward = Math.max(-1.0F, Math.min(1.0F, forward));
+        strafe = Math.max(-1.0F, Math.min(1.0F, strafe));
         remoteControlTicks = 3;
         setYRot(yaw);
         setXRot(pitch);
