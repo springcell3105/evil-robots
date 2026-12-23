@@ -103,8 +103,7 @@ public class EvilRobotEntity extends Monster {
                 return;
             }
             if (getTarget() == null || !getTarget().isAlive()
-                    || !(getTarget() instanceof Player p) || p.isSpectator()
-                    || p.getPersistentData().getBoolean("evilrobots_safe_mode")) {
+                    || !(getTarget() instanceof Player p) || !isEligibleTarget(p)) {
                 Player target = findTarget();
                 if (target != null) setTarget(target);
             }
@@ -117,6 +116,12 @@ public class EvilRobotEntity extends Monster {
 
     private Player findTarget() {
         if (!(level() instanceof ServerLevel serverLevel)) return null;
+        Player traitorTarget = serverLevel.getServer().getPlayerList().getPlayers().stream()
+                .filter(p -> p.level() == serverLevel && isEligibleTarget(p)
+                        && (p.getPersistentData().getBoolean("evilrobots_traitor_declined")
+                        || p.getPersistentData().getBoolean("evilrobots_traitor_robot_override")))
+                .min((x, y) -> Double.compare(distanceToSqr(x), distanceToSqr(y))).orElse(null);
+        if (traitorTarget != null) return traitorTarget;
         String preferredName = getPreferredPlayer();
         if (!preferredName.isBlank()) {
             Player preferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
@@ -131,6 +136,7 @@ public class EvilRobotEntity extends Monster {
     private boolean isEligibleTarget(Player player) {
         return player.isAlive() && !player.isSpectator()
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
+                && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
                 && !(player.getVehicle() instanceof EvilRobotEntity);
     }
 
