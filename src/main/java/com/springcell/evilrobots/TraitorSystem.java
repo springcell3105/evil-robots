@@ -19,9 +19,7 @@ public class TraitorSystem {
     private static final String ACTIVE = "evilrobots_traitor_active";
     private static final String ACCEPTED = "evilrobots_traitor_accepted";
     private static final String DECLINED = "evilrobots_traitor_declined";
-    private static final String IDLE_TICKS = "evilrobots_traitor_idle_ticks";
     private static final String MESSAGE_TIMER = "evilrobots_traitor_message_timer";
-    private static final String ROBOT_OVERRIDE = "evilrobots_traitor_robot_override";
 
     private static final String[] WHISPERS = {
             "Onları öldür.",
@@ -82,21 +80,13 @@ public class TraitorSystem {
             }
         }
 
-        if (event.getSource().getEntity() instanceof ServerPlayer killerPlayer
-                && killerPlayer.getPersistentData().getBoolean(ACTIVE)
-                && !killerPlayer.getPersistentData().getBoolean(ACCEPTED)
-                && event.getEntity() instanceof net.minecraft.world.entity.player.Player
-                && killerPlayer != event.getEntity()) {
-            killerPlayer.getPersistentData().putInt(IDLE_TICKS, 0);
-            killerPlayer.getPersistentData().putBoolean(ROBOT_OVERRIDE, false);
-        }
     }
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         var oldData = event.getOriginal().getPersistentData();
         var newData = event.getEntity().getPersistentData();
-        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, IDLE_TICKS, MESSAGE_TIMER, ROBOT_OVERRIDE};
+        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, MESSAGE_TIMER};
         for (String key : keys) {
             if (oldData.contains(key)) {
                 if (oldData.contains(key, net.minecraft.nbt.Tag.TAG_BYTE)) {
@@ -117,9 +107,9 @@ public class TraitorSystem {
             data.putBoolean(ACTIVE, true);
             data.putBoolean(ACCEPTED, false);
             data.putBoolean(DECLINED, false);
-            data.putInt(IDLE_TICKS, 0);
+            data.putInt(0);
             data.putInt(MESSAGE_TIMER, 200);
-            data.putBoolean(ROBOT_OVERRIDE, false);
+            data.putBoolean(false);
             player.sendSystemMessage(Component.literal("§4GÖREV: HERKESİ ÖLDÜR"));
             player.sendSystemMessage(Component.literal("§7Robotlar zihnine sızdı. Katılmak için /accept, reddetmek için /decline yaz."));
         }
@@ -141,16 +131,10 @@ public class TraitorSystem {
         }
         data.putInt(MESSAGE_TIMER, timer);
 
-        int idle = data.getInt(IDLE_TICKS) + 20;
-        data.putInt(IDLE_TICKS, idle);
-        if (idle >= 20 * 180 && !data.getBoolean(ROBOT_OVERRIDE)) {
-            data.putBoolean(ROBOT_OVERRIDE, true);
-            player.sendSystemMessage(Component.literal("§4Direnmen işe yaramadı. Robotlar kontrolü devralıyor!"));
-        }
     }
 
     public static void clearTraitorState(ServerPlayer player) {
-        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, IDLE_TICKS, MESSAGE_TIMER, ROBOT_OVERRIDE};
+        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, MESSAGE_TIMER};
         for (String key : keys) player.getPersistentData().remove(key);
     }
 }
