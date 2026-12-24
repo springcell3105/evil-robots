@@ -14,6 +14,10 @@ public class ModItems {
     public static final RegistryObject<Item> FURKANPRIME_ROBOT = ITEMS.register("furkanprime_robot", () -> new RobotAssemblyItem("furkan2460", new Item.Properties()));
     public static final RegistryObject<Item> ITSSELO2_ROBOT = ITEMS.register("itsselo2_robot", () -> new RobotAssemblyItem("itsselo2", new Item.Properties()));
     public static final RegistryObject<Item> BUYUKKFC_ROBOT = ITEMS.register("buyukkfc_robot", () -> new RobotAssemblyItem("buyukpopeyes", new Item.Properties()));
+    public static final RegistryObject<Item> PRIME_PORTAL_KEY = ITEMS.register("prime_portal_key",
+            () -> new com.springcell.evilrobots.item.PrimePortalItem(new Item.Properties()));
+    public static final RegistryObject<Item> PRIME_RETURN_BEACON = ITEMS.register("prime_return_beacon",
+            () -> new com.springcell.evilrobots.item.PrimeReturnBeaconItem(new Item.Properties()));
     public static final RegistryObject<Item> ROBOT_TAB_ICON = ITEMS.register("robot_tab_icon",
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> STATUS_TABLET = ITEMS.register("status_tablet",
