@@ -1,14 +1,20 @@
 {
   "item.evilrobots.robot_core": "Robot Core",
+  "item.evilrobots.robot_parts": "Robot Parts",
+  "item.evilrobots.status_tablet": "Status Tablet",
   "item.evilrobots.energy_blaster": "Energy Blaster",
   "item.evilrobots.shock_blade": "Shock Blade",
   "item.evilrobots.heavy_hammer": "Heavy Hammer",
   "entity.evilrobots.evil_robot": "Inactive Evil Robot",
   "item.evilrobots.signal_jammer": "Signal Jammer",
+  "item.evilrobots.emp_bomb": "EMP Bomb",
+  "entity.evilrobots.emp_bomb": "EMP Bomb",
   "item.evilrobots.springcell_robot": "Springcell4216 Robot",
   "item.evilrobots.furkanprime_robot": "Furkanprime Robot",
   "item.evilrobots.itsselo2_robot": "itsselo2 Robot",
   "item.evilrobots.buyukkfc_robot": "Büyükkfc Robot",
   "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items",
-  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots"
+  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots",
+  "item.evilrobots.blindfold": "Blindfold",
+  "item.evilrobots.nadakhan_mask": "Nadakhan Mask"
 }

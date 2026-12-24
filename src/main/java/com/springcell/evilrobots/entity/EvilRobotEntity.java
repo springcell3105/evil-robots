@@ -36,6 +36,8 @@ public class EvilRobotEntity extends Monster {
     private int proximitySignalLossTicks;
     private int remoteControlTicks;
     private int remoteAttackCooldown;
+    private boolean nadakhanFearActive;
+    private int empDisabledTicks;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -53,20 +55,20 @@ public class EvilRobotEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 500.0D)
-                .add(Attributes.ATTACK_DAMAGE, 35.0D)
-                .add(Attributes.ARMOR, 30.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 20.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D)
-                .add(Attributes.FLYING_SPEED, 0.6D)
-                .add(Attributes.FOLLOW_RANGE, 256.0D);
+                .add(Attributes.MAX_HEALTH, 180.0D)
+                .add(Attributes.ATTACK_DAMAGE, 14.0D)
+                .add(Attributes.ARMOR, 12.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D)
+                .add(Attributes.MOVEMENT_SPEED, 0.28D)
+                .add(Attributes.FLYING_SPEED, 0.42D)
+                .add(Attributes.FOLLOW_RANGE, 96.0D);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.5D, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -78,6 +80,64 @@ public class EvilRobotEntity extends Monster {
         if (level().isClientSide) return;
 
         if (remoteAttackCooldown > 0) remoteAttackCooldown--;
+        tickVisualEffects();
+        if (empDisabledTicks > 0) {
+            empDisabledTicks--;
+            setTarget(null);
+            setAggressive(false);
+            getNavigation().stop();
+            setDeltaMovement(Vec3.ZERO);
+            if (empDisabledTicks == 0) {
+                setNoAi(false);
+            }
+            return;
+        }
+        // Evil Springcell, Nadakhan maskesini takan oyuncuyu görünce donar ve zayıflar.
+        if ("springcell4216".equals(robotVariant)) {
+            boolean seesNadakhanMask = level().players().stream()
+                    .anyMatch(player -> player.isAlive() && !player.isSpectator()
+                            && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
+                                    .is(ModItems.NADAKHAN_MASK.get())
+                            && distanceToSqr(player) <= 24.0D * 24.0D);
+            if (seesNadakhanMask) {
+                if (!nadakhanFearActive) {
+                    getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(7.0D);
+                    getAttribute(Attributes.ARMOR).setBaseValue(6.0D);
+                    getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(3.0D);
+                    getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.14D);
+                    getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.21D);
+                    nadakhanFearActive = true;
+                }
+                setTarget(null);
+                setAggressive(false);
+                getNavigation().stop();
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            } else if (nadakhanFearActive) {
+                getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(14.0D);
+                getAttribute(Attributes.ARMOR).setBaseValue(12.0D);
+                getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(6.0D);
+                getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.28D);
+                getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.42D);
+                nadakhanFearActive = false;
+            }
+        }
+        // Büyükkfc, göz bandı takan korsan oyuncuyu görünce korkudan donar.
+        if ("buyukpopeyes".equals(robotVariant)) {
+            boolean seesPirate = level().players().stream()
+                    .anyMatch(player -> player.isAlive() && !player.isSpectator()
+                            && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
+                                    .is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())
+                            && distanceToSqr(player) <= 24.0D * 24.0D);
+            if (seesPirate) {
+                setTarget(null);
+                setAggressive(false);
+                getNavigation().stop();
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            }
+        }
+
         if (remoteControlTicks > 0) {
             remoteControlTicks--;
             setAggressive(false);
@@ -110,6 +170,14 @@ public class EvilRobotEntity extends Monster {
             setTarget(selectedTarget);
         }
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
+    }
+
+    private void tickVisualEffects() {
+        if (!(level() instanceof ServerLevel server) || !malfunctioned || tickCount % 6 != 0) return;
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                getX(), getY() + getBbHeight() * 0.55D, getZ(), 2, 0.32D, 0.42D, 0.32D, 0.015D);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                getX(), getY() + getBbHeight() * 0.5D, getZ(), 1, 0.22D, 0.28D, 0.22D, 0.005D);
     }
 
     @Override
@@ -183,16 +251,74 @@ public class EvilRobotEntity extends Monster {
             }
         }
         if (rejectedTraitor != null) return rejectedTraitor;
-        return preferred != null ? preferred : nearest;
+
+        // Atanmış öncelikli hedef çevrimiçiyse, başka bir oyuncu düşerek ölmek üzere olsa bile onu bırakma.
+        if (preferred != null) return preferred;
+
+        // Öncelikli hedef yoksa, yakında düşerek ölecek oyuncuya son darbeyi vurup kill almaya çalış.
+        // itsselo2, kendi öncelikli hedefi yoksa diğer robotların almak üzere olduğu kill'leri çalmaya çalışır.
+        if ("itsselo2".equals(robotVariant)) {
+            Player stolenKillOpportunity = null;
+            double stolenKillDistance = Double.MAX_VALUE;
+            var nearbyRobots = level().getEntitiesOfClass(EvilRobotEntity.class,
+                    getBoundingBox().inflate(64.0D),
+                    otherRobot -> otherRobot != this && otherRobot.isAlive()
+                            && otherRobot.isActivated() && otherRobot.hasMalfunctioned());
+            for (EvilRobotEntity otherRobot : nearbyRobots) {
+                if (!(otherRobot.getTarget() instanceof Player attackedPlayer)
+                        || !isEligibleTarget(attackedPlayer)
+                        || attackedPlayer.getHealth() > Math.max(6.0F, attackedPlayer.getMaxHealth() * 0.30F)) {
+                    continue;
+                }
+                double distance = distanceToSqr(attackedPlayer);
+                if (distance < stolenKillDistance) {
+                    stolenKillDistance = distance;
+                    stolenKillOpportunity = attackedPlayer;
+                }
+            }
+            if (stolenKillOpportunity != null) return stolenKillOpportunity;
+        }
+
+        Player fallingKillOpportunity = null;
+        double opportunityDistance = Double.MAX_VALUE;
+        for (Player candidate : level().players()) {
+            if (!isEligibleTarget(candidate) || candidate.onGround()
+                    || candidate.getDeltaMovement().y >= -0.25D
+                    || candidate.fallDistance < 4.0F
+                    || distanceToSqr(candidate) > 64.0D * 64.0D) {
+                continue;
+            }
+            double predictedFallDamage = Math.max(0.0D, Math.floor(candidate.fallDistance - 3.0F));
+            if (predictedFallDamage + 1.0D < candidate.getHealth()) continue;
+
+            double distance = distanceToSqr(candidate);
+            if (distance < opportunityDistance) {
+                opportunityDistance = distance;
+                fallingKillOpportunity = candidate;
+            }
+        }
+        return fallingKillOpportunity != null ? fallingKillOpportunity : nearest;
     }
 
     private boolean isEligibleTarget(Player player) {
         return player.isAlive() && !player.isSpectator()
+                && (!"buyukpopeyes".equals(robotVariant)
+                    || !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(ModItems.BLINDFOLD.get()))
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
+                && !player.getPersistentData().getBoolean("evilrobots_possessed")
                 && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
                 && !(player.getPersistentData().getBoolean("evilrobots_traitor_active")
                      && player.getPersistentData().getBoolean("evilrobots_traitor_robot_override"))
                 && !(player.getVehicle() instanceof EvilRobotEntity);
+    }
+
+    public void disableByEmp(int ticks) {
+        empDisabledTicks = Math.max(empDisabledTicks, ticks);
+        setNoAi(true);
+        setTarget(null);
+        setAggressive(false);
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
     }
 
     public void jamSignalFor(int ticks) {
@@ -226,6 +352,7 @@ public class EvilRobotEntity extends Monster {
         tag.putBoolean("RobotMalfunctioned", malfunctioned);
         tag.putInt("SignalJammedTicks", signalJammedTicks);
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
+        tag.putInt("EMPDisabledTicks", empDisabledTicks);
     }
 
     @Override
@@ -236,6 +363,8 @@ public class EvilRobotEntity extends Monster {
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
+        empDisabledTicks = tag.getInt("EMPDisabledTicks");
+        if (empDisabledTicks > 0) setNoAi(true);
     }
 
     public void beginHunt() {
@@ -246,6 +375,14 @@ public class EvilRobotEntity extends Monster {
         setAggressive(initialTarget != null);
         setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
         setCustomNameVisible(true);
+        if (level() instanceof ServerLevel server) {
+            server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,
+                    net.minecraft.sounds.SoundSource.HOSTILE, 0.9F, 0.75F);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL,
+                    getX(), getY() + 1.0D, getZ(), 55, 0.8D, 0.9D, 0.8D, 0.15D);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                    getX(), getY() + 1.0D, getZ(), 35, 0.7D, 0.8D, 0.7D, 0.08D);
+        }
     }
 
     public void resetRobot() {
@@ -270,6 +407,12 @@ public class EvilRobotEntity extends Monster {
             if (!level().isClientSide) {
                 player.getItemInHand(hand).shrink(1);
                 activated = true;
+                if (level() instanceof ServerLevel server) {
+                    server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT,
+                            net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.25F);
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                            getX(), getY() + 1.0D, getZ(), 20, 0.45D, 0.55D, 0.45D, 0.04D);
+                }
                 setCustomName(net.minecraft.network.chat.Component.literal("§a" + getRobotName()));
                 setCustomNameVisible(true);
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aRobot Core etkinleştirildi: " + getRobotName()));

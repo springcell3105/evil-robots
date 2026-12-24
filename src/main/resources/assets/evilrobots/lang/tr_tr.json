@@ -1,14 +1,20 @@
 {
   "item.evilrobots.robot_core": "Robot Çekirdeği",
+  "item.evilrobots.robot_parts": "Robot Parçaları",
+  "item.evilrobots.status_tablet": "Durum Tableti",
   "item.evilrobots.energy_blaster": "Enerji Tüfeği",
   "item.evilrobots.shock_blade": "Şok Kılıcı",
   "item.evilrobots.heavy_hammer": "Ağır Çekiç",
   "entity.evilrobots.evil_robot": "Hareketsiz Evil Robot",
   "item.evilrobots.signal_jammer": "Sinyal Kesici",
+  "item.evilrobots.emp_bomb": "EMP Bombası",
+  "entity.evilrobots.emp_bomb": "EMP Bombası",
   "item.evilrobots.springcell_robot": "Springcell4216 Robotu",
   "item.evilrobots.furkanprime_robot": "Furkanprime Robotu",
   "item.evilrobots.itsselo2_robot": "itsselo2 Robotu",
   "item.evilrobots.buyukkfc_robot": "Büyükkfc Robotu",
   "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items",
-  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots"
+  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots",
+  "item.evilrobots.blindfold": "Göz Bandı",
+  "item.evilrobots.nadakhan_mask": "Nadakhan Maskesi"
 }

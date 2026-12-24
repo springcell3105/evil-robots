@@ -2,6 +2,7 @@ package com.springcell.evilrobots.registry;
 
 import com.springcell.evilrobots.EvilRobots;
 import com.springcell.evilrobots.item.RobotAssemblyItem;
+import com.springcell.evilrobots.item.StatusTabletItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -13,6 +14,15 @@ public class ModItems {
     public static final RegistryObject<Item> FURKANPRIME_ROBOT = ITEMS.register("furkanprime_robot", () -> new RobotAssemblyItem("furkanprime", new Item.Properties()));
     public static final RegistryObject<Item> ITSSELO2_ROBOT = ITEMS.register("itsselo2_robot", () -> new RobotAssemblyItem("itsselo2", new Item.Properties()));
     public static final RegistryObject<Item> BUYUKKFC_ROBOT = ITEMS.register("buyukkfc_robot", () -> new RobotAssemblyItem("buyukpopeyes", new Item.Properties()));
+    public static final RegistryObject<Item> ROBOT_TAB_ICON = ITEMS.register("robot_tab_icon",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> STATUS_TABLET = ITEMS.register("status_tablet",
+            () -> new StatusTabletItem(new Item.Properties()));
+    public static final RegistryObject<Item> BLINDFOLD = ITEMS.register("blindfold", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> NADAKHAN_MASK = ITEMS.register("nadakhan_mask",
+            () -> new com.springcell.evilrobots.item.NadakhanMaskItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> ROBOT_PARTS = ITEMS.register("robot_parts",
+            () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> ROBOT_CORE = ITEMS.register("robot_core",
             () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> ENERGY_BLASTER = ITEMS.register("energy_blaster",
@@ -23,4 +33,12 @@ public class ModItems {
             () -> new com.springcell.evilrobots.item.HeavyHammerItem(net.minecraft.world.item.Tiers.NETHERITE, 11, -3.3F, new Item.Properties()));
     public static final RegistryObject<Item> SIGNAL_JAMMER = ITEMS.register("signal_jammer",
             () -> new com.springcell.evilrobots.item.SignalJammerItem(new Item.Properties()));
+    public static final RegistryObject<Item> EMP_BOMB = ITEMS.register("emp_bomb",
+            () -> new com.springcell.evilrobots.item.EMPBombItem(new Item.Properties()));
+    public static final RegistryObject<Item> SPRINGCELL_HEAD = ITEMS.register("springcell_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FURKAN2460_HEAD = ITEMS.register("furkan2460_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ITSSELO2_HEAD = ITEMS.register("itsselo2_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BUYUKKFC_HEAD = ITEMS.register("buyukkfc_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> COOKIE_GUARD = ITEMS.register("cookie_guard",
+            () -> new com.springcell.evilrobots.item.CookieGuardItem(new Item.Properties()));
 }

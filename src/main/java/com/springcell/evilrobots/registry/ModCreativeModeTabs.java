@@ -21,19 +21,29 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SHOCK_BLADE.get());
                         output.accept(ModItems.HEAVY_HAMMER.get());
                         output.accept(ModItems.SIGNAL_JAMMER.get());
+                        output.accept(ModItems.EMP_BOMB.get());
+                        output.accept(ModItems.COOKIE_GUARD.get());
                     })
                     .build());
 
     public static final RegistryObject<CreativeModeTab> EVIL_ROBOT_ROBOTS =
             TABS.register("evil_robot_robots", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.evilrobots.evil_robot_robots"))
-                    .icon(() -> new ItemStack(ModItems.ROBOT_CORE.get()))
+                    .icon(() -> new ItemStack(ModItems.ROBOT_TAB_ICON.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.ROBOT_CORE.get());
+                        output.accept(ModItems.ROBOT_PARTS.get());
+                        output.accept(ModItems.STATUS_TABLET.get());
+                        output.accept(ModItems.BLINDFOLD.get());
+                        output.accept(ModItems.NADAKHAN_MASK.get());
                         output.accept(ModItems.SPRINGCELL_ROBOT.get());
                         output.accept(ModItems.FURKANPRIME_ROBOT.get());
                         output.accept(ModItems.ITSSELO2_ROBOT.get());
                         output.accept(ModItems.BUYUKKFC_ROBOT.get());
+                        output.accept(ModItems.SPRINGCELL_HEAD.get());
+                        output.accept(ModItems.FURKAN2460_HEAD.get());
+                        output.accept(ModItems.ITSSELO2_HEAD.get());
+                        output.accept(ModItems.BUYUKKFC_HEAD.get());
                     })
                     .build());
 }

@@ -10,6 +10,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.scores.Team;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -27,6 +32,9 @@ public class RobotCommands {
     private static final String DEATH_SPECTATOR_TAG = "evilrobots_death_spectator";
     private static final String SAFE_MODE_TAG = "evilrobots_safe_mode";
     private static final String ROBOT_DEATH_PENDING = "evilrobots_robot_death_pending";
+    private static final String POSSESSED = "evilrobots_possessed";
+    private static final String POSSESSION_DATA = "evilrobots_possession_data";
+    private static final String HIDDEN_TEAM_PREFIX = "er_";
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
@@ -149,6 +157,7 @@ public class RobotCommands {
                         }
                     }
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                        if (player.getPersistentData().getBoolean(POSSESSED)) releaseRobot(player);
                         if (player.isSpectator()) player.setCamera(player);
                         TraitorSystem.clearTraitorState(player);
                         if (player.getPersistentData().getBoolean(DEATH_SPECTATOR_TAG)) {
@@ -164,13 +173,18 @@ public class RobotCommands {
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
-                    if (player.getCamera() == player) {
-                        context.getSource().sendFailure(Component.literal("Şu anda bir robotu kontrol etmiyorsun."));
-                        return 0;
+                    if (player.getPersistentData().getBoolean(POSSESSED)) {
+                        releaseRobot(player);
+                        context.getSource().sendSuccess(() -> Component.literal("§aRobot formundan çıktın."), false);
+                        return 1;
                     }
-                    player.setCamera(player);
-                    context.getSource().sendSuccess(() -> Component.literal("§aRobot kontrolünden çıktın."), false);
-                    return 1;
+                    if (player.getCamera() != player) {
+                        player.setCamera(player);
+                        context.getSource().sendSuccess(() -> Component.literal("§aRobot kamerasından çıktın."), false);
+                        return 1;
+                    }
+                    context.getSource().sendFailure(Component.literal("Şu anda bir robotu kontrol etmiyorsun."));
+                    return 0;
                 }));
 
         event.getDispatcher().register(Commands.literal("possess")
@@ -250,14 +264,13 @@ public class RobotCommands {
             source.sendFailure(Component.literal("Bu robot başka bir boyutta."));
             return 0;
         }
-        if (robot.getPassengers().stream().anyMatch(passenger -> passenger instanceof ServerPlayer)) {
-            source.sendFailure(Component.literal("Bu robot zaten kontrol ediliyor."));
+        if (!player.isSpectator() || player.getPersistentData().getBoolean(POSSESSED)) {
+            source.sendFailure(Component.literal("Robotu ele geçirmek için Spectator modunda olmalısın ve zaten robot formunda olmamalısın."));
             return 0;
         }
-        player.stopRiding();
-        player.setCamera(robot);
+        transformIntoRobot(player, robot);
         source.sendSuccess(() -> Component.literal("§a" + robot.getName().getString()
-                + " kontrolüne geçtin. WASD: hareket, Space: yüksel, Shift: alçal, sol tık: saldırı. Kamera robotun gözünden."), false);
+                + " robotunu ele geçirdin! Çıkmak için /unpossess."), false);
         return 1;
     }
 
@@ -265,12 +278,103 @@ public class RobotCommands {
     @SubscribeEvent
     public static void onSpectatorRightClickRobot(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSpectator()) return;
-        if (!(event.getTarget() instanceof EvilRobotEntity robot) || !robot.hasMalfunctioned()) return;
-        player.setCamera(robot);
+        if (!(event.getTarget() instanceof EvilRobotEntity robot)) return;
+        if (player.getPersistentData().getBoolean(POSSESSED)) return;
+        if (!robot.isActivated()) {
+            player.sendSystemMessage(Component.literal("§cBu robot henüz Robot Core ile etkinleştirilmemiş."));
+            return;
+        }
+        transformIntoRobot(player, robot);
         player.sendSystemMessage(Component.literal("§a" + robot.getName().getString()
-                + " kontrolüne geçtin. WASD: hareket, Space: yüksel, Shift: alçal, sol tık: saldırı."));
+                + " robotunu ele geçirdin! Çıkmak için /unpossess."));
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
+    }
+
+
+    private static void transformIntoRobot(ServerPlayer player, EvilRobotEntity robot) {
+        var data = player.getPersistentData();
+        CompoundTag snapshot = new CompoundTag();
+        snapshot.putDouble("maxHealth", base(player, Attributes.MAX_HEALTH));
+        snapshot.putDouble("attackDamage", base(player, Attributes.ATTACK_DAMAGE));
+        snapshot.putDouble("armor", base(player, Attributes.ARMOR));
+        snapshot.putDouble("toughness", base(player, Attributes.ARMOR_TOUGHNESS));
+        snapshot.putDouble("speed", base(player, Attributes.MOVEMENT_SPEED));
+        snapshot.putDouble("flyingSpeed", base(player, Attributes.FLYING_SPEED));
+        snapshot.putDouble("knockbackResistance", base(player, Attributes.KNOCKBACK_RESISTANCE));
+        snapshot.putString("originalTeam", player.getTeam() == null ? "" : player.getTeam().getName());
+        snapshot.putBoolean("mayfly", player.getAbilities().mayfly);
+        snapshot.putBoolean("flying", player.getAbilities().flying);
+        snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
+        data.put(POSSESSION_DATA, snapshot);
+        data.putBoolean(POSSESSED, true);
+        data.putString("evilrobots_robot_variant", robot.getRobotVariant());
+
+        var scoreboard = player.serverLevel().getScoreboard();
+        String teamName = HIDDEN_TEAM_PREFIX + robot.getRobotVariant();
+        PlayerTeam hidden = scoreboard.getPlayerTeam(teamName);
+        if (hidden == null) {
+            hidden = scoreboard.addPlayerTeam(teamName);
+            hidden.setNameTagVisibility(Team.Visibility.NEVER);
+            hidden.setDeathMessageVisibility(Team.Visibility.NEVER);
+        }
+        scoreboard.addPlayerToTeam(player.getScoreboardName(), hidden);
+
+        setBase(player, Attributes.MAX_HEALTH, robot.getMaxHealth());
+        setBase(player, Attributes.ATTACK_DAMAGE, robot.getAttribute(Attributes.ATTACK_DAMAGE).getValue());
+        setBase(player, Attributes.ARMOR, robot.getAttribute(Attributes.ARMOR).getValue());
+        setBase(player, Attributes.ARMOR_TOUGHNESS, robot.getAttribute(Attributes.ARMOR_TOUGHNESS).getValue());
+        setBase(player, Attributes.MOVEMENT_SPEED, robot.getAttribute(Attributes.MOVEMENT_SPEED).getValue());
+        setBase(player, Attributes.FLYING_SPEED, robot.getAttribute(Attributes.FLYING_SPEED).getValue());
+        setBase(player, Attributes.KNOCKBACK_RESISTANCE, robot.getAttribute(Attributes.KNOCKBACK_RESISTANCE).getValue());
+        player.setHealth(player.getMaxHealth());
+        player.teleportTo(robot.getX(), robot.getY(), robot.getZ());
+        player.setYRot(robot.getYRot());
+        player.setXRot(robot.getXRot());
+        player.setGameMode(GameType.SURVIVAL);
+        player.getAbilities().mayfly = true;
+        player.getAbilities().flying = true;
+        player.getAbilities().instabuild = false;
+        player.onUpdateAbilities();
+        robot.discard();
+    }
+
+    private static double base(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        return instance == null ? 0.0D : instance.getBaseValue();
+    }
+
+    private static void setBase(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attribute, double value) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance != null) instance.setBaseValue(value);
+    }
+
+    private static void releaseRobot(ServerPlayer player) {
+        var data = player.getPersistentData();
+        if (!data.getBoolean(POSSESSED)) return;
+        CompoundTag snapshot = data.getCompound(POSSESSION_DATA);
+        setBase(player, Attributes.MAX_HEALTH, snapshot.getDouble("maxHealth"));
+        setBase(player, Attributes.ATTACK_DAMAGE, snapshot.getDouble("attackDamage"));
+        setBase(player, Attributes.ARMOR, snapshot.getDouble("armor"));
+        setBase(player, Attributes.ARMOR_TOUGHNESS, snapshot.getDouble("toughness"));
+        setBase(player, Attributes.MOVEMENT_SPEED, snapshot.getDouble("speed"));
+        setBase(player, Attributes.FLYING_SPEED, snapshot.getDouble("flyingSpeed"));
+        setBase(player, Attributes.KNOCKBACK_RESISTANCE, snapshot.getDouble("knockbackResistance"));
+        player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
+        player.getAbilities().mayfly = snapshot.getBoolean("mayfly");
+        player.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
+        player.getAbilities().instabuild = snapshot.getBoolean("instabuild");
+        player.onUpdateAbilities();
+        var scoreboard = player.serverLevel().getScoreboard();
+        PlayerTeam team = scoreboard.getPlayerTeam(HIDDEN_TEAM_PREFIX + data.getString("evilrobots_robot_variant"));
+        if (team != null) scoreboard.removePlayerFromTeam(player.getScoreboardName(), team);
+        String originalTeam = snapshot.getString("originalTeam");
+        PlayerTeam previousTeam = originalTeam.isEmpty() ? null : scoreboard.getPlayerTeam(originalTeam);
+        if (previousTeam != null) scoreboard.addPlayerToTeam(player.getScoreboardName(), previousTeam);
+        data.remove(POSSESSED);
+        data.remove(POSSESSION_DATA);
+        data.remove("evilrobots_robot_variant");
+        player.setGameMode(GameType.SPECTATOR);
     }
 
     @SubscribeEvent

@@ -34,10 +34,10 @@ public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, Play
         if (java.util.Set.of("springcell4216", "furkanprime", "itsselo2", "buyukpopeyes").contains(variant)) {
             ResourceLocation custom = new ResourceLocation(EvilRobots.MOD_ID,
                     "textures/entity/robots/" + variant + ".png");
-            if (net.minecraft.client.Minecraft.getInstance().getResourceManager()
-                    .getResource(custom).isPresent()) {
-                return custom;
-            }
+            // Resource-pack lookup can report false during early renderer/resource reload
+            // phases. The variant texture is packaged at this exact assets path, so do not
+            // silently replace a valid robot skin with the vanilla placeholder.
+            return custom;
         }
         return DefaultPlayerSkin.getDefaultSkin(PLACEHOLDER_UUID);
     }
