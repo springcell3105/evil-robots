@@ -14,9 +14,18 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, EvilRobots.MOD_ID);
-    public static final RegistryObject<EntityType<EvilRobotEntity>> EVIL_ROBOT = ENTITY_TYPES.register("evil_robot",
+    public static final RegistryObject<EntityType<EvilRobotEntity>> SPRINGCELL4216_ROBOT = ENTITY_TYPES.register("springcell4216",
             () -> EntityType.Builder.of(EvilRobotEntity::new, MobCategory.MONSTER)
-                    .sized(0.6F, 1.95F).clientTrackingRange(10).build("evil_robot"));
+                    .sized(0.6F, 1.95F).clientTrackingRange(16).build("springcell4216"));
+    public static final RegistryObject<EntityType<EvilRobotEntity>> FURKAN2460_ROBOT = ENTITY_TYPES.register("furkan2460",
+            () -> EntityType.Builder.of(EvilRobotEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(16).build("furkan2460"));
+    public static final RegistryObject<EntityType<EvilRobotEntity>> ITSSELO2_ROBOT = ENTITY_TYPES.register("itsselo2",
+            () -> EntityType.Builder.of(EvilRobotEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(16).build("itsselo2"));
+    public static final RegistryObject<EntityType<EvilRobotEntity>> BUYUKKFC_ROBOT = ENTITY_TYPES.register("buyukpopeyes",
+            () -> EntityType.Builder.of(EvilRobotEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(16).build("buyukpopeyes"));
     public static final RegistryObject<EntityType<CookieGuardEntity>> COOKIE_GUARD = ENTITY_TYPES.register("cookie_guard",
             () -> EntityType.Builder.of(CookieGuardEntity::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("cookie_guard"));
