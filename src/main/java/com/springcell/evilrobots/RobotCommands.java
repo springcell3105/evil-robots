@@ -266,6 +266,16 @@ public class RobotCommands {
         controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
 
+        // Mark the controller's own player body as a possessed-player form for the HUD.
+        var scoreboard = controller.serverLevel().getScoreboard();
+        PlayerTeam formTeam = scoreboard.getPlayerTeam("er_playerform");
+        if (formTeam == null) {
+            formTeam = scoreboard.addPlayerTeam("er_playerform");
+            formTeam.setNameTagVisibility(Team.Visibility.NEVER);
+            formTeam.setDeathMessageVisibility(Team.Visibility.NEVER);
+        }
+        scoreboard.addPlayerToTeam(controller.getScoreboardName(), formTeam);
+
         target.getInventory().clearContent();
         target.setGameMode(GameType.SPECTATOR);
         target.sendSystemMessage(Component.literal("§7Karakterin başka bir oyuncu tarafından kontrol ediliyor."));
@@ -364,6 +374,13 @@ public class RobotCommands {
         }
         controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
+
+        var scoreboard = controller.serverLevel().getScoreboard();
+        PlayerTeam formTeam = scoreboard.getPlayerTeam("er_playerform");
+        if (formTeam != null) scoreboard.removePlayerFromTeam(controller.getScoreboardName(), formTeam);
+        String originalTeam = snapshot.getString("team");
+        PlayerTeam previousTeam = originalTeam.isEmpty() ? null : scoreboard.getPlayerTeam(originalTeam);
+        if (previousTeam != null) scoreboard.addPlayerToTeam(controller.getScoreboardName(), previousTeam);
 
         try {
             ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
