@@ -41,7 +41,7 @@ public class StatusTabletItem extends Item {
                 for (Entity entity : serverLevel.getEntities().getAll()) {
                     if (!(entity instanceof EvilRobotEntity robot)) continue;
                     robotCount++;
-                    String robotName = switch (robot.getRobotVariant()) {
+                    String robotName = switch (robot.getRobotId()) {
                         case "springcell4216" -> "Springcell4216";
                         case "furkan2460" -> "Furkan2460";
                         case "itsselo2" -> "itsselo2";
