@@ -10,13 +10,21 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-
+/**
+ * Player-skin renderer for a specific robot. Each entity registration supplies
+ * its texture explicitly so the robot skin cannot silently fall back to an
+ * inferred/default variant.
+ */
 public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, PlayerModel<EvilRobotEntity>> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
             new ResourceLocation(EvilRobots.MOD_ID, "evil_robot"), "main");
 
-    public EvilRobotRenderer(EntityRendererProvider.Context context) {
+    private final ResourceLocation texture;
+
+    public EvilRobotRenderer(EntityRendererProvider.Context context, String robotTexture) {
         super(context, new PlayerModel<>(context.bakeLayer(LAYER), false), 0.5F);
+        this.texture = new ResourceLocation(EvilRobots.MOD_ID,
+                "textures/entity/robots/" + robotTexture + ".png");
     }
 
     public static LayerDefinition createLayer() {
@@ -25,8 +33,6 @@ public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, Play
 
     @Override
     public ResourceLocation getTextureLocation(EvilRobotEntity entity) {
-        String robotId = entity.getRobotId();
-        return new ResourceLocation(EvilRobots.MOD_ID,
-                "textures/entity/robots/" + robotId + ".png");
+        return texture;
     }
 }
