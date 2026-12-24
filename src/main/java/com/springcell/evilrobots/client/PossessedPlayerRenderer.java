@@ -1,8 +1,6 @@
 package com.springcell.evilrobots.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.springcell.evilrobots.EvilRobots;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.RenderType;
