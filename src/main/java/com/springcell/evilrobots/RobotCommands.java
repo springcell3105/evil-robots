@@ -564,6 +564,9 @@ public class RobotCommands {
         player.getAbilities().flying = true;
         player.getAbilities().instabuild = false;
         player.onUpdateAbilities();
+        // Hide the real username from the tab list while the player is in robot form.
+        player.server.getPlayerList().broadcastAll(
+                new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(java.util.List.of(player.getUUID())));
         robot.discard();
     }
 
@@ -598,6 +601,9 @@ public class RobotCommands {
         var scoreboard = player.serverLevel().getScoreboard();
         PlayerTeam team = scoreboard.getPlayerTeam(HIDDEN_TEAM_PREFIX + data.getString("evilrobots_robot_variant"));
         if (team != null) scoreboard.removePlayerFromTeam(player.getScoreboardName(), team);
+        // Restore the real player entry after leaving robot form.
+        player.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(
+                net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, player));
         String originalTeam = snapshot.getString("originalTeam");
         PlayerTeam previousTeam = originalTeam.isEmpty() ? null : scoreboard.getPlayerTeam(originalTeam);
         if (previousTeam != null) scoreboard.addPlayerToTeam(player.getScoreboardName(), previousTeam);
