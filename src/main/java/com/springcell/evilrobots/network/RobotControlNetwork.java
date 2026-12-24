@@ -59,42 +59,8 @@ public final class RobotControlNetwork {
                 player.getPersistentData().putInt("evilrobots_last_control_packet_tick", player.tickCount);
                 if (player.getCamera() instanceof EvilRobotEntity robot && robot.hasMalfunctioned()) {
                     robot.remoteControl(player, yaw, pitch, forward, strafe, jump, sneak, attack);
-                } else if (player.getCamera() instanceof ServerPlayer target && target != player
-                        && target.isAlive() && target.level() == player.level()) {
-                    float safeYaw = yaw % 360.0F;
-                    float safePitch = Math.max(-90.0F, Math.min(90.0F, pitch));
-                    target.setYRot(safeYaw);
-                    target.setXRot(safePitch);
-                    target.yRotO = safeYaw;
-                    target.xRotO = safePitch;
-                    net.minecraft.world.phys.Vec3 forwardVector = new net.minecraft.world.phys.Vec3(
-                            -Math.sin(Math.toRadians(safeYaw)), 0.0D,
-                            Math.cos(Math.toRadians(safeYaw))).normalize();
-                    net.minecraft.world.phys.Vec3 rightVector = new net.minecraft.world.phys.Vec3(
-                            forwardVector.z, 0.0D, -forwardVector.x);
-                    net.minecraft.world.phys.Vec3 movement = forwardVector.scale(forward).add(rightVector.scale(strafe));
-                    if (movement.lengthSqr() > 1.0D) movement = movement.normalize();
-                    target.setShiftKeyDown(sneak);
-                    if (jump && target.onGround()) {
-                        target.setDeltaMovement(target.getDeltaMovement().x, 0.42D, target.getDeltaMovement().z);
-                        target.hasImpulse = true;
-                    }
-                    target.move(net.minecraft.world.entity.MoverType.SELF,
-                            new net.minecraft.world.phys.Vec3(movement.x * 0.22D, 0.0D, movement.z * 0.22D));
-                    if (attack) {
-                        net.minecraft.world.phys.Vec3 eye = target.getEyePosition();
-                        net.minecraft.world.phys.Vec3 end = eye.add(look.scale(3.0D));
-                        var hit = target.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
-                                        target.getBoundingBox().expandTowards(look.scale(3.0D)).inflate(0.6D),
-                                        entity -> entity != target && entity != player && entity.isAlive())
-                                .stream().filter(entity -> entity.getBoundingBox().clip(eye, end).isPresent())
-                                .min((a, b) -> Double.compare(target.distanceToSqr(a), target.distanceToSqr(b)))
-                                .orElse(null);
-                        if (hit != null && target.getAttackStrengthScale(0.5F) >= 0.9F) {
-                            target.attack(hit);
-                            target.resetAttackStrengthTicker();
-                        }
-                    }
+                } else if (player.getCamera() instanceof ServerPlayer target && target != player) {
+                    PlayerRemoteControl.apply(player, target, yaw, pitch, forward, strafe, jump, sneak, attack);
                 }
             }
             context.setPacketHandled(true);
