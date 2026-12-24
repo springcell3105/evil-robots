@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "evilrobots:entity/robots/itsselo2",
-    "skin": "evilrobots:entity/robots/itsselo2"
+    "particle": "evilrobots:item/robot_heads/itsselo2_head",
+    "skin": "evilrobots:item/robot_heads/itsselo2_head"
   },
   "elements": [
     {

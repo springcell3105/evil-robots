@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "evilrobots:entity/robots/furkan2460",
-    "skin": "evilrobots:entity/robots/furkan2460"
+    "particle": "evilrobots:item/robot_heads/furkan2460_head",
+    "skin": "evilrobots:item/robot_heads/furkan2460_head"
   },
   "elements": [
     {

@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "evilrobots:entity/robots/buyukpopeyes",
-    "skin": "evilrobots:entity/robots/buyukpopeyes"
+    "particle": "evilrobots:item/robot_heads/buyukpopeyes_head",
+    "skin": "evilrobots:item/robot_heads/buyukpopeyes_head"
   },
   "elements": [
     {
