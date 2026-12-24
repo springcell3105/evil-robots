@@ -61,6 +61,10 @@ public class FurkanPrimeNpcEntity extends Monster {
         this.storyPlayer = playerId;
     }
 
+    public boolean belongsToStory(UUID playerId) {
+        return storyPlayer != null && storyPlayer.equals(playerId);
+    }
+
     public int getDialogueTick() { return entityData.get(DIALOGUE_PROGRESS); }
 
     private String getStoryPlayerName(ServerPlayer player) {
@@ -117,6 +121,11 @@ public class FurkanPrimeNpcEntity extends Monster {
 
         ServerPlayer player = server.getServer().getPlayerList().getPlayer(storyPlayer);
         if (player == null || !player.isAlive()) return;
+        if (com.springcell.evilrobots.TraitorSystem.hasDeclinedFurkanOffer(player)) {
+            com.springcell.evilrobots.TraitorSystem.clearFurkanOffer(player);
+            discard();
+            return;
+        }
 
         String storyName = getStoryPlayerName(player);
         if (dialogueTick >= 239 && !com.springcell.evilrobots.TraitorSystem.hasDeclinedFurkanOffer(player)) {
