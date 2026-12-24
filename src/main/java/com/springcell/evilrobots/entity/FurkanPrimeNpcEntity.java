@@ -49,6 +49,8 @@ public class FurkanPrimeNpcEntity extends Monster {
         this.storyPlayer = playerId;
     }
 
+    public int getDialogueTick() { return dialogueTick; }
+
     public void setPortalPosition(BlockPos position) {
         this.portalPosition = position == null ? blockPosition() : position.immutable();
     }
@@ -110,8 +112,15 @@ public class FurkanPrimeNpcEntity extends Monster {
             case 240 -> sayNearby(server, "§2Furkan Prime: Bana katıl. Birlikte bu dünyanın kontrolünü ele geçirebiliriz.");
             case 320 -> sayNearby(server, "§bFurkan1359: Hayır. Senin teklifini kabul etmiyorum.");
             case 400 -> {
-                sayNearby(server, "§2Furkan Prime: Reddedeceğini tahmin etmiştim... Yine de söz verdiğim hediyeler senin.");
+                 sayNearby(server, "§2Furkan Prime: Reddedeceğini tahmin etmiştim... Yine de söz verdiğim hediyeler senin.");
                 deliverGifts(server, player);
+                server.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D,
+                        player.getZ(), 28, 0.65D, 0.8D, 0.65D, 0.04D);
+                server.sendParticles(ParticleTypes.WARPED_SPORE, player.getX(), player.getY() + 1.0D,
+                        player.getZ(), 35, 0.8D, 0.9D, 0.8D, 0.03D);
+                server.playSound(null, player.blockPosition(),
+                        net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                        net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.8F);
             }
             case 500 -> sayNearby(server, "§2Furkan Prime: Hoşça kal, Furkan1359. Bir gün tekrar karşılaşacağız.");
             case 580 -> leaveThroughPortal(server);
