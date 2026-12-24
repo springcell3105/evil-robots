@@ -12,10 +12,15 @@ import net.minecraftforge.fml.common.Mod;
 public class ClientModEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.SPRINGCELL4216_ROBOT.get(), EvilRobotRenderer::new);
-        event.registerEntityRenderer(ModEntities.FURKAN2460_ROBOT.get(), EvilRobotRenderer::new);
-        event.registerEntityRenderer(ModEntities.ITSSELO2_ROBOT.get(), EvilRobotRenderer::new);
-        event.registerEntityRenderer(ModEntities.BUYUKKFC_ROBOT.get(), EvilRobotRenderer::new);
+        // Bind each robot entity directly to its own 64x64 player skin texture.
+        event.registerEntityRenderer(ModEntities.SPRINGCELL4216_ROBOT.get(),
+                context -> new EvilRobotRenderer(context, "springcell4216"));
+        event.registerEntityRenderer(ModEntities.FURKAN2460_ROBOT.get(),
+                context -> new EvilRobotRenderer(context, "furkan2460"));
+        event.registerEntityRenderer(ModEntities.ITSSELO2_ROBOT.get(),
+                context -> new EvilRobotRenderer(context, "itsselo2"));
+        event.registerEntityRenderer(ModEntities.BUYUKKFC_ROBOT.get(),
+                context -> new EvilRobotRenderer(context, "buyukpopeyes"));
         event.registerEntityRenderer(ModEntities.COOKIE_GUARD.get(), CookieGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_BOMB.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.FURKAN_PRIME.get(), FurkanPrimeRenderer::new);
