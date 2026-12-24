@@ -12,12 +12,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -36,17 +38,17 @@ public class EvilRobotEntity extends Monster {
     private boolean nadakhanFearActive;
     private int empDisabledTicks;
     private int flightTicks;
+    private boolean usingFlightNavigation;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         xpReward = 25;
         setNoGravity(false);
-        moveControl = new FlyingMoveControl(this, 20, true);
     }
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
+        GroundPathNavigation navigation = new GroundPathNavigation(this, level);
         navigation.setCanFloat(true);
         return navigation;
     }
@@ -117,6 +119,8 @@ public class EvilRobotEntity extends Monster {
                 }
                 setTarget(null);
                 setAggressive(false);
+                setNoGravity(false);
+                setFlightNavigation(false);
                 getNavigation().stop();
                 setDeltaMovement(Vec3.ZERO);
                 return;
@@ -139,6 +143,8 @@ public class EvilRobotEntity extends Monster {
             if (seesPirate) {
                 setTarget(null);
                 setAggressive(false);
+                setNoGravity(false);
+                setFlightNavigation(false);
                 getNavigation().stop();
                 setDeltaMovement(Vec3.ZERO);
                 return;
@@ -149,6 +155,7 @@ public class EvilRobotEntity extends Monster {
         if (!huntEnabled || !malfunctioned) {
             flightTicks = 0;
             setNoGravity(false);
+            setFlightNavigation(false);
             setAggressive(false);
             if (getTarget() != null) setTarget(null);
             if (!getNavigation().isDone()) getNavigation().stop();
@@ -158,6 +165,7 @@ public class EvilRobotEntity extends Monster {
         if (signalJammedTicks > 0) {
             flightTicks = 0;
             setNoGravity(false);
+            setFlightNavigation(false);
             signalJammedTicks--;
             setAggressive(false);
             setTarget(null);
@@ -185,8 +193,24 @@ public class EvilRobotEntity extends Monster {
         updateFlightMode();
     }
 
-    // Robotlar yalnızca hedefe hızla yetişirken, yüksekteki hedefe çıkarken
-    // veya ölümcül bir düşüşten kurtulmaları gerektiğinde uçar.
+    private void setFlightNavigation(boolean flying) {
+        if (usingFlightNavigation == flying) return;
+        getNavigation().stop();
+        if (flying) {
+            moveControl = new FlyingMoveControl(this, 20, true);
+            FlyingPathNavigation flyingNavigation = new FlyingPathNavigation(this, level());
+            flyingNavigation.setCanFloat(true);
+            navigation = flyingNavigation;
+        } else {
+            moveControl = new MoveControl(this);
+            GroundPathNavigation groundNavigation = new GroundPathNavigation(this, level());
+            groundNavigation.setCanFloat(true);
+            navigation = groundNavigation;
+        }
+        usingFlightNavigation = flying;
+    }
+
+    // Robotlar normalde yürür; yalnızca hedefe yetişirken veya düşüşten kaçarken uçar.
     private void updateFlightMode() {
         // Acil düşüş kontrolü her tick çalışır; diğer uçuş kararları 5 tick'te bir alınır.
         boolean fallingDangerously = !onGround()
@@ -195,6 +219,7 @@ public class EvilRobotEntity extends Monster {
         if (fallingDangerously) {
             flightTicks = Math.max(flightTicks, 40);
             setNoGravity(true);
+            setFlightNavigation(true);
             return;
         }
 
@@ -202,6 +227,7 @@ public class EvilRobotEntity extends Monster {
         if (tickCount % 5 != 0) {
             if (flightTicks > 0) flightTicks--;
             setNoGravity(flightTicks > 0);
+            setFlightNavigation(flightTicks > 0);
             return;
         }
 
@@ -217,6 +243,7 @@ public class EvilRobotEntity extends Monster {
         }
 
         setNoGravity(flightTicks > 0);
+        setFlightNavigation(flightTicks > 0);
     }
 
     private void tickVisualEffects() {
@@ -405,6 +432,7 @@ public class EvilRobotEntity extends Monster {
         setAggressive(false);
         flightTicks = 0;
         setNoGravity(false);
+        setFlightNavigation(false);
         getNavigation().stop();
         ejectPassengers();
     }
