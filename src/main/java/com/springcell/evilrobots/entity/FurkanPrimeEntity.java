@@ -134,6 +134,17 @@ public class FurkanPrimeEntity extends Monster {
                         10, 0.9D, 0.8D, 0.9D, 0.12D);
                 server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0D, getZ(),
                         5, 0.6D, 0.7D, 0.6D, 0.04D);
+                if (specialAttackCharge % 6 == 0) {
+                    double warningRadius = getBossPhase() == 3 ? 8.0D : 6.0D;
+                    double ringY = getY() - 0.9D;
+                    for (int i = 0; i < 24; i++) {
+                        double angle = Math.PI * 2.0D * i / 24.0D;
+                        server.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                                getX() + Math.cos(angle) * warningRadius, ringY,
+                                getZ() + Math.sin(angle) * warningRadius,
+                                1, 0.025D, 0.025D, 0.025D, 0.01D);
+                    }
+                }
             }
             if (specialAttackCharge == 0) unleashShockwave();
             return;
