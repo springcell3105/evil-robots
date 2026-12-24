@@ -33,4 +33,6 @@ public class ModItems {
             () -> new com.springcell.evilrobots.item.HeavyHammerItem(net.minecraft.world.item.Tiers.NETHERITE, 11, -3.3F, new Item.Properties()));
     public static final RegistryObject<Item> SIGNAL_JAMMER = ITEMS.register("signal_jammer",
             () -> new com.springcell.evilrobots.item.SignalJammerItem(new Item.Properties()));
+    public static final RegistryObject<Item> EMP_BOMB = ITEMS.register("emp_bomb",
+            () -> new com.springcell.evilrobots.item.EMPBombItem(new Item.Properties()));
 }
