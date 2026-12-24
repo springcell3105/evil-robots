@@ -30,6 +30,7 @@ public class ModCreativeModeTabs {
                     .icon(() -> new ItemStack(ModItems.ROBOT_TAB_ICON.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.ROBOT_CORE.get());
+                        output.accept(ModItems.ROBOT_PARTS.get());
                         output.accept(ModItems.STATUS_TABLET.get());
                         output.accept(ModItems.SPRINGCELL_ROBOT.get());
                         output.accept(ModItems.FURKANPRIME_ROBOT.get());
