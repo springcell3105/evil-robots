@@ -102,7 +102,7 @@ public class FurkanPrimeNpcEntity extends Monster {
 
         dialogueTick++;
         if (portalPosition == null) portalPosition = blockPosition();
-        if (dialogueTick % 10 == 0) showGreenPortal(server, portalPosition);
+        if (dialogueTick == 1 || dialogueTick % 10 == 0) showGreenPortal(server, portalPosition);
         switch (dialogueTick) {
             case 1 -> sayNearby(server, "§2Furkan Prime: Furkan1359... sonunda seni buldum.");
             case 80 -> sayNearby(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.");
@@ -133,7 +133,7 @@ public class FurkanPrimeNpcEntity extends Monster {
         data.putBoolean("evilrobots_traitor_active", true);
         data.putBoolean("evilrobots_traitor_accepted", false);
         data.putBoolean("evilrobots_traitor_declined", true);
-                data.putInt("evilrobots_traitor_message_timer", 200);
+        data.putInt("evilrobots_traitor_message_timer", 200);
 
         com.springcell.evilrobots.entity.EvilRobotEntity.startHunt();
         // Furkan Prime starts the hunt for every loaded robot, including robots
@@ -169,6 +169,7 @@ public class FurkanPrimeNpcEntity extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (storyPlayer != null) tag.putUUID("StoryPlayer", storyPlayer);
+        if (portalPosition != null) tag.putLong("PortalPosition", portalPosition.asLong());
         tag.putInt("DialogueTick", dialogueTick);
         tag.putBoolean("GiftsDelivered", giftsDelivered);
     }
