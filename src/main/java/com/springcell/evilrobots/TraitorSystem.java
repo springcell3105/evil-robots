@@ -107,9 +107,7 @@ public class TraitorSystem {
             data.putBoolean(ACTIVE, true);
             data.putBoolean(ACCEPTED, false);
             data.putBoolean(DECLINED, false);
-            data.putInt(0);
             data.putInt(MESSAGE_TIMER, 200);
-            data.putBoolean(false);
             player.sendSystemMessage(Component.literal("§4GÖREV: HERKESİ ÖLDÜR"));
             player.sendSystemMessage(Component.literal("§7Robotlar zihnine sızdı. Katılmak için /accept, reddetmek için /decline yaz."));
         }
