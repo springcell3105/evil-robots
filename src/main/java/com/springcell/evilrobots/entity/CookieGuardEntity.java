@@ -50,6 +50,8 @@ public class CookieGuardEntity extends Monster {
         super.tick();
         if (level().isClientSide) return;
         if (attackCooldown > 0) attackCooldown--;
+        // The guard does not need to rescan nearby monsters every game tick.
+        if (tickCount % 5 != 0) return;
 
         Player owner = ownerId == null ? null : level().getPlayerByUUID(ownerId);
         Monster target = level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(25.0D),
