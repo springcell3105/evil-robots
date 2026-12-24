@@ -463,7 +463,7 @@ public class EvilRobotEntity extends Monster {
     protected String getRobotName() {
         return switch (robotVariant) {
             case "springcell4216" -> "Springcell4216";
-            case "furkanprime" -> "Furkanprime";
+            case "furkan2460" -> "Furkan2460";
             case "itsselo2" -> "itsselo2";
             case "buyukpopeyes" -> "Büyükkfc";
             default -> "Rogue Robot";
@@ -473,7 +473,7 @@ public class EvilRobotEntity extends Monster {
     protected String getPreferredPlayer() {
         return switch (robotVariant) {
             case "springcell4216" -> "springcell3105";
-            case "furkanprime" -> "furkan1359";
+            case "furkan2460" -> "furkan1359";
             case "itsselo2" -> "itsselo1";
             case "buyukpopeyes" -> "minikkfc";
             default -> "";
