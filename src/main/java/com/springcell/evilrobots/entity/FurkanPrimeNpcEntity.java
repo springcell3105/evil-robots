@@ -1,6 +1,7 @@
 package com.springcell.evilrobots.entity;
 
 import com.springcell.evilrobots.registry.ModItems;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,7 @@ public class FurkanPrimeNpcEntity extends Monster {
     private UUID storyPlayer;
     private int dialogueTick;
     private boolean giftsDelivered;
+    private BlockPos portalPosition;
 
     public FurkanPrimeNpcEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -45,6 +47,27 @@ public class FurkanPrimeNpcEntity extends Monster {
 
     public void setStoryPlayer(UUID playerId) {
         this.storyPlayer = playerId;
+    }
+
+    public void setPortalPosition(BlockPos position) {
+        this.portalPosition = position == null ? blockPosition() : position.immutable();
+    }
+
+    private void showGreenPortal(ServerLevel server, BlockPos position) {
+        double centerX = position.getX() + 0.5D;
+        double centerY = position.getY() + 1.0D;
+        double centerZ = position.getZ() + 0.5D;
+        for (int i = 0; i < 20; i++) {
+            double angle = Math.PI * 2.0D * i / 20.0D;
+            double x = centerX + Math.cos(angle) * 0.72D;
+            double y = centerY + Math.sin(angle) * 1.28D;
+            server.sendParticles(ParticleTypes.WARPED_SPORE, x, y, centerZ,
+                    2, 0.04D, 0.06D, 0.04D, 0.01D);
+            server.sendParticles(ParticleTypes.REVERSE_PORTAL, x, y, centerZ,
+                    1, 0.02D, 0.03D, 0.02D, 0.01D);
+        }
+        server.sendParticles(ParticleTypes.WARPED_SPORE, centerX, centerY, centerZ,
+                10, 0.22D, 0.65D, 0.12D, 0.025D);
     }
 
     @Override
@@ -78,6 +101,8 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (player == null || !player.isAlive()) return;
 
         dialogueTick++;
+        if (portalPosition == null) portalPosition = blockPosition();
+        if (dialogueTick % 10 == 0) showGreenPortal(server, portalPosition);
         switch (dialogueTick) {
             case 1 -> sayNearby(server, "§2Furkan Prime: Furkan1359... sonunda seni buldum.");
             case 80 -> sayNearby(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.");
@@ -108,9 +133,7 @@ public class FurkanPrimeNpcEntity extends Monster {
         data.putBoolean("evilrobots_traitor_active", true);
         data.putBoolean("evilrobots_traitor_accepted", false);
         data.putBoolean("evilrobots_traitor_declined", true);
-        data.putBoolean("evilrobots_traitor_robot_override", false);
-        data.putInt("evilrobots_traitor_idle_ticks", 0);
-        data.putInt("evilrobots_traitor_message_timer", 200);
+                data.putInt("evilrobots_traitor_message_timer", 200);
 
         com.springcell.evilrobots.entity.EvilRobotEntity.startHunt();
         // Furkan Prime starts the hunt for every loaded robot, including robots
@@ -125,11 +148,14 @@ public class FurkanPrimeNpcEntity extends Monster {
     }
 
     private void leaveThroughPortal(ServerLevel server) {
-        server.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1.0D, getZ(),
-                100, 0.8D, 1.1D, 0.8D, 0.15D);
+        BlockPos exit = portalPosition == null ? blockPosition() : portalPosition;
+        showGreenPortal(server, exit);
+        server.sendParticles(ParticleTypes.REVERSE_PORTAL, exit.getX() + 0.5D,
+                exit.getY() + 1.0D, exit.getZ() + 0.5D, 100,
+                0.8D, 1.1D, 0.8D, 0.15D);
         server.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1.0D, getZ(),
                 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
+        server.playSound(null, exit, net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
                 net.minecraft.sounds.SoundSource.HOSTILE, 1.8F, 0.65F);
         discard();
     }
@@ -151,6 +177,7 @@ public class FurkanPrimeNpcEntity extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("StoryPlayer")) storyPlayer = tag.getUUID("StoryPlayer");
+        if (tag.contains("PortalPosition")) portalPosition = BlockPos.of(tag.getLong("PortalPosition"));
         dialogueTick = tag.getInt("DialogueTick");
         giftsDelivered = tag.getBoolean("GiftsDelivered");
     }
