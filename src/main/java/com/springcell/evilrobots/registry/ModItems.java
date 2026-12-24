@@ -19,6 +19,8 @@ public class ModItems {
     public static final RegistryObject<Item> STATUS_TABLET = ITEMS.register("status_tablet",
             () -> new StatusTabletItem(new Item.Properties()));
     public static final RegistryObject<Item> BLINDFOLD = ITEMS.register("blindfold", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> ROBOT_PARTS = ITEMS.register("robot_parts",
+            () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> ROBOT_CORE = ITEMS.register("robot_core",
             () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> ENERGY_BLASTER = ITEMS.register("energy_blaster",
