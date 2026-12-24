@@ -44,6 +44,7 @@ public final class RobotDimensionFollow {
     }
 
     public static void follow(EvilRobotEntity robot, ServerPlayer player) {
+        if (!EvilRobotEntity.isHuntEnabled()) return;
         if (robot.level() == player.level()) {
             robot.setTarget(player);
             return;
