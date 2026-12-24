@@ -445,6 +445,9 @@ public class RobotCommands {
         snapshot.putDouble("knockbackResistance", base(player, Attributes.KNOCKBACK_RESISTANCE));
         snapshot.putFloat("health", player.getHealth());
         snapshot.putString("originalTeam", player.getTeam() == null ? "" : player.getTeam().getName());
+        // Preserve the player's real inventory if the robot form ends through death/respawn.
+        snapshot.put("inventory", player.getInventory().save(new ListTag()));
+        snapshot.putInt("selectedSlot", player.getInventory().selected);
         snapshot.putBoolean("mayfly", player.getAbilities().mayfly);
         snapshot.putBoolean("flying", player.getAbilities().flying);
         snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
@@ -505,6 +508,7 @@ public class RobotCommands {
         setBase(player, Attributes.FLYING_SPEED, snapshot.getDouble("flyingSpeed"));
         setBase(player, Attributes.KNOCKBACK_RESISTANCE, snapshot.getDouble("knockbackResistance"));
         player.setHealth(Math.min(snapshot.getFloat("health"), player.getMaxHealth()));
+        restoreInventory(player, snapshot);
         player.getAbilities().mayfly = snapshot.getBoolean("mayfly");
         player.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
         player.getAbilities().instabuild = snapshot.getBoolean("instabuild");
