@@ -64,7 +64,9 @@ public final class RobotTabOverlay {
         int screenWidth = event.getWindow().getGuiScaledWidth();
         int screenHeight = event.getWindow().getGuiScaledHeight();
         int x = Math.max(4, screenWidth - PANEL_WIDTH - 8);
-        int y = Math.max(4, Math.min(18, screenHeight - panelHeight - 4));
+        // Keep the robot panel in the bottom-right corner so it does not cover
+        // the vanilla TAB player list, which is rendered from the top-center.
+        int y = Math.max(4, screenHeight - panelHeight - 8);
 
         // Compact dark panel that stays inside the screen at every GUI scale.
         graphics.fill(x, y, x + PANEL_WIDTH, y + panelHeight, 0xB8101724);
