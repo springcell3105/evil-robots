@@ -166,7 +166,7 @@ public class RobotCommands {
                             player.setGameMode(GameType.SURVIVAL);
                         }
                     }
-                    context.getSource().sendSuccess(() -> Component.literal("§aRobotlar durduruldu; ele geçirilen oyuncular serbest!"), true);
+                    context.getSource().sendSuccess(() -> Component.literal("§aRobotlar durduruldu; dönüşümdeki oyuncular serbest!"), true);
                     return count;
                 }));
 
@@ -186,7 +186,7 @@ public class RobotCommands {
                                 return 0;
                             }
                             if (!possessPlayer(controller, target)) {
-                                context.getSource().sendFailure(Component.literal("Bu oyuncuyu kontrol edemezsin. Spectator olmalı ve hedef başka bir kontrol oturumunda olmamalı."));
+                                context.getSource().sendFailure(Component.literal("Bu oyuncuya dönüşemezsin. Sen Spectator olmalısın ve hedef başka bir dönüşüm oturumunda olmamalı."));
                                 return 0;
                             }
                             context.getSource().sendSuccess(() -> Component.literal("§a" + target.getGameProfile().getName()
@@ -208,7 +208,7 @@ public class RobotCommands {
                         context.getSource().sendSuccess(() -> Component.literal("§aRobot formundan çıktın."), false);
                         return 1;
                     }
-                    context.getSource().sendFailure(Component.literal("Şu anda bir robotu kontrol etmiyorsun."));
+                    context.getSource().sendFailure(Component.literal("Şu anda bir dönüşüm formunda değilsin."));
                     return 0;
                 }));
 
@@ -285,7 +285,7 @@ public class RobotCommands {
 
         target.getInventory().clearContent();
         target.setGameMode(GameType.SPECTATOR);
-        target.sendSystemMessage(Component.literal("§7Karakterin başka bir oyuncu tarafından kontrol ediliyor."));
+        target.sendSystemMessage(Component.literal("§7Görünümün ve envanterin geçici olarak başka oyuncuya aktarıldı; Spectator modundasın."));
         // Move the controller's actual player body to the target's exact position and dimension.
         controller.teleportTo(target.serverLevel(), target.getX(), target.getY(), target.getZ(),
                 Set.of(), target.getYRot(), target.getXRot());
@@ -429,7 +429,7 @@ public class RobotCommands {
         String robotName = robot.getName().getString();
         transformIntoRobot(player, robot);
         player.sendSystemMessage(Component.literal("§a" + robotName
-                + " robotunu ele geçirdin! Survival modundasın. Çıkmak için /unpossess."));
+                + " robot formuna dönüştün! Survival modundasın. Çıkmak için /unpossess."));
     }
 
 
@@ -657,13 +657,13 @@ public class RobotCommands {
             player.sendSystemMessage(Component.literal("§7Kontrol oturumu ölüm nedeniyle sona erdi; önceki envanterin ve özelliklerin geri yüklendi."));
         } else if (player.getPersistentData().getBoolean(POSSESSED)) {
             releaseRobot(player);
-            player.sendSystemMessage(Component.literal("§7Robot kontrolü ölüm nedeniyle sona erdi."));
+            player.sendSystemMessage(Component.literal("§7Robot formu ölüm nedeniyle sona erdi."));
         }
 
         if (!player.getPersistentData().getBoolean(ROBOT_DEATH_PENDING)) return;
         player.getPersistentData().remove(ROBOT_DEATH_PENDING);
         player.getPersistentData().putBoolean(DEATH_SPECTATOR_TAG, true);
         player.setGameMode(GameType.SPECTATOR);
-        player.sendSystemMessage(Component.literal("§7Bir robot tarafından öldürüldün! Spectator modundasın. Robot kontrolü için Spectator modunda robota sağ tıkla."));
+        player.sendSystemMessage(Component.literal("§7Bir robot tarafından öldürüldün! Spectator modundasın. Robot formuna dönüşmek için Spectator modunda robota sağ tıkla."));
     }
 }
