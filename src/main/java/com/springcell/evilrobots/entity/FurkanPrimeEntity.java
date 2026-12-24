@@ -193,8 +193,7 @@ public class FurkanPrimeEntity extends Monster {
                 && !data.getBoolean("evilrobots_possessed")
                 && !data.getBoolean("evilrobots_traitor_accepted")
                 && !data.getBoolean("evilrobots_safe_mode")
-                && (data.getBoolean("evilrobots_traitor_declined")
-                    || data.getBoolean("evilrobots_traitor_robot_override"));
+                && data.getBoolean("evilrobots_traitor_declined");
     }
 
     private void unleashShockwave() {
