@@ -57,6 +57,11 @@ public final class TraitorSystem {
         player.getPersistentData().remove(OFFER_DECLINED);
     }
 
+    // Backward-compatible cleanup hook used by /restart.
+    public static void clearTraitorState(ServerPlayer player) {
+        clearFurkanOffer(player);
+    }
+
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         var oldData = event.getOriginal().getPersistentData();
