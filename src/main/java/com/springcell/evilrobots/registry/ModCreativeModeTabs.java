@@ -27,6 +27,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.GRAPPLING_HOOK.get());
                         output.accept(ModItems.NANO_HEALER.get());
                         output.accept(ModItems.POWER_GAUNTLET.get());
+                        output.accept(ModItems.PORTAL_GUN.get());
                     })
                     .build());
 

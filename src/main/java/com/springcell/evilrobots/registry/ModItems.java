@@ -47,6 +47,8 @@ public class ModItems {
             () -> new com.springcell.evilrobots.item.GrapplingHookItem(new Item.Properties()));
     public static final RegistryObject<Item> NANO_HEALER = ITEMS.register("nano_healer",
             () -> new com.springcell.evilrobots.item.NanoHealerItem(new Item.Properties()));
+    public static final RegistryObject<Item> PORTAL_GUN = ITEMS.register("portal_gun",
+            () -> new com.springcell.evilrobots.item.PortalGunItem(new Item.Properties()));
     public static final RegistryObject<Item> POWER_GAUNTLET = ITEMS.register("power_gauntlet",
             () -> new com.springcell.evilrobots.item.PowerGauntletItem(new Item.Properties()));
 }
