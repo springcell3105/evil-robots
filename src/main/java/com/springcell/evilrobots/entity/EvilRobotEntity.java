@@ -239,7 +239,30 @@ public class EvilRobotEntity extends Monster {
             }
         }
         if (rejectedTraitor != null) return rejectedTraitor;
-        return preferred != null ? preferred : nearest;
+
+        // Atanmış öncelikli hedef çevrimiçiyse, başka bir oyuncu düşerek ölmek üzere olsa bile onu bırakma.
+        if (preferred != null) return preferred;
+
+        // Öncelikli hedef yoksa, yakında düşerek ölecek oyuncuya son darbeyi vurup kill almaya çalış.
+        Player fallingKillOpportunity = null;
+        double opportunityDistance = Double.MAX_VALUE;
+        for (Player candidate : level().players()) {
+            if (!isEligibleTarget(candidate) || candidate.onGround()
+                    || candidate.getDeltaMovement().y >= -0.25D
+                    || candidate.fallDistance < 4.0F
+                    || distanceToSqr(candidate) > 64.0D * 64.0D) {
+                continue;
+            }
+            double predictedFallDamage = Math.max(0.0D, Math.floor(candidate.fallDistance - 3.0F));
+            if (predictedFallDamage + 1.0D < candidate.getHealth()) continue;
+
+            double distance = distanceToSqr(candidate);
+            if (distance < opportunityDistance) {
+                opportunityDistance = distance;
+                fallingKillOpportunity = candidate;
+            }
+        }
+        return fallingKillOpportunity != null ? fallingKillOpportunity : nearest;
     }
 
     private boolean isEligibleTarget(Player player) {
