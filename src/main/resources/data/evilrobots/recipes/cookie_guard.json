@@ -6,7 +6,7 @@
     "F": {"item": "evilrobots:furkan2460_head"},
     "I": {"item": "evilrobots:itsselo2_head"},
     "B": {"item": "evilrobots:buyukkfc_head"},
-    "C": {"item": "minecraft:nether_star"},
+    "C": {"item": "evilrobots:robot_core"},
     "R": {"item": "evilrobots:robot_parts"}
   },
   "result": {"item": "evilrobots:cookie_guard", "count": 1}
