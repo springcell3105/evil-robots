@@ -174,6 +174,8 @@ public class FurkanPrimeEntity extends Monster {
                 : getHealth() <= getMaxHealth() * 0.65F ? 2 : 1;
         if (next != entityData.get(PHASE)) {
             entityData.set(PHASE, next);
+            getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(next == 3 ? 0.46D : next == 2 ? 0.38D : 0.32D);
+            getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(next == 3 ? 38.0D : next == 2 ? 32.0D : 28.0D);
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.0D, getZ(),
                         2, 0.8D, 0.8D, 0.8D, 0.0D);
