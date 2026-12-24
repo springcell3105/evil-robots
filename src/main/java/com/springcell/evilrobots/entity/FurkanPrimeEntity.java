@@ -107,6 +107,12 @@ public class FurkanPrimeEntity extends Monster {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
+        if (!EvilRobotEntity.isHuntEnabled()) {
+            setTarget(null);
+            getNavigation().stop();
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
 
         updateBossPhase();
         if (getTarget() != null) attacked = true;
