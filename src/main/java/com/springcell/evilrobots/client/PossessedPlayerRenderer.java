@@ -18,7 +18,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID, value = Dist.CLIENT)
 public final class PossessedPlayerRenderer {
     private static final Set<String> VARIANTS =
-            Set.of("springcell4216", "furkanprime", "itsselo2", "buyukpopeyes");
+            Set.of("springcell4216", "furkan2460", "itsselo2", "buyukpopeyes");
 
     private PossessedPlayerRenderer() {}
 
