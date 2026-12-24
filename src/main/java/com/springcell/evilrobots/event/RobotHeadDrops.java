@@ -17,7 +17,7 @@ public final class RobotHeadDrops {
     @SubscribeEvent
     public static void onRobotDeath(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof EvilRobotEntity robot) || robot.level().isClientSide) return;
-        Item head = switch (robot.getRobotVariant()) {
+        Item head = switch (robot.getRobotId()) {
             case "springcell4216" -> ModItems.SPRINGCELL_HEAD.get();
             case "furkan2460" -> ModItems.FURKAN2460_HEAD.get();
             case "itsselo2" -> ModItems.ITSSELO2_HEAD.get();
