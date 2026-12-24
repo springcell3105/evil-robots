@@ -373,11 +373,17 @@ public class EvilRobotEntity extends Monster {
     public static void stopHunt() { huntEnabled = false; }
 
     public void setRobotVariant(String variant) {
-        this.robotVariant = variant;
+        this.robotVariant = normalizeRobotVariant(variant);
         if (activated || malfunctioned) {
             setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
             setCustomNameVisible(true);
         }
+    }
+
+    private static String normalizeRobotVariant(String variant) {
+        // Older worlds used "furkanprime" for the robot before Furkan Prime became
+        // a separate NPC/boss. Migrate saved robots to the dedicated furkan2460 ID.
+        return "furkanprime".equals(variant) ? "furkan2460" : variant;
     }
 
     public String getRobotVariant() { return robotVariant; }
@@ -396,7 +402,7 @@ public class EvilRobotEntity extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        robotVariant = tag.getString("RobotVariant");
+        robotVariant = normalizeRobotVariant(tag.getString("RobotVariant"));
         activated = tag.getBoolean("RobotActivated");
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
