@@ -774,8 +774,7 @@ public class RobotCommands {
 
     public static void buildPrimeArena(net.minecraft.server.level.ServerLevel level) {
         final int floorY = 63;
-        final var blocks = net.minecraft.world.level.block.Blocks;
-        final var air = blocks.AIR.defaultBlockState();
+        final var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
 
         // Main circular platform: a dark, layered arena floor.
         for (int x = -28; x <= 28; x++) {
@@ -784,12 +783,12 @@ public class RobotCommands {
                 if (radius > 27.5D) continue;
 
                 net.minecraft.core.BlockPos floor = new net.minecraft.core.BlockPos(x, floorY, z);
-                var floorState = radius > 23.0D ? blocks.RED_NETHER_BRICKS.defaultBlockState()
-                        : radius > 17.0D ? blocks.POLISHED_BASALT.defaultBlockState()
-                        : radius > 8.0D ? blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
-                        : blocks.DEEPSLATE_TILES.defaultBlockState();
+                var floorState = radius > 23.0D ? net.minecraft.world.level.block.Blocks.RED_NETHER_BRICKS.defaultBlockState()
+                        : radius > 17.0D ? net.minecraft.world.level.block.Blocks.POLISHED_BASALT.defaultBlockState()
+                        : radius > 8.0D ? net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
+                        : net.minecraft.world.level.block.Blocks.DEEPSLATE_TILES.defaultBlockState();
                 if (radius > 20.0D && (Math.abs(x + z) % 7 == 0)) {
-                    floorState = blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+                    floorState = net.minecraft.world.level.block.Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
                 }
                 level.setBlock(floor, floorState, 3);
                 for (int y = 1; y <= 13; y++) level.setBlock(floor.above(y), air, 3);
@@ -799,12 +798,12 @@ public class RobotCommands {
                 if (radius >= 25.0D && !gateOpening) {
                     for (int y = 1; y <= 10; y++) {
                         var wall = (y == 10 || y == 1)
-                                ? blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState()
-                                : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+                                ? net.minecraft.world.level.block.Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState()
+                                : net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
                         level.setBlock(floor.above(y), wall, 3);
                     }
                     if (yIsLanternSlot(x, z)) {
-                        level.setBlock(floor.above(8), blocks.SOUL_LANTERN.defaultBlockState(), 3);
+                        level.setBlock(floor.above(8), net.minecraft.world.level.block.Blocks.SOUL_LANTERN.defaultBlockState(), 3);
                     }
                 }
             }
@@ -815,16 +814,16 @@ public class RobotCommands {
             for (int x = -4; x <= 4; x++) {
                 net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(x, floorY, z);
                 level.setBlock(p, Math.abs(x) == 4
-                        ? blocks.POLISHED_BLACKSTONE.defaultBlockState()
-                        : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                        ? net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState()
+                        : net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
                 level.setBlock(p.above(), air, 3);
                 level.setBlock(p.above(2), air, 3);
             }
             if (z % 5 == 0) {
                 for (int side : new int[]{-1, 1}) {
                     net.minecraft.core.BlockPos post = new net.minecraft.core.BlockPos(side * 4, floorY + 1, z);
-                    level.setBlock(post, blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
-                    level.setBlock(post.above(), blocks.SOUL_LANTERN.defaultBlockState(), 3);
+                    level.setBlock(post, net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+                    level.setBlock(post.above(), net.minecraft.world.level.block.Blocks.SOUL_LANTERN.defaultBlockState(), 3);
                 }
             }
         }
@@ -834,20 +833,20 @@ public class RobotCommands {
             for (int y = 1; y <= 12; y++) {
                 for (int dx = 0; dx <= 1; dx++) {
                     level.setBlock(new net.minecraft.core.BlockPos(side * (4 + dx), floorY + y, -26),
-                            y % 3 == 0 ? blocks.CRYING_OBSIDIAN.defaultBlockState()
-                                    : blocks.RED_NETHER_BRICKS.defaultBlockState(), 3);
+                            y % 3 == 0 ? net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState()
+                                    : net.minecraft.world.level.block.Blocks.RED_NETHER_BRICKS.defaultBlockState(), 3);
                 }
             }
         }
         for (int x = -5; x <= 5; x++) {
             level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 12, -26),
-                    blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+                    net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
             level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 13, -26),
-                    blocks.SOUL_LANTERN.defaultBlockState(), 3);
+                    net.minecraft.world.level.block.Blocks.SOUL_LANTERN.defaultBlockState(), 3);
         }
         for (int x = -2; x <= 2; x++) {
             level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 6, -26),
-                    blocks.IRON_BARS.defaultBlockState(), 3);
+                    net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState(), 3);
         }
 
         // Four fortified corner towers, each with a beacon-like light at its crown.
@@ -859,10 +858,10 @@ public class RobotCommands {
                         for (int y = 1; y <= 12; y++) {
                             net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(cx + dx, floorY + y, cz + dz);
                             if (edge) {
-                                level.setBlock(p, y % 4 == 0 ? blocks.CRYING_OBSIDIAN.defaultBlockState()
-                                        : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                                level.setBlock(p, y % 4 == 0 ? net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState()
+                                        : net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
                             } else if (y <= 2) {
-                                level.setBlock(p, blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+                                level.setBlock(p, net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
                             } else {
                                 level.setBlock(p, air, 3);
                             }
@@ -870,9 +869,9 @@ public class RobotCommands {
                     }
                 }
                 level.setBlock(new net.minecraft.core.BlockPos(cx, floorY + 13, cz),
-                        blocks.SEA_LANTERN.defaultBlockState(), 3);
+                        net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
                 level.setBlock(new net.minecraft.core.BlockPos(cx, floorY + 14, cz),
-                        blocks.END_ROD.defaultBlockState(), 3);
+                        net.minecraft.world.level.block.Blocks.END_ROD.defaultBlockState(), 3);
             }
         }
 
@@ -882,8 +881,8 @@ public class RobotCommands {
                 double radius = Math.sqrt(x * x + z * z);
                 if (radius <= 8.5D) {
                     level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 1, z),
-                            radius > 6.5D ? blocks.POLISHED_BLACKSTONE.defaultBlockState()
-                                    : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                            radius > 6.5D ? net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState()
+                                    : net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
                     if (radius <= 5.5D) {
                         level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 2, z), air, 3);
                     }
@@ -894,26 +893,26 @@ public class RobotCommands {
             for (int z = -3; z <= 3; z++) {
                 if (x * x + z * z <= 9) {
                     level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 2, z),
-                            blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+                            net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
                 }
             }
         }
         level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 2, 0),
-                blocks.RESPAWN_ANCHOR.defaultBlockState(), 3);
+                net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR.defaultBlockState(), 3);
 
         // Four ritual pylons around the dais.
         for (int[] pos : new int[][]{{-11, -11}, {-11, 11}, {11, -11}, {11, 11}}) {
             int px = pos[0], pz = pos[1];
             for (int y = 1; y <= 7; y++) {
                 level.setBlock(new net.minecraft.core.BlockPos(px, floorY + y, pz),
-                        y % 2 == 0 ? blocks.CRYING_OBSIDIAN.defaultBlockState()
-                                : blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+                        y % 2 == 0 ? net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState()
+                                : net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
             }
             level.setBlock(new net.minecraft.core.BlockPos(px, floorY + 8, pz),
-                    blocks.SOUL_LANTERN.defaultBlockState(), 3);
+                    net.minecraft.world.level.block.Blocks.SOUL_LANTERN.defaultBlockState(), 3);
         }
 
-        // Clear the spawn/arena centre so players and the boss never appear inside blocks.
+        // Clear the spawn/arena centre so players and the boss never appear inside net.minecraft.world.level.block.Blocks.
         for (int x = -2; x <= 2; x++) {
             for (int z = -2; z <= 2; z++) {
                 level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 3, z), air, 3);
