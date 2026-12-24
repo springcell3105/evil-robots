@@ -218,36 +218,7 @@ public class FurkanPrimeEntity extends Monster {
             return InteractionResult.CONSUME;
         }
 
-        CompoundTag data = serverPlayer.getPersistentData();
-        if (!data.getBoolean("evilrobots_furkanprime_gift")) {
-            data.putBoolean("evilrobots_furkanprime_gift", true);
-            data.putBoolean("evilrobots_traitor_active", true);
-            data.putBoolean("evilrobots_traitor_accepted", false);
-            data.putBoolean("evilrobots_traitor_declined", false);
-            data.putInt("evilrobots_traitor_idle_ticks", 0);
-            data.putInt("evilrobots_traitor_message_timer", 200);
-
-            serverPlayer.getInventory().add(new net.minecraft.world.item.ItemStack(ModItems.ROBOT_CORE.get(), 1));
-            serverPlayer.getInventory().add(new net.minecraft.world.item.ItemStack(ModItems.SPRINGCELL_HEAD.get(), 1));
-            serverPlayer.getInventory().add(new net.minecraft.world.item.ItemStack(ModItems.FURKAN2460_HEAD.get(), 1));
-            serverPlayer.getInventory().add(new net.minecraft.world.item.ItemStack(ModItems.ITSSELO2_HEAD.get(), 1));
-            serverPlayer.getInventory().add(new net.minecraft.world.item.ItemStack(ModItems.BUYUKKFC_HEAD.get(), 1));
-
-            serverPlayer.sendSystemMessage(Component.literal("§2Furkan Prime: Sana güveniyorum. Bu teknolojiyle gücünü kanıtla."));
-            serverPlayer.sendSystemMessage(Component.literal("§cTeklifimi kabul etmek için /accept, reddetmek için /decline yaz."));
-            serverPlayer.sendSystemMessage(Component.literal("§8Verdiği teknolojinin içine gizlice bir kontrol yazılımı yerleştirdi..."));
-
-            if (level() instanceof ServerLevel server) {
-                EvilRobotEntity.startHunt();
-                for (EvilRobotEntity robot : server.getEntitiesOfClass(EvilRobotEntity.class,
-                        getBoundingBox().inflate(256.0D))) {
-                    robot.beginHunt();
-                }
-            }
-            return InteractionResult.CONSUME;
-        }
-
-        serverPlayer.sendSystemMessage(Component.literal("§2Furkan Prime: Kararını verdin. Artık sonuçlarıyla yüzleş."));
+        serverPlayer.sendSystemMessage(Component.literal("§7Furkan Prime artık seninle konuşmuyor."));
         return InteractionResult.CONSUME;
     }
 

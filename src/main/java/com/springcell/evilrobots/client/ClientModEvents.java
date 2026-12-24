@@ -16,6 +16,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.COOKIE_GUARD.get(), CookieGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_BOMB.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.FURKAN_PRIME.get(), FurkanPrimeRenderer::new);
+        event.registerEntityRenderer(ModEntities.FURKAN_PRIME_NPC.get(), FurkanPrimeNpcRenderer::new);
     }
 
     @SubscribeEvent
@@ -23,5 +24,6 @@ public class ClientModEvents {
         event.registerLayerDefinition(EvilRobotRenderer.LAYER, EvilRobotRenderer::createLayer);
         event.registerLayerDefinition(CookieGuardRenderer.LAYER, CookieGuardRenderer::createLayer);
         event.registerLayerDefinition(FurkanPrimeRenderer.LAYER, FurkanPrimeRenderer::createLayer);
+        event.registerLayerDefinition(FurkanPrimeNpcRenderer.LAYER, FurkanPrimeNpcRenderer::createLayer);
     }
 }

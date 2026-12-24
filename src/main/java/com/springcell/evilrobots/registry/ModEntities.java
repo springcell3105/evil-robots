@@ -5,6 +5,7 @@ import com.springcell.evilrobots.entity.EvilRobotEntity;
 import com.springcell.evilrobots.entity.EMPBombEntity;
 import com.springcell.evilrobots.entity.CookieGuardEntity;
 import com.springcell.evilrobots.entity.FurkanPrimeEntity;
+import com.springcell.evilrobots.entity.FurkanPrimeNpcEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -25,4 +26,7 @@ public class ModEntities {
     public static final RegistryObject<EntityType<FurkanPrimeEntity>> FURKAN_PRIME = ENTITY_TYPES.register("furkan_prime",
             () -> EntityType.Builder.of(FurkanPrimeEntity::new, MobCategory.MONSTER)
                     .sized(0.8F, 2.2F).clientTrackingRange(12).build("furkan_prime"));
+    public static final RegistryObject<EntityType<FurkanPrimeNpcEntity>> FURKAN_PRIME_NPC = ENTITY_TYPES.register("furkan_prime_npc",
+            () -> EntityType.Builder.of(FurkanPrimeNpcEntity::new, MobCategory.CREATURE)
+                    .sized(0.8F, 2.2F).clientTrackingRange(12).build("furkan_prime_npc"));
 }

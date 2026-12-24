@@ -3,6 +3,7 @@ package com.springcell.evilrobots;
 import com.springcell.evilrobots.entity.EvilRobotEntity;
 import com.springcell.evilrobots.entity.CookieGuardEntity;
 import com.springcell.evilrobots.entity.FurkanPrimeEntity;
+import com.springcell.evilrobots.entity.FurkanPrimeNpcEntity;
 import com.springcell.evilrobots.registry.ModCreativeModeTabs;
 import com.springcell.evilrobots.registry.ModEntities;
 import com.springcell.evilrobots.registry.ModItems;
@@ -29,5 +30,6 @@ public class EvilRobots {
         event.put(ModEntities.EVIL_ROBOT.get(), EvilRobotEntity.createAttributes().build());
         event.put(ModEntities.COOKIE_GUARD.get(), CookieGuardEntity.createAttributes().build());
         event.put(ModEntities.FURKAN_PRIME.get(), FurkanPrimeEntity.createAttributes().build());
+        event.put(ModEntities.FURKAN_PRIME_NPC.get(), FurkanPrimeNpcEntity.createAttributes().build());
     }
 }
