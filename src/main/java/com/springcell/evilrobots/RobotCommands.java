@@ -68,13 +68,15 @@ public class RobotCommands {
                     var source = context.getSource();
                     ServerPlayer player = source.getPlayerOrException();
                     var level = source.getLevel();
-                    var pos = source.getPosition();
+                    double yawRadians = Math.toRadians(player.getYRot());
+                    double spawnX = player.getX() - Math.sin(yawRadians) * 2.0D;
+                    double spawnZ = player.getZ() + Math.cos(yawRadians) * 2.0D;
                     var npc = ModEntities.FURKAN_PRIME_NPC.get().create(level);
                     if (npc == null) {
                         source.sendFailure(Component.literal("Furkan Prime NPC oluşturulamadı."));
                         return 0;
                     }
-                    npc.moveTo(pos.x, pos.y, pos.z, source.getRotation().y, 0.0F);
+                    npc.moveTo(spawnX, player.getY(), spawnZ, player.getYRot() + 180.0F, 0.0F);
                     npc.setCustomName(Component.literal("§2Furkan Prime"));
                     npc.setCustomNameVisible(true);
                     npc.setStoryPlayer(player.getUUID());
@@ -463,13 +465,7 @@ public class RobotCommands {
         if (!(event.getTarget() instanceof EvilRobotEntity robot)) return;
         if (player.getPersistentData().getBoolean(POSSESSED)
                 || player.getPersistentData().getBoolean("evilrobots_player_form")) return;
-        if (!robot.isActivated()) {
-            player.sendSystemMessage(Component.literal("§cBu robot henüz Robot Core ile etkinleştirilmemiş."));
-            event.setCancellationResult(InteractionResult.SUCCESS);
-            event.setCanceled(true);
-            return;
-        }
-
+        // Spectator dönüşümü robot etkinleştirilmemiş olsa da çalışır.
         // Consume the interaction before removing the target entity.
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
