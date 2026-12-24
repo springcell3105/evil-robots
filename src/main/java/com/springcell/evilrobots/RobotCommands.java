@@ -476,6 +476,22 @@ public class RobotCommands {
     }
 
 
+    @SubscribeEvent
+    public static void onSpectatorRightClickRobotSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (event.getLevel().isClientSide || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSpectator()) return;
+        if (!(event.getTarget() instanceof EvilRobotEntity robot)) return;
+        if (player.getPersistentData().getBoolean(POSSESSED)
+                || player.getPersistentData().getBoolean("evilrobots_player_form")) return;
+
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+        String robotName = robot.getName().getString();
+        transformIntoRobot(player, robot);
+        player.sendSystemMessage(Component.literal("§a" + robotName
+                + " robot formuna dönüştün! Survival modundasın. Çıkmak için /unpossess."));
+    }
+
     private static void transformIntoRobot(ServerPlayer player, EvilRobotEntity robot) {
         var data = player.getPersistentData();
         CompoundTag snapshot = new CompoundTag();
