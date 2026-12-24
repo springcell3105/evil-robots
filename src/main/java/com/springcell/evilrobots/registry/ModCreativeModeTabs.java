@@ -17,17 +17,10 @@ public class ModCreativeModeTabs {
                     .title(Component.translatable("itemGroup.evilrobots.evil_robot_items"))
                     .icon(() -> new ItemStack(ModItems.SIGNAL_JAMMER.get()))
                     .displayItems((parameters, output) -> {
-                        output.accept(ModItems.ENERGY_BLASTER.get());
-                        output.accept(ModItems.SHOCK_BLADE.get());
                         output.accept(ModItems.HEAVY_HAMMER.get());
                         output.accept(ModItems.SIGNAL_JAMMER.get());
-                        output.accept(ModItems.EMP_BOMB.get());
                         output.accept(ModItems.COOKIE_GUARD.get());
-                        output.accept(ModItems.ENERGY_SHIELD.get());
-                        output.accept(ModItems.GRAPPLING_HOOK.get());
-                        output.accept(ModItems.NANO_HEALER.get());
-                        output.accept(ModItems.POWER_GAUNTLET.get());
-                        output.accept(ModItems.PORTAL_GUN.get());
+                        output.accept(ModItems.COOKIE_EXPLOSIVE.get());
                     })
                     .build());
 
@@ -37,18 +30,8 @@ public class ModCreativeModeTabs {
                     .icon(() -> new ItemStack(ModItems.ROBOT_TAB_ICON.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.ROBOT_CORE.get());
-                        output.accept(ModItems.ROBOT_PARTS.get());
-                        output.accept(ModItems.STATUS_TABLET.get());
                         output.accept(ModItems.BLINDFOLD.get());
                         output.accept(ModItems.NADAKHAN_MASK.get());
-                        output.accept(ModItems.SPRINGCELL_ROBOT.get());
-                        output.accept(ModItems.FURKANPRIME_ROBOT.get());
-                        output.accept(ModItems.ITSSELO2_ROBOT.get());
-                        output.accept(ModItems.BUYUKKFC_ROBOT.get());
-                        output.accept(ModItems.SPRINGCELL_HEAD.get());
-                        output.accept(ModItems.FURKAN2460_HEAD.get());
-                        output.accept(ModItems.ITSSELO2_HEAD.get());
-                        output.accept(ModItems.BUYUKKFC_HEAD.get());
                     })
                     .build());
 }
