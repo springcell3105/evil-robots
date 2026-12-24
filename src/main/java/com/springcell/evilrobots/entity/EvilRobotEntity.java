@@ -53,20 +53,20 @@ public class EvilRobotEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 500.0D)
-                .add(Attributes.ATTACK_DAMAGE, 35.0D)
-                .add(Attributes.ARMOR, 30.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 20.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D)
-                .add(Attributes.FLYING_SPEED, 0.6D)
-                .add(Attributes.FOLLOW_RANGE, 256.0D);
+                .add(Attributes.MAX_HEALTH, 180.0D)
+                .add(Attributes.ATTACK_DAMAGE, 14.0D)
+                .add(Attributes.ARMOR, 12.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D)
+                .add(Attributes.MOVEMENT_SPEED, 0.28D)
+                .add(Attributes.FLYING_SPEED, 0.42D)
+                .add(Attributes.FOLLOW_RANGE, 96.0D);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.5D, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
