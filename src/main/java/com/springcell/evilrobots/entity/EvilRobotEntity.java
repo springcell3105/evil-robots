@@ -319,19 +319,11 @@ public class EvilRobotEntity extends Monster {
         }
         Player preferred = null;
         Player nearest = null;
-        Player rejectedTraitor = null;
         double nearestDistance = Double.MAX_VALUE;
-        double traitorDistance = Double.MAX_VALUE;
 
         for (Player candidate : level().players()) {
             if (!isEligibleTarget(candidate)) continue;
             double distance = distanceToSqr(candidate);
-            if (candidate.getPersistentData().getBoolean("evilrobots_traitor_declined")) {
-                if (distance < traitorDistance) {
-                    traitorDistance = distance;
-                    rejectedTraitor = candidate;
-                }
-            }
             if (!preferredName.isBlank() && preferredName.equals(candidate.getGameProfile().getName())) {
                 preferred = candidate;
             }
@@ -340,9 +332,8 @@ public class EvilRobotEntity extends Monster {
                 nearest = candidate;
             }
         }
-        // The assigned preferred player outranks opportunistic traitor/falling targets.
+        // The assigned preferred player always outranks opportunistic targets.
         if (preferred != null) return preferred;
-        if (rejectedTraitor != null) return rejectedTraitor;
 
         // Öncelikli hedef yoksa, yakında düşerek ölecek oyuncuya son darbeyi vurup kill almaya çalış.
         // itsselo2, kendi öncelikli hedefi yoksa diğer robotların almak üzere olduğu kill'leri çalmaya çalışır.
@@ -429,6 +420,7 @@ public class EvilRobotEntity extends Monster {
 
     public static void startHunt() { huntEnabled = true; }
     public static void stopHunt() { huntEnabled = false; }
+    public static boolean isHuntEnabled() { return huntEnabled; }
 
     public void setRobotVariant(String variant) {
         this.robotVariant = normalizeRobotVariant(variant);
@@ -468,7 +460,11 @@ public class EvilRobotEntity extends Monster {
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
         fireballCooldown = tag.getInt("FireballCooldown");
-        if (malfunctioned) huntEnabled = true;
+        // Robot AI stays dormant after loading until an administrator runs /start.
+        if (!huntEnabled) {
+            setTarget(null);
+            setAggressive(false);
+        }
         if (empDisabledTicks > 0) setNoAi(true);
     }
 
