@@ -15,6 +15,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.scores.Team;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -159,7 +161,6 @@ public class RobotCommands {
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                         if (player.getPersistentData().getBoolean(POSSESSED)) releaseRobot(player);
                         restoreControlledPlayer(player);
-                        if (player.getCamera() != player) player.setCamera(player);
                         restorePossessedTarget(player);
                         TraitorSystem.clearTraitorState(player);
                         if (player.getPersistentData().getBoolean(DEATH_SPECTATOR_TAG)) {
@@ -187,11 +188,11 @@ public class RobotCommands {
                                 return 0;
                             }
                             if (!possessPlayer(controller, target)) {
-                                context.getSource().sendFailure(Component.literal("Bu oyuncuyu kontrol edemezsin. Spectator olmalı ve başka bir kontrol oturumu açık olmamalı."));
+                                context.getSource().sendFailure(Component.literal("Bu oyuncuyu kontrol edemezsin. Spectator olmalı ve hedef başka bir kontrol oturumunda olmamalı."));
                                 return 0;
                             }
                             context.getSource().sendSuccess(() -> Component.literal("§a" + target.getGameProfile().getName()
-                                    + " oyuncusunu kontrol ediyorsun. Çıkmak için /unpossess."), false);
+                                    + " görünümünü, özelliklerini ve envanterini aldın. Çıkmak için /unpossess."), false);
                             return 1;
                         })));
 
@@ -204,21 +205,9 @@ public class RobotCommands {
                         context.getSource().sendSuccess(() -> Component.literal("§aRobot formundan çıktın."), false);
                         return 1;
                     }
-                    String possessedPlayer = player.getPersistentData().getString("evilrobots_possessed_player");
-                    if (!possessedPlayer.isEmpty()) {
-                        try {
-                            ServerPlayer target = player.server.getPlayerList().getPlayer(java.util.UUID.fromString(possessedPlayer));
-                            if (target != null) restorePossessedTarget(target);
-                        } catch (IllegalArgumentException ignored) {}
-                        player.getPersistentData().remove("evilrobots_possessed_player");
-                        player.getPersistentData().remove("evilrobots_target_was_creative");
-                        player.setCamera(player);
-                        context.getSource().sendSuccess(() -> Component.literal("§aOyuncu kontrolünden çıktın."), false);
-                        return 1;
-                    }
-                    if (player.getCamera() != player) {
-                        player.setCamera(player);
-                        context.getSource().sendSuccess(() -> Component.literal("§aRobot kamerasından çıktın."), false);
+                    if (!player.getPersistentData().getString("evilrobots_possessed_player").isEmpty()) {
+                        releasePlayerPossession(player);
+                        context.getSource().sendSuccess(() -> Component.literal("§aOyuncu formundan çıktın; envanterler ve özellikler geri yüklendi."), false);
                         return 1;
                     }
                     context.getSource().sendFailure(Component.literal("Şu anda bir robotu kontrol etmiyorsun."));
@@ -235,7 +224,7 @@ public class RobotCommands {
         if (!(event.getTarget() instanceof ServerPlayer target)) return;
         if (!possessPlayer(controller, target)) return;
         controller.sendSystemMessage(Component.literal("§a" + target.getGameProfile().getName()
-                + " oyuncusunu kontrol ediyorsun. Çıkmak için /unpossess."));
+                + " görünümünü, özelliklerini ve envanterini aldın. Çıkmak için /unpossess."));
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
@@ -246,16 +235,138 @@ public class RobotCommands {
         var targetData = target.getPersistentData();
         if (controllerData.getBoolean(POSSESSED)
                 || !controllerData.getString("evilrobots_possessed_player").isEmpty()
-                || targetData.getBoolean("evilrobots_possession_spectator")) return false;
+                || targetData.getBoolean("evilrobots_possession_spectator")
+                || !targetData.getString("evilrobots_controlled_by").isEmpty()) return false;
 
-        targetData.putInt("evilrobots_original_gamemode", target.gameMode.getGameModeForPlayer().getId());
-        targetData.putBoolean("evilrobots_original_creative", target.isCreative());
-        targetData.putBoolean("evilrobots_possession_spectator", true);
-        target.setGameMode(GameType.SPECTATOR);
+        CompoundTag snapshot = capturePlayerState(controller);
+        snapshot.putString("targetId", target.getUUID().toString());
+        controllerData.put(POSSESSION_DATA, snapshot);
         controllerData.putString("evilrobots_possessed_player", target.getUUID().toString());
-        controllerData.putBoolean("evilrobots_target_was_creative", target.isCreative());
-        controller.setCamera(target);
+
+        CompoundTag targetSnapshot = capturePlayerState(target);
+        targetSnapshot.putInt("originalGameMode", target.gameMode.getGameModeForPlayer().getId());
+        targetData.put("evilrobots_possession_target_snapshot", targetSnapshot);
+        targetData.putBoolean("evilrobots_possession_spectator", true);
+        targetData.putString("evilrobots_controlled_by", controller.getUUID().toString());
+
+        // Controller receives the target's inventory and combat/movement attributes.
+        copyInventory(target, controller);
+        copyAttributes(target, controller);
+        controller.setHealth(Math.min(target.getHealth(), controller.getMaxHealth()));
+        controller.getAbilities().mayfly = target.getAbilities().mayfly;
+        controller.getAbilities().flying = target.getAbilities().flying;
+        controller.getAbilities().instabuild = target.getAbilities().instabuild;
+        controller.onUpdateAbilities();
+
+        // Use the target's skin texture properties for the controller's player profile.
+        controller.getGameProfile().getProperties().removeAll("textures");
+        controller.getGameProfile().getProperties().putAll(target.getGameProfile().getProperties());
+        controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
+                ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
+
+        target.getInventory().clearContent();
+        target.setGameMode(GameType.SPECTATOR);
+        target.sendSystemMessage(Component.literal("§7Karakterin başka bir oyuncu tarafından kontrol ediliyor."));
+        controller.setGameMode(GameType.SURVIVAL);
+        controller.teleportTo(target.getX(), target.getY(), target.getZ());
+        controller.setYRot(target.getYRot());
+        controller.setXRot(target.getXRot());
+        controllerData.putBoolean(POSSESSED, true);
+        controllerData.putBoolean("evilrobots_player_form", true);
         return true;
+    }
+
+    private static CompoundTag capturePlayerState(ServerPlayer player) {
+        CompoundTag snapshot = new CompoundTag();
+        snapshot.putDouble("maxHealth", base(player, Attributes.MAX_HEALTH));
+        snapshot.putDouble("health", player.getHealth());
+        snapshot.putDouble("attackDamage", base(player, Attributes.ATTACK_DAMAGE));
+        snapshot.putDouble("armor", base(player, Attributes.ARMOR));
+        snapshot.putDouble("toughness", base(player, Attributes.ARMOR_TOUGHNESS));
+        snapshot.putDouble("speed", base(player, Attributes.MOVEMENT_SPEED));
+        snapshot.putDouble("flyingSpeed", base(player, Attributes.FLYING_SPEED));
+        snapshot.putDouble("knockbackResistance", base(player, Attributes.KNOCKBACK_RESISTANCE));
+        snapshot.putBoolean("mayfly", player.getAbilities().mayfly);
+        snapshot.putBoolean("flying", player.getAbilities().flying);
+        snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
+        snapshot.putString("team", player.getTeam() == null ? "" : player.getTeam().getName());
+        snapshot.put("inventory", player.getInventory().save(new ListTag()));
+        return snapshot;
+    }
+
+    private static void copyInventory(ServerPlayer from, ServerPlayer to) {
+        to.getInventory().clearContent();
+        ListTag items = from.getInventory().save(new ListTag());
+        to.getInventory().load(items);
+        to.getInventory().setChanged();
+    }
+
+    private static void restoreInventory(ServerPlayer player, CompoundTag snapshot) {
+        player.getInventory().clearContent();
+        if (snapshot.contains("inventory", 9)) {
+            player.getInventory().load(snapshot.getList("inventory", 10));
+        }
+        player.getInventory().setChanged();
+    }
+
+    private static void copyAttributes(ServerPlayer from, ServerPlayer to) {
+        setBase(to, Attributes.MAX_HEALTH, base(from, Attributes.MAX_HEALTH));
+        setBase(to, Attributes.ATTACK_DAMAGE, base(from, Attributes.ATTACK_DAMAGE));
+        setBase(to, Attributes.ARMOR, base(from, Attributes.ARMOR));
+        setBase(to, Attributes.ARMOR_TOUGHNESS, base(from, Attributes.ARMOR_TOUGHNESS));
+        setBase(to, Attributes.MOVEMENT_SPEED, base(from, Attributes.MOVEMENT_SPEED));
+        setBase(to, Attributes.FLYING_SPEED, base(from, Attributes.FLYING_SPEED));
+        setBase(to, Attributes.KNOCKBACK_RESISTANCE, base(from, Attributes.KNOCKBACK_RESISTANCE));
+    }
+
+    private static void restorePlayerAttributes(ServerPlayer player, CompoundTag snapshot) {
+        setBase(player, Attributes.MAX_HEALTH, snapshot.getDouble("maxHealth"));
+        setBase(player, Attributes.ATTACK_DAMAGE, snapshot.getDouble("attackDamage"));
+        setBase(player, Attributes.ARMOR, snapshot.getDouble("armor"));
+        setBase(player, Attributes.ARMOR_TOUGHNESS, snapshot.getDouble("toughness"));
+        setBase(player, Attributes.MOVEMENT_SPEED, snapshot.getDouble("speed"));
+        setBase(player, Attributes.FLYING_SPEED, snapshot.getDouble("flyingSpeed"));
+        setBase(player, Attributes.KNOCKBACK_RESISTANCE, snapshot.getDouble("knockbackResistance"));
+    }
+
+    private static void releasePlayerPossession(ServerPlayer controller) {
+        var data = controller.getPersistentData();
+        String targetId = data.getString("evilrobots_possessed_player");
+        if (targetId.isEmpty()) return;
+        CompoundTag snapshot = data.getCompound(POSSESSION_DATA);
+        restorePlayerAttributes(controller, snapshot);
+        controller.setHealth(Math.max(1.0F, Math.min((float) snapshot.getDouble("health"), controller.getMaxHealth())));
+        restoreInventory(controller, snapshot);
+        controller.getAbilities().mayfly = snapshot.getBoolean("mayfly");
+        controller.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
+        controller.getAbilities().instabuild = snapshot.getBoolean("instabuild");
+        controller.onUpdateAbilities();
+
+        try {
+            ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
+            if (target != null) {
+                CompoundTag targetSnapshot = target.getPersistentData().getCompound("evilrobots_possession_target_snapshot");
+                restorePlayerAttributes(target, targetSnapshot);
+                target.setHealth(Math.max(1.0F, Math.min((float) targetSnapshot.getDouble("health"), target.getMaxHealth())));
+                restoreInventory(target, targetSnapshot);
+                int modeId = targetSnapshot.getInt("originalGameMode");
+                GameType original = GameType.byId(modeId);
+                target.setGameMode(original == null ? GameType.SURVIVAL : original);
+                target.getAbilities().mayfly = targetSnapshot.getBoolean("mayfly");
+                target.getAbilities().flying = targetSnapshot.getBoolean("flying") && targetSnapshot.getBoolean("mayfly");
+                target.getAbilities().instabuild = targetSnapshot.getBoolean("instabuild");
+                target.onUpdateAbilities();
+                target.getPersistentData().remove("evilrobots_possession_spectator");
+                target.getPersistentData().remove("evilrobots_controlled_by");
+                target.getPersistentData().remove("evilrobots_possession_target_snapshot");
+            }
+        } catch (IllegalArgumentException ignored) {}
+
+        data.remove(POSSESSED);
+        data.remove(POSSESSION_DATA);
+        data.remove("evilrobots_possessed_player");
+        data.remove("evilrobots_player_form");
+        controller.setGameMode(GameType.SPECTATOR);
     }
 
     @SubscribeEvent
@@ -369,10 +480,10 @@ public class RobotCommands {
         try {
             ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
             if (target != null && target.getPersistentData().getBoolean("evilrobots_possession_spectator")) {
-                target.setGameMode(target.getPersistentData().getBoolean("evilrobots_original_creative")
-                        ? GameType.CREATIVE : GameType.SURVIVAL);
+                target.setGameMode(GameType.SURVIVAL);
                 target.getPersistentData().remove("evilrobots_possession_spectator");
-                target.getPersistentData().remove("evilrobots_original_creative");
+                target.getPersistentData().remove("evilrobots_controlled_by");
+                target.getPersistentData().remove("evilrobots_possession_target_snapshot");
             }
         } catch (IllegalArgumentException ignored) {}
     }
@@ -391,6 +502,9 @@ public class RobotCommands {
             if (target != null) restorePossessedTarget(target);
         } catch (IllegalArgumentException ignored) {
             // Clear stale controller references without interrupting server shutdown or restart.
+        }
+        if (!controller.getPersistentData().getString("evilrobots_possessed_player").isEmpty()) {
+            releasePlayerPossession(controller);
         }
         controller.getPersistentData().remove("evilrobots_possessed_player");
         controller.getPersistentData().remove("evilrobots_target_was_creative");
