@@ -269,6 +269,7 @@ public class RobotCommands {
         for (var property : target.getGameProfile().getProperties().get("textures")) {
             controller.getGameProfile().getProperties().put("textures", property);
         }
+        controller.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(java.util.List.of(controller.getUUID())));
         controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
 
@@ -377,6 +378,7 @@ public class RobotCommands {
                     : new com.mojang.authlib.properties.Property("textures", texture.getString("value"));
             controller.getGameProfile().getProperties().put("textures", property);
         }
+        controller.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(java.util.List.of(controller.getUUID())));
         controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
 
@@ -436,6 +438,7 @@ public class RobotCommands {
         snapshot.putDouble("speed", base(player, Attributes.MOVEMENT_SPEED));
         snapshot.putDouble("flyingSpeed", base(player, Attributes.FLYING_SPEED));
         snapshot.putDouble("knockbackResistance", base(player, Attributes.KNOCKBACK_RESISTANCE));
+        snapshot.putFloat("health", player.getHealth());
         snapshot.putString("originalTeam", player.getTeam() == null ? "" : player.getTeam().getName());
         snapshot.putBoolean("mayfly", player.getAbilities().mayfly);
         snapshot.putBoolean("flying", player.getAbilities().flying);
@@ -465,7 +468,7 @@ public class RobotCommands {
 
         // Teleport the player's own body to the robot's exact position/dimension.
         // This is not a mount or camera switch: the robot entity is discarded below.
-        player.teleportTo(robot.serverLevel(), robot.getX(), robot.getY(), robot.getZ(),
+        player.teleportTo((net.minecraft.server.level.ServerLevel) robot.level(), robot.getX(), robot.getY(), robot.getZ(),
                 Set.of(), robot.getYRot(), robot.getXRot());
         player.setGameMode(GameType.SURVIVAL);
         player.getAbilities().mayfly = true;
@@ -496,7 +499,7 @@ public class RobotCommands {
         setBase(player, Attributes.MOVEMENT_SPEED, snapshot.getDouble("speed"));
         setBase(player, Attributes.FLYING_SPEED, snapshot.getDouble("flyingSpeed"));
         setBase(player, Attributes.KNOCKBACK_RESISTANCE, snapshot.getDouble("knockbackResistance"));
-        player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
+        player.setHealth(Math.min(snapshot.getFloat("health"), player.getMaxHealth()));
         player.getAbilities().mayfly = snapshot.getBoolean("mayfly");
         player.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
         player.getAbilities().instabuild = snapshot.getBoolean("instabuild");
