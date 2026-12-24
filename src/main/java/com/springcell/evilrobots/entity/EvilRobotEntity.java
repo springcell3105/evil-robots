@@ -187,6 +187,11 @@ public class EvilRobotEntity extends Monster {
         if (selectedTarget != null && getTarget() != selectedTarget) {
             setTarget(selectedTarget);
         }
+        if (getTarget() instanceof ServerPlayer crossDimensionTarget
+                && crossDimensionTarget.serverLevel() != level()) {
+            com.springcell.evilrobots.event.RobotDimensionFollow.follow(this, crossDimensionTarget);
+            return;
+        }
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
         updateFlightMode();
     }
@@ -280,6 +285,12 @@ public class EvilRobotEntity extends Monster {
     private Player findTarget() {
         // Yalnızca aynı boyuttaki oyuncuları tara; tüm sunucudaki oyuncu listesini dolaşma.
         String preferredName = getPreferredPlayer();
+        if (!preferredName.isBlank() && level() instanceof ServerLevel serverLevel) {
+            ServerPlayer globalPreferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
+            if (globalPreferred != null && isEligibleTarget(globalPreferred)) {
+                return globalPreferred;
+            }
+        }
         Player preferred = null;
         Player nearest = null;
         Player rejectedTraitor = null;
@@ -303,10 +314,9 @@ public class EvilRobotEntity extends Monster {
                 nearest = candidate;
             }
         }
-        if (rejectedTraitor != null) return rejectedTraitor;
-
-        // Atanmış öncelikli hedef çevrimiçiyse, başka bir oyuncu düşerek ölmek üzere olsa bile onu bırakma.
+        // The assigned preferred player outranks opportunistic traitor/falling targets.
         if (preferred != null) return preferred;
+        if (rejectedTraitor != null) return rejectedTraitor;
 
         // Öncelikli hedef yoksa, yakında düşerek ölecek oyuncuya son darbeyi vurup kill almaya çalış.
         // itsselo2, kendi öncelikli hedefi yoksa diğer robotların almak üzere olduğu kill'leri çalmaya çalışır.
