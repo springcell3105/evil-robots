@@ -37,6 +37,7 @@ public class EvilRobotEntity extends Monster {
     private int remoteControlTicks;
     private int remoteAttackCooldown;
     private boolean nadakhanFearActive;
+    private int empDisabledTicks;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -80,6 +81,17 @@ public class EvilRobotEntity extends Monster {
 
         if (remoteAttackCooldown > 0) remoteAttackCooldown--;
         tickVisualEffects();
+        if (empDisabledTicks > 0) {
+            empDisabledTicks--;
+            setTarget(null);
+            setAggressive(false);
+            getNavigation().stop();
+            setDeltaMovement(Vec3.ZERO);
+            if (empDisabledTicks == 0) {
+                setNoAi(false);
+            }
+            return;
+        }
         // Evil Springcell, Nadakhan maskesini takan oyuncuyu görünce donar ve zayıflar.
         if ("springcell4216".equals(robotVariant)) {
             boolean seesNadakhanMask = level().players().stream()
@@ -300,6 +312,15 @@ public class EvilRobotEntity extends Monster {
                 && !(player.getVehicle() instanceof EvilRobotEntity);
     }
 
+    public void disableByEmp(int ticks) {
+        empDisabledTicks = Math.max(empDisabledTicks, ticks);
+        setNoAi(true);
+        setTarget(null);
+        setAggressive(false);
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+    }
+
     public void jamSignalFor(int ticks) {
         signalJammedTicks = Math.max(signalJammedTicks, ticks);
         setTarget(null);
@@ -331,6 +352,7 @@ public class EvilRobotEntity extends Monster {
         tag.putBoolean("RobotMalfunctioned", malfunctioned);
         tag.putInt("SignalJammedTicks", signalJammedTicks);
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
+        tag.putInt("EMPDisabledTicks", empDisabledTicks);
     }
 
     @Override
@@ -341,6 +363,8 @@ public class EvilRobotEntity extends Monster {
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
+        empDisabledTicks = tag.getInt("EMPDisabledTicks");
+        if (empDisabledTicks > 0) setNoAi(true);
     }
 
     public void beginHunt() {
