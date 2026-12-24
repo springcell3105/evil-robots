@@ -79,6 +79,34 @@ public class EvilRobotEntity extends Monster {
 
         if (remoteAttackCooldown > 0) remoteAttackCooldown--;
         tickVisualEffects();
+        // Oyuncu göz bandı takıyorsa robot onu hedefleyemez; yakınsa tamamen donar.
+        Player blindfolded = level().players().stream()
+                .filter(player -> player.isAlive() && !player.isSpectator()
+                        && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())
+                        && distanceToSqr(player) <= 24.0D * 24.0D)
+                .findFirst().orElse(null);
+        if (blindfolded != null) {
+            setTarget(null);
+            setAggressive(false);
+            getNavigation().stop();
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+
+        // Büyükkfc, yakındaki sprint atan oyunculardan korkar ve hareket edemez.
+        if ("buyukpopeyes".equals(robotVariant)) {
+            boolean scaredByRunner = level().players().stream()
+                    .anyMatch(player -> isEligibleTarget(player) && player.isSprinting()
+                            && distanceToSqr(player) <= 20.0D * 20.0D);
+            if (scaredByRunner) {
+                setTarget(null);
+                setAggressive(false);
+                getNavigation().stop();
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            }
+        }
+
         if (remoteControlTicks > 0) {
             remoteControlTicks--;
             setAggressive(false);
@@ -197,6 +225,7 @@ public class EvilRobotEntity extends Monster {
 
     private boolean isEligibleTarget(Player player) {
         return player.isAlive() && !player.isSpectator()
+                && !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
                 && !player.getPersistentData().getBoolean("evilrobots_possessed")
                 && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
