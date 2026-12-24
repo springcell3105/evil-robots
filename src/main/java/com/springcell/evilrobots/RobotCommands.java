@@ -483,6 +483,34 @@ public class RobotCommands {
 
 
     @SubscribeEvent
+    public static void preservePossessionOnControllerClone(PlayerEvent.Clone event) {
+        if (!(event.getOriginal() instanceof ServerPlayer original)
+                || !(event.getEntity() instanceof ServerPlayer replacement)) return;
+        var oldData = original.getPersistentData();
+        if (!oldData.getBoolean("evilrobots_player_form") && !oldData.getBoolean(POSSESSED)) return;
+
+        var newData = replacement.getPersistentData();
+        newData.putBoolean(POSSESSED, oldData.getBoolean(POSSESSED));
+        newData.putBoolean("evilrobots_player_form", oldData.getBoolean("evilrobots_player_form"));
+        newData.putString("evilrobots_possessed_player", oldData.getString("evilrobots_possessed_player"));
+        newData.putString("evilrobots_robot_variant", oldData.getString("evilrobots_robot_variant"));
+        if (oldData.contains(POSSESSION_DATA, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            newData.put(POSSESSION_DATA, oldData.getCompound(POSSESSION_DATA).copy());
+        }
+
+        // If the controller dies, never leave the borrowed player trapped in Spectator.
+        if (oldData.getBoolean("evilrobots_player_form")) {
+            String targetId = oldData.getString("evilrobots_possessed_player");
+            try {
+                ServerPlayer target = original.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
+                if (target != null) restorePossessedTarget(target);
+            } catch (IllegalArgumentException ignored) {
+                // The target may be offline; its saved snapshot is restored on its next login.
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void restorePossessedPlayerOnControllerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer controller)) return;
         if (controller.getPersistentData().getBoolean("evilrobots_player_form")) {
@@ -583,6 +611,15 @@ public class RobotCommands {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        if (player.getPersistentData().getBoolean("evilrobots_player_form")) {
+            releasePlayerPossession(player);
+            player.sendSystemMessage(Component.literal("§7Kontrol oturumu ölüm nedeniyle sona erdi; önceki envanterin ve özelliklerin geri yüklendi."));
+        } else if (player.getPersistentData().getBoolean(POSSESSED)) {
+            releaseRobot(player);
+            player.sendSystemMessage(Component.literal("§7Robot kontrolü ölüm nedeniyle sona erdi."));
+        }
+
         if (!player.getPersistentData().getBoolean(ROBOT_DEATH_PENDING)) return;
         player.getPersistentData().remove(ROBOT_DEATH_PENDING);
         player.getPersistentData().putBoolean(DEATH_SPECTATOR_TAG, true);
