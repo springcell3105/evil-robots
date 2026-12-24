@@ -19,7 +19,7 @@ Useful operator commands:
 - `/robotvariant <springcell4216|furkan2460|itsselo2|buyukpopeyes>` — set the nearest robot's variant.
 - `/start` — begin the hunt after all four variants have been activated with Cores.
 - `/restart` — stop the hunt and reset robots/control sessions.
-- `/possess <player>` — transform into an online player while they are placed in Spectator.
+- `/possess <player>` — while you are in Spectator, transform into an online player; the target is placed in Spectator during the session.
 - `/unpossess` — restore the original player state.
 - `/summon evilrobots:furkan_prime` — summon the separate Furkan Prime boss.
 
