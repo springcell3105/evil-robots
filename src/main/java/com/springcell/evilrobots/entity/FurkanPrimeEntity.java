@@ -36,6 +36,7 @@ public class FurkanPrimeEntity extends Monster {
     private int empDisabledTicks;
     private int specialAttackCooldown = 160;
     private int specialAttackCharge;
+    private java.util.UUID provokedPlayer;
     private static final EntityDataAccessor<Integer> PHASE =
             SynchedEntityData.defineId(FurkanPrimeEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ATTACK_CHARGE =
@@ -186,14 +187,18 @@ public class FurkanPrimeEntity extends Monster {
         }
     }
 
-    private boolean isEligibleBossTarget(net.minecraft.world.entity.LivingEntity entity) {
-        if (!(entity instanceof Player player)) return false;
+    private boolean isEligibleBossPlayer(Player player) {
         var data = player.getPersistentData();
         return player.isAlive() && !player.isSpectator()
                 && !data.getBoolean("evilrobots_possessed")
                 && !data.getBoolean("evilrobots_traitor_accepted")
-                && !data.getBoolean("evilrobots_safe_mode")
-                && data.getBoolean("evilrobots_traitor_declined");
+                && !data.getBoolean("evilrobots_safe_mode");
+    }
+
+    private boolean isEligibleBossTarget(net.minecraft.world.entity.LivingEntity entity) {
+        if (!(entity instanceof Player player) || !isEligibleBossPlayer(player)) return false;
+        return player.getPersistentData().getBoolean("evilrobots_traitor_declined")
+                || player.getUUID().equals(provokedPlayer);
     }
 
     private void unleashShockwave() {
@@ -241,7 +246,17 @@ public class FurkanPrimeEntity extends Monster {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !level().isClientSide) attacked = true;
+        if (hurt && !level().isClientSide) {
+            attacked = true;
+            net.minecraft.world.entity.Entity attacker = source.getEntity();
+            if (!(attacker instanceof Player)) attacker = source.getDirectEntity();
+            if (attacker instanceof Player player && isEligibleBossPlayer(player)) {
+                // The boss normally hunts rejected traitors, but retaliates against
+                // any otherwise-eligible player who chooses to attack him first.
+                provokedPlayer = player.getUUID();
+                setTarget(player);
+            }
+        }
         return hurt;
     }
 
@@ -259,6 +274,7 @@ public class FurkanPrimeEntity extends Monster {
         tag.putInt("EMPDisabledTicks", empDisabledTicks);
         tag.putInt("SpecialAttackCooldown", specialAttackCooldown);
         tag.putInt("SpecialAttackCharge", specialAttackCharge);
+        if (provokedPlayer != null) tag.putUUID("ProvokedPlayer", provokedPlayer);
     }
 
     @Override
@@ -269,6 +285,7 @@ public class FurkanPrimeEntity extends Monster {
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
         specialAttackCooldown = tag.getInt("SpecialAttackCooldown");
         specialAttackCharge = tag.getInt("SpecialAttackCharge");
+        provokedPlayer = tag.hasUUID("ProvokedPlayer") ? tag.getUUID("ProvokedPlayer") : null;
         entityData.set(ATTACK_CHARGE, specialAttackCharge);
         if (empDisabledTicks > 0) setNoAi(true);
     }
