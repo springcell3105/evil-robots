@@ -654,7 +654,7 @@ public class RobotCommands {
 
         if (player.getPersistentData().getBoolean("evilrobots_player_form")) {
             releasePlayerPossession(player);
-            player.sendSystemMessage(Component.literal("§7Kontrol oturumu ölüm nedeniyle sona erdi; önceki envanterin ve özelliklerin geri yüklendi."));
+            player.sendSystemMessage(Component.literal("§7Dönüşüm ölüm nedeniyle sona erdi; önceki envanterin ve özelliklerin geri yüklendi."));
         } else if (player.getPersistentData().getBoolean(POSSESSED)) {
             releaseRobot(player);
             player.sendSystemMessage(Component.literal("§7Robot formu ölüm nedeniyle sona erdi."));
