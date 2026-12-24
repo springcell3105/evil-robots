@@ -201,105 +201,7 @@ public class RobotCommands {
                     return 0;
                 }));
 
-        event.getDispatcher().register(Commands.literal("possess")
-                .requires(source -> source.getEntity() instanceof ServerPlayer)
-                .executes(context -> {
-                    ServerPlayer player = context.getSource().getPlayerOrException();
-                    if (!player.isSpectator()) {
-                        context.getSource().sendFailure(Component.literal("Önce /gamemode spectator ile Spectator moduna geçmelisin. Böylece ölmeden de deneyebilirsin."));
-                        return 0;
-                    }
-                    EvilRobotEntity robot = player.serverLevel().getEntitiesOfClass(EvilRobotEntity.class,
-                                    player.getBoundingBox().inflate(64))
-                            .stream().filter(EvilRobotEntity::hasMalfunctioned)
-                            .min((a, b) -> Double.compare(player.distanceToSqr(a), player.distanceToSqr(b)))
-                            .orElse(null);
-                    if (robot == null) {
-                        context.getSource().sendFailure(Component.literal("64 blok içinde bozulmuş robot bulunamadı. Hedefleri görmek için /possess yazıp boşluk bırak."));
-                        return 0;
-                    }
-                    return possessRobot(player, robot, context.getSource());
-                })
-                .then(Commands.argument("target", StringArgumentType.word())
-                        .suggests((context, builder) -> {
-                            ServerPlayer player = context.getSource().getPlayer();
-                            if (player == null || !player.isSpectator()) return builder.buildFuture();
-                            String remaining = builder.getRemainingLowerCase();
-                            for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
-                                String name = online.getGameProfile().getName();
-                                if (online != player && name.toLowerCase().startsWith(remaining)) {
-                                    builder.suggest(name, Component.literal("Oyuncu bedeni: " + name));
-                                }
-                            }
-                            for (EvilRobotEntity robot : player.serverLevel().getEntitiesOfClass(EvilRobotEntity.class,
-                                    player.getBoundingBox().inflate(128))) {
-                                if (robot.hasMalfunctioned()) {
-                                    String option = "robot_" + robot.getId();
-                                    if (option.toLowerCase().startsWith(remaining)) {
-                                        builder.suggest(option, Component.literal("Evil Robot: " + robot.getName().getString()));
-                                    }
-                                }
-                            }
-                            return builder.buildFuture();
-                        })
-                        .executes(context -> {
-                            ServerPlayer player = context.getSource().getPlayerOrException();
-                            if (!player.isSpectator()) {
-                                context.getSource().sendFailure(Component.literal("Önce /gamemode spectator ile Spectator moduna geçmelisin."));
-                                return 0;
-                            }
-                            String target = StringArgumentType.getString(context, "target");
-                            if (target.startsWith("robot_")) {
-                                try {
-                                    int entityId = Integer.parseInt(target.substring("robot_".length()));
-                                    var entity = player.serverLevel().getEntity(entityId);
-                                    if (entity instanceof EvilRobotEntity robot && robot.hasMalfunctioned()) {
-                                        return possessRobot(player, robot, context.getSource());
-                                    }
-                                } catch (NumberFormatException ignored) {
-                                    // Invalid robot target; report below.
-                                }
-                                context.getSource().sendFailure(Component.literal("Bu Evil Robot artık mevcut değil veya ele geçirilemez."));
-                                return 0;
-                            }
-                            ServerPlayer targetPlayer = player.server.getPlayerList().getPlayerByName(target);
-                            if (targetPlayer != null) {
-                                if (targetPlayer == player || targetPlayer.isSpectator()
-                                        || targetPlayer.getPersistentData().getBoolean(POSSESSED)) {
-                                    context.getSource().sendFailure(Component.literal("Bu oyuncu ele geçirilemez."));
-                                    return 0;
-                                }
-                                player.getPersistentData().putString("evilrobots_possessed_player", targetPlayer.getUUID().toString());
-                                player.getPersistentData().putBoolean("evilrobots_target_was_creative", targetPlayer.getAbilities().instabuild);
-                                targetPlayer.getPersistentData().putBoolean("evilrobots_possession_spectator", true);
-                                targetPlayer.getPersistentData().putBoolean("evilrobots_original_creative", targetPlayer.getAbilities().instabuild);
-                                targetPlayer.getPersistentData().putInt("evilrobots_original_gamemode",
-                                        targetPlayer.gameMode.getGameModeForPlayer().getId());
-                                targetPlayer.setGameMode(GameType.SPECTATOR);
-                                player.setCamera(targetPlayer);
-                                context.getSource().sendSuccess(() -> Component.literal("§a" + targetPlayer.getGameProfile().getName()
-                                        + " oyuncusunun bedenini kontrol ediyorsun. Çıkmak için /unpossess."), false);
-                                return 1;
-                            }
-                            context.getSource().sendFailure(Component.literal("Hedef bulunamadı. /possess yazıp önerilen hedeflerden birini seç."));
-                            return 0;
-                        })));
-    }
 
-    private static int possessRobot(ServerPlayer player, EvilRobotEntity robot,
-                                    net.minecraft.commands.CommandSourceStack source) {
-        if (robot.level() != player.level()) {
-            source.sendFailure(Component.literal("Bu robot başka bir boyutta."));
-            return 0;
-        }
-        if (!player.isSpectator() || player.getPersistentData().getBoolean(POSSESSED)) {
-            source.sendFailure(Component.literal("Robotu ele geçirmek için Spectator modunda olmalısın ve zaten robot formunda olmamalısın."));
-            return 0;
-        }
-        transformIntoRobot(player, robot);
-        source.sendSuccess(() -> Component.literal("§a" + robot.getName().getString()
-                + " robotunu ele geçirdin! Çıkmak için /unpossess."), false);
-        return 1;
     }
 
 
@@ -482,6 +384,6 @@ public class RobotCommands {
         player.getPersistentData().remove(ROBOT_DEATH_PENDING);
         player.getPersistentData().putBoolean(DEATH_SPECTATOR_TAG, true);
         player.setGameMode(GameType.SPECTATOR);
-        player.sendSystemMessage(Component.literal("§7Bir robot tarafından öldürüldün! Spectator modundasın. Robot kontrolü için /possess kullanabilirsin."));
+        player.sendSystemMessage(Component.literal("§7Bir robot tarafından öldürüldün! Spectator modundasın. Robot kontrolü için Spectator modunda robota sağ tıkla."));
     }
 }
