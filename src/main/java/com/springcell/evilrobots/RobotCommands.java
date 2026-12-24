@@ -70,12 +70,19 @@ public class RobotCommands {
                     var source = context.getSource();
                     var level = source.getLevel();
                     var pos = source.getPosition();
+                    double bossX = pos.x;
+                    double bossZ = pos.z;
+                    if (source.getEntity() instanceof ServerPlayer player) {
+                        double yaw = Math.toRadians(player.getYRot());
+                        bossX = player.getX() - Math.sin(yaw) * 24.0D;
+                        bossZ = player.getZ() + Math.cos(yaw) * 24.0D;
+                    }
                     var boss = ModEntities.FURKAN_PRIME.get().create(level);
                     if (boss == null) {
                         source.sendFailure(Component.literal("Furkan Prime oluşturulamadı."));
                         return 0;
                     }
-                    boss.moveTo(pos.x, pos.y, pos.z, source.getRotation().y, 0.0F);
+                    boss.moveTo(bossX, pos.y, bossZ, source.getRotation().y, 0.0F);
                     boss.setCustomName(Component.literal("§5Furkan Prime"));
                     boss.setCustomNameVisible(true);
                     if (!level.addFreshEntity(boss)) {
