@@ -4,6 +4,8 @@ import com.mojang.brigadier.Command;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import com.springcell.evilrobots.entity.FurkanPrimeNpcEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -35,8 +37,16 @@ public final class TraitorSystem {
             return 0;
         }
         data.putBoolean(OFFER_DECLINED, true);
-        player.sendSystemMessage(Component.literal("§cFurkan Prime'ın teklifini reddettin."));
-        player.sendSystemMessage(Component.literal("§7Furkan Prime hediyelerini bırakıp ayrılacak."));
+        // Reddetme anında NPC'yi kaldır; bundan sonra yeni diyalog satırı gönderilmez.
+        for (var level : player.server.getAllLevels()) {
+            for (Entity entity : level.getEntities().getAll()) {
+                if (entity instanceof FurkanPrimeNpcEntity npc && npc.belongsToStory(player.getUUID())) {
+                    npc.discard();
+                }
+            }
+        }
+        clearFurkanOffer(player);
+        player.sendSystemMessage(Component.literal("§cFurkan Prime'ın teklifini reddettin. NPC ortadan kayboldu."));
         return Command.SINGLE_SUCCESS;
     }
 
