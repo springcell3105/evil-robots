@@ -25,7 +25,10 @@ public class EvilRobots {
     }
 
     private void registerAttributes(EntityAttributeCreationEvent event) {
-        event.put(ModEntities.EVIL_ROBOT.get(), EvilRobotEntity.createAttributes().build());
+        event.put(ModEntities.SPRINGCELL4216_ROBOT.get(), EvilRobotEntity.createAttributes().build());
+        event.put(ModEntities.FURKAN2460_ROBOT.get(), EvilRobotEntity.createAttributes().build());
+        event.put(ModEntities.ITSSELO2_ROBOT.get(), EvilRobotEntity.createAttributes().build());
+        event.put(ModEntities.BUYUKKFC_ROBOT.get(), EvilRobotEntity.createAttributes().build());
         event.put(ModEntities.COOKIE_GUARD.get(), CookieGuardEntity.createAttributes().build());
         event.put(ModEntities.FURKAN_PRIME.get(), FurkanPrimeEntity.createAttributes().build());
         event.put(ModEntities.FURKAN_PRIME_NPC.get(), FurkanPrimeNpcEntity.createAttributes().build());
