@@ -98,8 +98,7 @@ public class FurkanPrimeEntity extends Monster {
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        // Furkan Prime must not retaliate against ordinary players, accepted traitors,
-        // safe-mode players, or players currently possessing a robot.
+        // Furkan Prime only targets players who have attacked him.
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 player -> isEligibleBossTarget(player)));
     }
@@ -198,18 +197,32 @@ public class FurkanPrimeEntity extends Monster {
         }
     }
 
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean damaged = super.hurt(source, amount);
+        if (damaged && !level().isClientSide) {
+            net.minecraft.world.entity.Entity attacker = source.getEntity();
+            if (attacker instanceof Player player && isEligibleBossPlayer(player)) {
+                provokedPlayer = player.getUUID();
+                setTarget(player);
+                setLastHurtByMob(player);
+            }
+        }
+        return damaged;
+    }
+
     private boolean isEligibleBossPlayer(Player player) {
         var data = player.getPersistentData();
         return player.isAlive() && !player.isSpectator()
                 && !data.getBoolean("evilrobots_possessed")
-                && !data.getBoolean("evilrobots_traitor_accepted")
+                && !data.getBoolean("evilrobots_player_form")
                 && !data.getBoolean("evilrobots_safe_mode");
     }
 
     private boolean isEligibleBossTarget(net.minecraft.world.entity.LivingEntity entity) {
         if (!(entity instanceof Player player) || !isEligibleBossPlayer(player)) return false;
-        return player.getPersistentData().getBoolean("evilrobots_traitor_declined")
-                || player.getUUID().equals(provokedPlayer);
+        return player.getUUID().equals(provokedPlayer);
     }
 
     private void unleashShockwave() {
