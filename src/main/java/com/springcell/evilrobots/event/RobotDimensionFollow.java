@@ -34,8 +34,7 @@ public final class RobotDimensionFollow {
             for (Entity entity : source.getEntities().getAll()) {
                 if (entity instanceof EvilRobotEntity robot && robot.isAlive()
                         && robot.isActivated() && robot.hasMalfunctioned()
-                        && robot.getPersistentData().hasUUID("evilrobots_tracked_target")
-                        && player.getUUID().equals(robot.getPersistentData().getUUID("evilrobots_tracked_target"))) {
+                        && robot.canFollowTarget(player)) {
                     followers.add(robot);
                 }
             }
@@ -59,22 +58,28 @@ public final class RobotDimensionFollow {
     private static void placeNearPlayer(EvilRobotEntity robot, ServerPlayer player, ServerLevel destination) {
         double[][] offsets = {
                 {2.5D, 0.0D}, {-2.5D, 0.0D}, {0.0D, 2.5D}, {0.0D, -2.5D},
-                {3.5D, 1.5D}, {-3.5D, 1.5D}, {1.5D, 3.5D}, {1.5D, -3.5D}
+                {3.5D, 1.5D}, {-3.5D, 1.5D}, {1.5D, 3.5D}, {1.5D, -3.5D},
+                {4.0D, 0.0D}, {-4.0D, 0.0D}, {0.0D, 4.0D}, {0.0D, -4.0D},
+                {3.0D, 3.0D}, {-3.0D, 3.0D}, {3.0D, -3.0D}, {-3.0D, -3.0D}
         };
+        double[] verticalOffsets = {0.0D, 1.0D, -1.0D, 2.0D};
 
-        for (double[] offset : offsets) {
-            robot.moveTo(player.getX() + offset[0], player.getY(), player.getZ() + offset[1],
-                    player.getYRot(), player.getXRot());
-            if (destination.noCollision(robot)
-                    && destination.getWorldBorder().isWithinBounds(robot.getBoundingBox())) {
-                robot.setDeltaMovement(Vec3.ZERO);
-                robot.setTarget(player);
-                return;
+        for (double yOffset : verticalOffsets) {
+            for (double[] offset : offsets) {
+                robot.moveTo(player.getX() + offset[0], player.getY() + yOffset,
+                        player.getZ() + offset[1], player.getYRot(), player.getXRot());
+                if (destination.noCollision(robot)
+                        && destination.getWorldBorder().isWithinBounds(robot.getBoundingBox())) {
+                    robot.setDeltaMovement(Vec3.ZERO);
+                    robot.setTarget(player);
+                    return;
+                }
             }
         }
 
-        // Last-resort fallback: stay close enough to reacquire the player next AI scan.
-        robot.moveTo(player.getX() + 4.0D, player.getY(), player.getZ() + 4.0D,
+        // If every nearby spot is blocked, stay just above the player rather than
+        // forcing the robot into a wall or outside the world border.
+        robot.moveTo(player.getX(), player.getY() + 2.0D, player.getZ(),
                 player.getYRot(), player.getXRot());
         robot.setDeltaMovement(Vec3.ZERO);
         robot.setTarget(player);
