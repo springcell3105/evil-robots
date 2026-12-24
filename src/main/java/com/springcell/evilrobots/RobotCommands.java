@@ -171,6 +171,30 @@ public class RobotCommands {
                     return count;
                 }));
 
+        event.getDispatcher().register(Commands.literal("possess")
+                .requires(source -> source.getEntity() instanceof ServerPlayer)
+                .then(Commands.argument("player", StringArgumentType.word())
+                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                        .map(ServerPlayer::getGameProfile).map(com.mojang.authlib.GameProfile::getName),
+                                builder))
+                        .executes(context -> {
+                            ServerPlayer controller = context.getSource().getPlayerOrException();
+                            String name = StringArgumentType.getString(context, "player");
+                            ServerPlayer target = controller.server.getPlayerList().getPlayerByName(name);
+                            if (target == null) {
+                                context.getSource().sendFailure(Component.literal("Bu oyuncu çevrimiçi değil."));
+                                return 0;
+                            }
+                            if (!possessPlayer(controller, target)) {
+                                context.getSource().sendFailure(Component.literal("Bu oyuncuyu kontrol edemezsin. Spectator olmalı ve başka bir kontrol oturumu açık olmamalı."));
+                                return 0;
+                            }
+                            context.getSource().sendSuccess(() -> Component.literal("§a" + target.getGameProfile().getName()
+                                    + " oyuncusunu kontrol ediyorsun. Çıkmak için /unpossess."), false);
+                            return 1;
+                        })));
+
         event.getDispatcher().register(Commands.literal("unpossess")
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
@@ -204,6 +228,35 @@ public class RobotCommands {
 
     }
 
+
+    @SubscribeEvent
+    public static void onSpectatorRightClickPlayer(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer controller) || !controller.isSpectator()) return;
+        if (!(event.getTarget() instanceof ServerPlayer target)) return;
+        if (!possessPlayer(controller, target)) return;
+        controller.sendSystemMessage(Component.literal("§a" + target.getGameProfile().getName()
+                + " oyuncusunu kontrol ediyorsun. Çıkmak için /unpossess."));
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+    }
+
+    private static boolean possessPlayer(ServerPlayer controller, ServerPlayer target) {
+        if (controller == target || !controller.isSpectator()) return false;
+        var controllerData = controller.getPersistentData();
+        var targetData = target.getPersistentData();
+        if (controllerData.getBoolean(POSSESSED)
+                || !controllerData.getString("evilrobots_possessed_player").isEmpty()
+                || targetData.getBoolean("evilrobots_possession_spectator")) return false;
+
+        targetData.putInt("evilrobots_original_gamemode", target.gameMode.getGameModeForPlayer().getId());
+        targetData.putBoolean("evilrobots_original_creative", target.isCreative());
+        targetData.putBoolean("evilrobots_possession_spectator", true);
+        target.setGameMode(GameType.SPECTATOR);
+        controllerData.putString("evilrobots_possessed_player", target.getUUID().toString());
+        controllerData.putBoolean("evilrobots_target_was_creative", target.isCreative());
+        controller.setCamera(target);
+        return true;
+    }
 
     @SubscribeEvent
     public static void onSpectatorRightClickRobot(PlayerInteractEvent.EntityInteract event) {
