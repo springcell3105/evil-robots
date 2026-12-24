@@ -268,9 +268,10 @@ public class RobotCommands {
         target.setGameMode(GameType.SPECTATOR);
         target.sendSystemMessage(Component.literal("§7Karakterin başka bir oyuncu tarafından kontrol ediliyor."));
         controller.setGameMode(GameType.SURVIVAL);
-        controller.teleportTo(target.getX(), target.getY(), target.getZ());
-        controller.setYRot(target.getYRot());
-        controller.setXRot(target.getXRot());
+        // The command can target players in another dimension; move the controller
+        // through the server's dimension-aware teleport path before entering Survival.
+        controller.teleportTo(target.serverLevel(), target.getX(), target.getY(), target.getZ(),
+                Set.of(), target.getYRot(), target.getXRot());
         controllerData.putBoolean(POSSESSED, true);
         controllerData.putBoolean("evilrobots_player_form", true);
         return true;
