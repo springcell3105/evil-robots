@@ -24,11 +24,16 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.phys.Vec3;
 
 public class EvilRobotEntity extends Monster {
+    private static final EntityDataAccessor<String> ROBOT_VARIANT =
+            SynchedEntityData.defineId(EvilRobotEntity.class, EntityDataSerializers.STRING);
     private static boolean huntEnabled;
     private boolean activated;
     private boolean malfunctioned;
@@ -45,6 +50,12 @@ public class EvilRobotEntity extends Monster {
         super(type, level);
         xpReward = 25;
         setNoGravity(false);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ROBOT_VARIANT, "unassigned");
     }
 
     @Override
@@ -424,6 +435,7 @@ public class EvilRobotEntity extends Monster {
 
     public void setRobotVariant(String variant) {
         this.robotVariant = normalizeRobotVariant(variant);
+        entityData.set(ROBOT_VARIANT, this.robotVariant);
         if (activated || malfunctioned) {
             setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
             setCustomNameVisible(true);
@@ -436,7 +448,7 @@ public class EvilRobotEntity extends Monster {
         return "furkanprime".equals(variant) ? "furkan2460" : variant;
     }
 
-    public String getRobotVariant() { return robotVariant; }
+    public String getRobotVariant() { return entityData.get(ROBOT_VARIANT); }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
@@ -453,7 +465,7 @@ public class EvilRobotEntity extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        robotVariant = normalizeRobotVariant(tag.getString("RobotVariant"));
+        setRobotVariant(tag.getString("RobotVariant"));
         activated = tag.getBoolean("RobotActivated");
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
