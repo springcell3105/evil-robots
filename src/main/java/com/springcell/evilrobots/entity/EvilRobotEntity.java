@@ -408,6 +408,7 @@ public class EvilRobotEntity extends Monster {
         signalJammedTicks = tag.getInt("SignalJammedTicks");
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
+        if (malfunctioned) huntEnabled = true;
         if (empDisabledTicks > 0) setNoAi(true);
     }
 
