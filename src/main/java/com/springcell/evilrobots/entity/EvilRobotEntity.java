@@ -38,11 +38,12 @@ public class EvilRobotEntity extends Monster {
     private int remoteAttackCooldown;
     private boolean nadakhanFearActive;
     private int empDisabledTicks;
+    private int flightTicks;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         xpReward = 25;
-        setNoGravity(true);
+        setNoGravity(false);
         moveControl = new FlyingMoveControl(this, 20, true);
     }
 
@@ -147,6 +148,8 @@ public class EvilRobotEntity extends Monster {
         }
         // Hunt kapalıyken hedef seçilmesini veya yarım kalmış saldırıların sürmesini engelle.
         if (!huntEnabled || !malfunctioned) {
+            flightTicks = 0;
+            setNoGravity(false);
             setAggressive(false);
             if (getTarget() != null) setTarget(null);
             if (!getNavigation().isDone()) getNavigation().stop();
@@ -154,6 +157,8 @@ public class EvilRobotEntity extends Monster {
         }
 
         if (signalJammedTicks > 0) {
+            flightTicks = 0;
+            setNoGravity(false);
             signalJammedTicks--;
             setAggressive(false);
             setTarget(null);
@@ -170,6 +175,29 @@ public class EvilRobotEntity extends Monster {
             setTarget(selectedTarget);
         }
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
+        updateFlightMode();
+    }
+
+    // Robotlar yalnızca hedefe hızla yetişirken, yüksekteki hedefe çıkarken
+    // veya ölümcül bir düşüşten kurtulmaları gerektiğinde uçar.
+    private void updateFlightMode() {
+        Player target = getTarget() instanceof Player player && isEligibleTarget(player) ? player : null;
+        boolean fallingDangerously = !onGround()
+                && getDeltaMovement().y < -0.35D
+                && fallDistance >= 3.0F;
+        boolean needsToReachTarget = target != null
+                && (distanceToSqr(target) > 14.0D * 14.0D
+                    || target.getY() > getY() + 3.5D);
+
+        if (fallingDangerously) {
+            flightTicks = Math.max(flightTicks, 40);
+        } else if (needsToReachTarget) {
+            flightTicks = 20;
+        } else if (flightTicks > 0) {
+            flightTicks--;
+        }
+
+        setNoGravity(flightTicks > 0);
     }
 
     private void tickVisualEffects() {
@@ -392,6 +420,8 @@ public class EvilRobotEntity extends Monster {
         proximitySignalLossTicks = 0;
         setTarget(null);
         setAggressive(false);
+        flightTicks = 0;
+        setNoGravity(false);
         getNavigation().stop();
         ejectPassengers();
         remoteControlTicks = 0;
