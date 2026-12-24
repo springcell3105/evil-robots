@@ -46,7 +46,6 @@ public final class TraitorSystem {
             }
         }
         clearFurkanOffer(player);
-        player.sendSystemMessage(Component.literal("§cFurkan Prime'ın teklifini reddettin. NPC ortadan kayboldu."));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -54,7 +53,6 @@ public final class TraitorSystem {
         var data = player.getPersistentData();
         data.putBoolean(OFFER_ACTIVE, true);
         data.putBoolean(OFFER_DECLINED, false);
-        player.sendSystemMessage(Component.literal("§2Furkan Prime sana katılmanı teklif ediyor. Bu teklifi reddetmek için /decline yazmalısın."));
     }
 
     public static boolean hasDeclinedFurkanOffer(ServerPlayer player) {
