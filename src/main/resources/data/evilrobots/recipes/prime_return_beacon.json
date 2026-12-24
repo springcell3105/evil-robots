@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["GOG", "OEO", "GOG"],
+  "key": {
+    "G": {"item": "minecraft:glowstone_dust"},
+    "O": {"item": "minecraft:obsidian"},
+    "E": {"item": "minecraft:ender_eye"}
+  },
+  "result": {"item": "evilrobots:prime_return_beacon", "count": 1}
+}
