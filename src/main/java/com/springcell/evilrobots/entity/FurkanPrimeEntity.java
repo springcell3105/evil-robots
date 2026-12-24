@@ -115,6 +115,10 @@ public class FurkanPrimeEntity extends Monster {
         }
 
         updateBossPhase();
+        if (provokedPlayer != null && getTarget() == null && level() instanceof ServerLevel server) {
+            ServerPlayer provoked = server.getServer().getPlayerList().getPlayer(provokedPlayer);
+            if (provoked != null && isEligibleBossPlayer(provoked)) setTarget(provoked);
+        }
         if (getTarget() != null) attacked = true;
         bossEvent.setProgress(Math.max(0.0F, getHealth() / getMaxHealth()));
 
@@ -211,8 +215,10 @@ public class FurkanPrimeEntity extends Monster {
             net.minecraft.world.entity.Entity attacker = source.getEntity();
             if (attacker instanceof Player player && isEligibleBossPlayer(player)) {
                 provokedPlayer = player.getUUID();
-                setTarget(player);
-                setLastHurtByMob(player);
+                if (EvilRobotEntity.isHuntEnabled()) {
+                    setTarget(player);
+                    setLastHurtByMob(player);
+                }
             }
         }
         return damaged;
