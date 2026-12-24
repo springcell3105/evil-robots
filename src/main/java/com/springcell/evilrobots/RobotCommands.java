@@ -739,7 +739,7 @@ public class RobotCommands {
         player.sendSystemMessage(Component.literal("§7Bir robot tarafından öldürüldün! Spectator modundasın. Robot formuna dönüşmek için Spectator modunda robota sağ tıkla."));
     }
 
-    private static void buildPrimeArena(net.minecraft.server.level.ServerLevel level) {
+    public static void buildPrimeArena(net.minecraft.server.level.ServerLevel level) {
         int floorY = 63;
         for (int x = -26; x <= 26; x++) {
             for (int z = -26; z <= 26; z++) {
