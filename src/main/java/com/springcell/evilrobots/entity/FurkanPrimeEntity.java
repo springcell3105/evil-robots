@@ -212,7 +212,9 @@ public class FurkanPrimeEntity extends Monster {
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean damaged = super.hurt(source, amount);
         if (damaged && !level().isClientSide) {
+            attacked = true;
             net.minecraft.world.entity.Entity attacker = source.getEntity();
+            if (!(attacker instanceof Player)) attacker = source.getDirectEntity();
             if (attacker instanceof Player player && isEligibleBossPlayer(player)) {
                 provokedPlayer = player.getUUID();
                 if (EvilRobotEntity.isHuntEnabled()) {
@@ -279,22 +281,6 @@ public class FurkanPrimeEntity extends Monster {
         setDeltaMovement(Vec3.ZERO);
     }
 
-    @Override
-    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !level().isClientSide) {
-            attacked = true;
-            net.minecraft.world.entity.Entity attacker = source.getEntity();
-            if (!(attacker instanceof Player)) attacker = source.getDirectEntity();
-            if (attacker instanceof Player player && isEligibleBossPlayer(player)) {
-                // The boss normally hunts rejected traitors, but retaliates against
-                // any otherwise-eligible player who chooses to attack him first.
-                provokedPlayer = player.getUUID();
-                setTarget(player);
-            }
-        }
-        return hurt;
-    }
 
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
