@@ -63,7 +63,7 @@ public final class PossessionPowersOverlay {
         graphics.fill(x, y, x + width, y + height, 0xB8101724);
         graphics.fill(x, y, x + width, y + 2, 0xFF36C5E8);
         graphics.drawString(minecraft.font,
-                playerForm ? "OYUNCU KONTROLU" : "ROBOT KONTROLU",
+                playerForm ? "OYUNCU FORMU" : "ROBOT FORMU",
                 x + 6, y + 6, 0xFF70DDF5, false);
 
         int lineY = y + 19;
@@ -71,7 +71,7 @@ public final class PossessionPowersOverlay {
             graphics.drawString(minecraft.font, power, x + 7, lineY, 0xFFE5EDF5, false);
             lineY += lineHeight;
         }
-        graphics.drawString(minecraft.font, "/unpossess: cikis", x + 7, lineY + 1,
+        graphics.drawString(minecraft.font, "/unpossess: formdan cikis", x + 7, lineY + 1,
                 0xFF9AA8B8, false);
     }
 }
