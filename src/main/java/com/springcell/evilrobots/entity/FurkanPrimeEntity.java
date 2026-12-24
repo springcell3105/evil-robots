@@ -1,6 +1,7 @@
 package com.springcell.evilrobots.entity;
 
 import com.springcell.evilrobots.registry.ModItems;
+import com.springcell.evilrobots.portal.PortalManager;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -98,6 +99,12 @@ public class FurkanPrimeEntity extends Monster {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
+        if (serverPlayer.getItemInHand(hand).is(ModItems.PORTAL_GUN.get())) {
+            if (level() instanceof ServerLevel serverLevel) {
+                PortalManager.setFromGun(serverLevel, blockPosition(), serverPlayer);
+            }
+            return InteractionResult.CONSUME;
+        }
 
         CompoundTag data = serverPlayer.getPersistentData();
         if (!data.getBoolean("evilrobots_furkanprime_gift")) {
