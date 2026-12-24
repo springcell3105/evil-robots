@@ -11,5 +11,6 @@
   "item.evilrobots.itsselo2_robot": "itsselo2 Robot",
   "item.evilrobots.buyukkfc_robot": "Büyükkfc Robot",
   "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items",
-  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots"
+  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots",
+  "item.evilrobots.blindfold": "Blindfold"
 }
