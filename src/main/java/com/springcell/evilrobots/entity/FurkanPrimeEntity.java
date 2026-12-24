@@ -20,7 +20,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -98,11 +97,10 @@ public class FurkanPrimeEntity extends Monster {
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                player -> player.isAlive() && !player.isSpectator()
-                        && (player.getPersistentData().getBoolean("evilrobots_traitor_declined")
-                            || player.getPersistentData().getBoolean("evilrobots_traitor_robot_override"))));
+        // Furkan Prime must not retaliate against ordinary players, accepted traitors,
+        // safe-mode players, or players currently possessing a robot.
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                player -> isEligibleBossTarget(player)));
     }
 
     @Override
@@ -188,6 +186,16 @@ public class FurkanPrimeEntity extends Monster {
         }
     }
 
+    private boolean isEligibleBossTarget(Player player) {
+        var data = player.getPersistentData();
+        return player.isAlive() && !player.isSpectator()
+                && !data.getBoolean("evilrobots_possessed")
+                && !data.getBoolean("evilrobots_traitor_accepted")
+                && !data.getBoolean("evilrobots_safe_mode")
+                && (data.getBoolean("evilrobots_traitor_declined")
+                    || data.getBoolean("evilrobots_traitor_robot_override"));
+    }
+
     private void unleashShockwave() {
         if (!(level() instanceof ServerLevel server)) return;
         double radius = getBossPhase() == 3 ? 8.0D : 6.0D;
@@ -199,7 +207,7 @@ public class FurkanPrimeEntity extends Monster {
         server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
                 net.minecraft.sounds.SoundSource.HOSTILE, 2.5F, 0.65F);
         for (Player player : server.getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius),
-                p -> p.isAlive() && !p.isSpectator())) {
+                this::isEligibleBossTarget)) {
             if (distanceToSqr(player) > radius * radius) continue;
             player.hurt(damageSources().mobAttack(this), damage);
             Vec3 push = player.position().subtract(position()).normalize().scale(1.25D);
