@@ -364,6 +364,13 @@ public class RobotCommands {
         snapshot.putBoolean("flying", player.getAbilities().flying);
         snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
         snapshot.putString("team", player.getTeam() == null ? "" : player.getTeam().getName());
+        snapshot.putInt("originalGameMode", player.gameMode.getGameModeForPlayer().getId());
+        snapshot.putString("originalDimension", player.serverLevel().dimension().location().toString());
+        snapshot.putDouble("originalX", player.getX());
+        snapshot.putDouble("originalY", player.getY());
+        snapshot.putDouble("originalZ", player.getZ());
+        snapshot.putFloat("originalYaw", player.getYRot());
+        snapshot.putFloat("originalPitch", player.getXRot());
         snapshot.put("inventory", player.getInventory().save(new ListTag()));
         snapshot.putInt("selectedSlot", player.getInventory().selected);
         ListTag skinTextures = new ListTag();
@@ -429,6 +436,7 @@ public class RobotCommands {
         controller.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
         controller.getAbilities().instabuild = snapshot.getBoolean("instabuild");
         controller.onUpdateAbilities();
+        restorePlayerPosition(controller, snapshot);
         controller.getGameProfile().getProperties().removeAll("textures");
         ListTag originalTextures = snapshot.getList("skinTextures", 10);
         for (int i = 0; i < originalTextures.size(); i++) {
@@ -460,7 +468,8 @@ public class RobotCommands {
         data.remove(POSSESSION_DATA);
         data.remove("evilrobots_possessed_player");
         data.remove("evilrobots_player_form");
-        controller.setGameMode(GameType.SPECTATOR);
+        GameType originalMode = GameType.byId(snapshot.getInt("originalGameMode"));
+        controller.setGameMode(originalMode == null ? GameType.SPECTATOR : originalMode);
     }
 
     @SubscribeEvent
@@ -510,6 +519,13 @@ public class RobotCommands {
         snapshot.putDouble("knockbackResistance", base(player, Attributes.KNOCKBACK_RESISTANCE));
         snapshot.putFloat("health", player.getHealth());
         snapshot.putString("originalTeam", player.getTeam() == null ? "" : player.getTeam().getName());
+        snapshot.putInt("originalGameMode", player.gameMode.getGameModeForPlayer().getId());
+        snapshot.putString("originalDimension", player.serverLevel().dimension().location().toString());
+        snapshot.putDouble("originalX", player.getX());
+        snapshot.putDouble("originalY", player.getY());
+        snapshot.putDouble("originalZ", player.getZ());
+        snapshot.putFloat("originalYaw", player.getYRot());
+        snapshot.putFloat("originalPitch", player.getXRot());
         // Preserve the player's real inventory if the robot form ends through death/respawn.
         snapshot.put("inventory", player.getInventory().save(new ListTag()));
         snapshot.putInt("selectedSlot", player.getInventory().selected);
@@ -578,6 +594,7 @@ public class RobotCommands {
         player.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
         player.getAbilities().instabuild = snapshot.getBoolean("instabuild");
         player.onUpdateAbilities();
+        restorePlayerPosition(player, snapshot);
         var scoreboard = player.serverLevel().getScoreboard();
         PlayerTeam team = scoreboard.getPlayerTeam(HIDDEN_TEAM_PREFIX + data.getString("evilrobots_robot_variant"));
         if (team != null) scoreboard.removePlayerFromTeam(player.getScoreboardName(), team);
@@ -587,7 +604,22 @@ public class RobotCommands {
         data.remove(POSSESSED);
         data.remove(POSSESSION_DATA);
         data.remove("evilrobots_robot_variant");
-        player.setGameMode(GameType.SPECTATOR);
+        GameType originalMode = GameType.byId(snapshot.getInt("originalGameMode"));
+        player.setGameMode(originalMode == null ? GameType.SPECTATOR : originalMode);
+    }
+
+    private static void restorePlayerPosition(ServerPlayer player, CompoundTag snapshot) {
+        if (!snapshot.contains("originalDimension", net.minecraft.nbt.Tag.TAG_STRING)) return;
+        net.minecraft.resources.ResourceLocation dimension =
+                net.minecraft.resources.ResourceLocation.tryParse(snapshot.getString("originalDimension"));
+        if (dimension == null) return;
+        var key = net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.DIMENSION, dimension);
+        net.minecraft.server.level.ServerLevel destination = player.server.getLevel(key);
+        if (destination == null) return;
+        player.teleportTo(destination,
+                snapshot.getDouble("originalX"), snapshot.getDouble("originalY"), snapshot.getDouble("originalZ"),
+                Set.of(), snapshot.getFloat("originalYaw"), snapshot.getFloat("originalPitch"));
     }
 
 
@@ -686,6 +718,7 @@ public class RobotCommands {
             target.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
             target.getAbilities().instabuild = snapshot.getBoolean("instabuild");
             target.onUpdateAbilities();
+            restorePlayerPosition(target, snapshot);
         }
         int gameModeId = snapshot.contains("originalGameMode") ? snapshot.getInt("originalGameMode")
                 : (data.contains("evilrobots_original_gamemode") ? data.getInt("evilrobots_original_gamemode")
@@ -740,47 +773,160 @@ public class RobotCommands {
     }
 
     public static void buildPrimeArena(net.minecraft.server.level.ServerLevel level) {
-        int floorY = 63;
-        for (int x = -26; x <= 26; x++) {
-            for (int z = -26; z <= 26; z++) {
+        final int floorY = 63;
+        final var blocks = net.minecraft.world.level.block.Blocks;
+        final var air = blocks.AIR.defaultBlockState();
+
+        // Main circular platform: a dark, layered arena floor.
+        for (int x = -28; x <= 28; x++) {
+            for (int z = -28; z <= 28; z++) {
                 double radius = Math.sqrt(x * x + z * z);
-                if (radius > 25.5D) continue;
+                if (radius > 27.5D) continue;
+
                 net.minecraft.core.BlockPos floor = new net.minecraft.core.BlockPos(x, floorY, z);
-                net.minecraft.world.level.block.state.BlockState floorState =
-                        radius > 22.0D ? net.minecraft.world.level.block.Blocks.RED_NETHER_BRICKS.defaultBlockState()
-                        : radius > 18.0D ? net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
-                        : net.minecraft.world.level.block.Blocks.DEEPSLATE_TILES.defaultBlockState();
+                var floorState = radius > 23.0D ? blocks.RED_NETHER_BRICKS.defaultBlockState()
+                        : radius > 17.0D ? blocks.POLISHED_BASALT.defaultBlockState()
+                        : radius > 8.0D ? blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
+                        : blocks.DEEPSLATE_TILES.defaultBlockState();
+                if (radius > 20.0D && (Math.abs(x + z) % 7 == 0)) {
+                    floorState = blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+                }
                 level.setBlock(floor, floorState, 3);
-                level.setBlock(floor.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                level.setBlock(floor.above(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                if (radius >= 24.0D) {
-                    for (int y = 1; y <= 9; y++) {
-                        level.setBlock(floor.above(y), net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                for (int y = 1; y <= 13; y++) level.setBlock(floor.above(y), air, 3);
+
+                // Leave a five-block-wide opening for the entrance bridge.
+                boolean gateOpening = z <= -24 && z >= -28 && Math.abs(x) <= 3;
+                if (radius >= 25.0D && !gateOpening) {
+                    for (int y = 1; y <= 10; y++) {
+                        var wall = (y == 10 || y == 1)
+                                ? blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState()
+                                : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+                        level.setBlock(floor.above(y), wall, 3);
+                    }
+                    if (yIsLanternSlot(x, z)) {
+                        level.setBlock(floor.above(8), blocks.SOUL_LANTERN.defaultBlockState(), 3);
                     }
                 }
             }
         }
-        // Four illuminated corner pylons and a raised central boss dais.
-        for (int x : new int[]{-15, 15}) {
-            for (int z : new int[]{-15, 15}) {
-                for (int y = 1; y <= 5; y++) {
-                    level.setBlock(new net.minecraft.core.BlockPos(x, floorY + y, z),
-                            net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+
+        // Entrance bridge extending out of the gate into the void.
+        for (int z = -48; z <= -26; z++) {
+            for (int x = -4; x <= 4; x++) {
+                net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(x, floorY, z);
+                level.setBlock(p, Math.abs(x) == 4
+                        ? blocks.POLISHED_BLACKSTONE.defaultBlockState()
+                        : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                level.setBlock(p.above(), air, 3);
+                level.setBlock(p.above(2), air, 3);
+            }
+            if (z % 5 == 0) {
+                for (int side : new int[]{-1, 1}) {
+                    net.minecraft.core.BlockPos post = new net.minecraft.core.BlockPos(side * 4, floorY + 1, z);
+                    level.setBlock(post, blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+                    level.setBlock(post.above(), blocks.SOUL_LANTERN.defaultBlockState(), 3);
                 }
-                level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 6, z),
-                        net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
             }
         }
-        for (int x = -4; x <= 4; x++) {
-            for (int z = -4; z <= 4; z++) {
-                if (x * x + z * z <= 16) {
+
+        // Monumental gate arch, with red-black pillars and a glowing crown.
+        for (int side : new int[]{-1, 1}) {
+            for (int y = 1; y <= 12; y++) {
+                for (int dx = 0; dx <= 1; dx++) {
+                    level.setBlock(new net.minecraft.core.BlockPos(side * (4 + dx), floorY + y, -26),
+                            y % 3 == 0 ? blocks.CRYING_OBSIDIAN.defaultBlockState()
+                                    : blocks.RED_NETHER_BRICKS.defaultBlockState(), 3);
+                }
+            }
+        }
+        for (int x = -5; x <= 5; x++) {
+            level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 12, -26),
+                    blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+            level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 13, -26),
+                    blocks.SOUL_LANTERN.defaultBlockState(), 3);
+        }
+        for (int x = -2; x <= 2; x++) {
+            level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 6, -26),
+                    blocks.IRON_BARS.defaultBlockState(), 3);
+        }
+
+        // Four fortified corner towers, each with a beacon-like light at its crown.
+        for (int cx : new int[]{-17, 17}) {
+            for (int cz : new int[]{-17, 17}) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        boolean edge = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+                        for (int y = 1; y <= 12; y++) {
+                            net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(cx + dx, floorY + y, cz + dz);
+                            if (edge) {
+                                level.setBlock(p, y % 4 == 0 ? blocks.CRYING_OBSIDIAN.defaultBlockState()
+                                        : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                            } else if (y <= 2) {
+                                level.setBlock(p, blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+                            } else {
+                                level.setBlock(p, air, 3);
+                            }
+                        }
+                    }
+                }
+                level.setBlock(new net.minecraft.core.BlockPos(cx, floorY + 13, cz),
+                        blocks.SEA_LANTERN.defaultBlockState(), 3);
+                level.setBlock(new net.minecraft.core.BlockPos(cx, floorY + 14, cz),
+                        blocks.END_ROD.defaultBlockState(), 3);
+            }
+        }
+
+        // Central raised dais and concentric rings for the boss encounter.
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -9; z <= 9; z++) {
+                double radius = Math.sqrt(x * x + z * z);
+                if (radius <= 8.5D) {
                     level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 1, z),
-                            net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+                            radius > 6.5D ? blocks.POLISHED_BLACKSTONE.defaultBlockState()
+                                    : blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                    if (radius <= 5.5D) {
+                        level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 2, z), air, 3);
+                    }
                 }
             }
         }
-        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 1, 0),
-                net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                if (x * x + z * z <= 9) {
+                    level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 2, z),
+                            blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+                }
+            }
+        }
+        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 3, 0),
+                blocks.RESPAWN_ANCHOR.defaultBlockState(), 3);
+        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 4, 0),
+                blocks.BEACON.defaultBlockState(), 3);
+
+        // Four ritual pylons around the dais.
+        for (int[] pos : new int[][]{{-11, -11}, {-11, 11}, {11, -11}, {11, 11}}) {
+            int px = pos[0], pz = pos[1];
+            for (int y = 1; y <= 7; y++) {
+                level.setBlock(new net.minecraft.core.BlockPos(px, floorY + y, pz),
+                        y % 2 == 0 ? blocks.CRYING_OBSIDIAN.defaultBlockState()
+                                : blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+            }
+            level.setBlock(new net.minecraft.core.BlockPos(px, floorY + 8, pz),
+                    blocks.SOUL_LANTERN.defaultBlockState(), 3);
+        }
+
+        // Clear the spawn/arena centre so players and the boss never appear inside blocks.
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 4, z), air, 3);
+                level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 5, z), air, 3);
+                level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 6, z), air, 3);
+            }
+        }
+    }
+
+    private static boolean yIsLanternSlot(int x, int z) {
+        return (Math.abs(x * 3 + z) % 11) == 0;
     }
 
 }
