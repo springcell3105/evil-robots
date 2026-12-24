@@ -29,7 +29,7 @@ public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, Play
     @Override
     public ResourceLocation getTextureLocation(EvilRobotEntity entity) {
         String variant = entity.getRobotVariant();
-        if (java.util.Set.of("springcell4216", "furkanprime", "itsselo2", "buyukpopeyes").contains(variant)) {
+        if (java.util.Set.of("springcell4216", "furkan2460", "itsselo2", "buyukpopeyes").contains(variant)) {
             ResourceLocation custom = new ResourceLocation(EvilRobots.MOD_ID,
                     "textures/entity/robots/" + variant + ".png");
             // Resource-pack lookup can report false during early renderer/resource reload
