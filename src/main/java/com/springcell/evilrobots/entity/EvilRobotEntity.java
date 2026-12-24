@@ -244,6 +244,29 @@ public class EvilRobotEntity extends Monster {
         if (preferred != null) return preferred;
 
         // Öncelikli hedef yoksa, yakında düşerek ölecek oyuncuya son darbeyi vurup kill almaya çalış.
+        // itsselo2, kendi öncelikli hedefi yoksa diğer robotların almak üzere olduğu kill'leri çalmaya çalışır.
+        if ("itsselo2".equals(robotVariant)) {
+            Player stolenKillOpportunity = null;
+            double stolenKillDistance = Double.MAX_VALUE;
+            var nearbyRobots = level().getEntitiesOfClass(EvilRobotEntity.class,
+                    getBoundingBox().inflate(64.0D),
+                    otherRobot -> otherRobot != this && otherRobot.isAlive()
+                            && otherRobot.isActivated() && otherRobot.hasMalfunctioned());
+            for (EvilRobotEntity otherRobot : nearbyRobots) {
+                if (!(otherRobot.getTarget() instanceof Player attackedPlayer)
+                        || !isEligibleTarget(attackedPlayer)
+                        || attackedPlayer.getHealth() > Math.max(6.0F, attackedPlayer.getMaxHealth() * 0.30F)) {
+                    continue;
+                }
+                double distance = distanceToSqr(attackedPlayer);
+                if (distance < stolenKillDistance) {
+                    stolenKillDistance = distance;
+                    stolenKillOpportunity = attackedPlayer;
+                }
+            }
+            if (stolenKillOpportunity != null) return stolenKillOpportunity;
+        }
+
         Player fallingKillOpportunity = null;
         double opportunityDistance = Double.MAX_VALUE;
         for (Player candidate : level().players()) {
