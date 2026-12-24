@@ -37,31 +37,6 @@ public class RobotCommands {
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("robotvariant")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("variant", StringArgumentType.word())
-                        .executes(context -> {
-                            String variant = StringArgumentType.getString(context, "variant").toLowerCase();
-                            if (!java.util.Set.of("springcell4216", "furkan2460", "itsselo2", "buyukpopeyes").contains(variant)) {
-                                context.getSource().sendFailure(Component.literal("Geçersiz robot. Seçenekler: springcell4216, furkan2460, itsselo2, buyukpopeyes"));
-                                return 0;
-                            }
-                            var source = context.getSource();
-                            var level = source.getLevel();
-                            var pos = source.getPosition();
-                            var box = new net.minecraft.world.phys.AABB(pos.x - 8, pos.y - 8, pos.z - 8, pos.x + 8, pos.y + 8, pos.z + 8);
-                            EvilRobotEntity robot = level.getEntitiesOfClass(EvilRobotEntity.class, box)
-                                    .stream().min((a, b) -> Double.compare(source.getPosition().distanceToSqr(a.position()),
-                                            source.getPosition().distanceToSqr(b.position()))).orElse(null);
-                            if (robot == null) {
-                                source.sendFailure(Component.literal("Yakınında 8 blok içinde robot yok."));
-                                return 0;
-                            }
-                            robot.setRobotVariant(variant);
-                            source.sendSuccess(() -> Component.literal("§aRobot kimliği ayarlandı: " + variant), true);
-                            return 1;
-                        })));
-
         event.getDispatcher().register(Commands.literal("primenpc")
                 .requires(source -> source.hasPermission(2) && source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
@@ -117,21 +92,23 @@ public class RobotCommands {
                     var source = context.getSource();
                     var level = source.getLevel();
                     var center = source.getPosition();
-                    String[] variants = {
-                            "buyukpopeyes", "itsselo2", "furkan2460", "springcell4216"
+                    EvilRobotEntity[] robots = {
+                            ModEntities.BUYUKKFC_ROBOT.get().create(level),
+                            ModEntities.ITSSELO2_ROBOT.get().create(level),
+                            ModEntities.FURKAN2460_ROBOT.get().create(level),
+                            ModEntities.SPRINGCELL4216_ROBOT.get().create(level)
                     };
                     double[][] offsets = {
                             {2.5D, 0.0D}, {0.0D, 2.5D}, {-2.5D, 0.0D}, {0.0D, -2.5D}
                     };
                     int spawned = 0;
-                    for (int i = 0; i < variants.length; i++) {
-                        EvilRobotEntity robot = ModEntities.EVIL_ROBOT.get().create(level);
+                    for (int i = 0; i < robots.length; i++) {
+                        EvilRobotEntity robot = robots[i];
                         if (robot == null) continue;
-                        robot.setRobotVariant(variants[i]);
                         robot.moveTo(center.x + offsets[i][0], center.y, center.z + offsets[i][1], 0.0F, 0.0F);
                         if (level.addFreshEntity(robot)) spawned++;
                     }
-                    if (spawned == variants.length) {
+                    if (spawned == robots.length) {
                         source.sendSuccess(() -> Component.literal("§aDört robot da çağrıldı: Büyükkfc, itsselo2, Furkan2460 ve Springcell4216!"), true);
                         return spawned;
                     }
@@ -143,12 +120,9 @@ public class RobotCommands {
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
                     var server = context.getSource().getServer();
-                    Set<String> requiredVariants = Set.of(
-                            "springcell4216", "furkan2460", "itsselo2", "buyukpopeyes");
-                    Set<String> preparedVariants = new HashSet<>();
+                    Set<String> preparedRobots = new java.util.HashSet<>();
                     java.util.List<EvilRobotEntity> allRobots = new java.util.ArrayList<>();
 
-                    // Yalnızca yüklenmiş entity'leri dolaş; dünya boyutunda dev AABB sorgusu yapma.
                     for (var level : server.getAllLevels()) {
                         for (Entity entity : level.getEntities().getAll()) {
                             if (!(entity instanceof EvilRobotEntity robot)) continue;
@@ -159,28 +133,21 @@ public class RobotCommands {
                                                 + " henüz Robot Core almamış. Önce her robota bir Robot Core tak."));
                                 return 0;
                             }
-                            String variant = robot.getRobotVariant();
-                            if (!requiredVariants.contains(variant)) {
-                                context.getSource().sendFailure(Component.literal(
-                                        "§cBaşlatılamadı! Bir robotun varyantı ayarlanmamış. /robotvariant ile dört varyantı tamamla."));
-                                return 0;
-                            }
-                            preparedVariants.add(variant);
+                            preparedRobots.add(robot.getRobotId());
                         }
                     }
 
                     if (allRobots.isEmpty()) {
                         context.getSource().sendFailure(Component.literal(
-                                "§cBaşlatılamadı! Önce dört robot varyantını da oluşturup hazırlamalısın."));
+                                "§cBaşlatılamadı! Önce dört robotu da oluşturup hazırlamalısın."));
                         return 0;
                     }
 
-                    Set<String> missingVariants = new HashSet<>(requiredVariants);
-                    missingVariants.removeAll(preparedVariants);
-                    if (!missingVariants.isEmpty()) {
+                    Set<String> requiredRobots = Set.of(
+                            "springcell4216", "furkan2460", "itsselo2", "buyukpopeyes");
+                    if (!preparedRobots.containsAll(requiredRobots)) {
                         context.getSource().sendFailure(Component.literal(
-                                "§cBaşlatılamadı! Dört robot varyantının tamamı hazır değil. Eksik varyant sayısı: "
-                                        + missingVariants.size() + "."));
+                                "§cBaşlatılamadı! Dört farklı robot türünün tamamı hazır değil."));
                         return 0;
                     }
 
