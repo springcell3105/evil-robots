@@ -109,7 +109,7 @@ public class RobotCommands {
                         return 0;
                     }
                     buildPrimeArena(arena);
-                    player.teleportTo(arena, 0.5D, 65.0D, 0.5D, Set.of(), player.getYRot(), 0.0F);
+                    player.teleportTo(arena, 0.5D, 66.0D, 0.5D, Set.of(), player.getYRot(), 0.0F);
                     context.getSource().sendSuccess(() -> Component.literal("§5Furkan Prime arenasına ışınlandın! Boss'u başlatmak için /furkanprime yaz."), true);
                     return 1;
                 }));
@@ -898,10 +898,8 @@ public class RobotCommands {
                 }
             }
         }
-        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 3, 0),
+        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 2, 0),
                 blocks.RESPAWN_ANCHOR.defaultBlockState(), 3);
-        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 4, 0),
-                blocks.BEACON.defaultBlockState(), 3);
 
         // Four ritual pylons around the dais.
         for (int[] pos : new int[][]{{-11, -11}, {-11, 11}, {11, -11}, {11, 11}}) {
@@ -918,6 +916,7 @@ public class RobotCommands {
         // Clear the spawn/arena centre so players and the boss never appear inside blocks.
         for (int x = -2; x <= 2; x++) {
             for (int z = -2; z <= 2; z++) {
+                level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 3, z), air, 3);
                 level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 4, z), air, 3);
                 level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 5, z), air, 3);
                 level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 6, z), air, 3);
