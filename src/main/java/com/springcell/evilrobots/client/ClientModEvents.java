@@ -13,11 +13,13 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.EVIL_ROBOT.get(), EvilRobotRenderer::new);
+        event.registerEntityRenderer(ModEntities.COOKIE_GUARD.get(), CookieGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_BOMB.get(), ThrownItemRenderer::new);
     }
 
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(EvilRobotRenderer.LAYER, EvilRobotRenderer::createLayer);
+        event.registerLayerDefinition(CookieGuardRenderer.LAYER, CookieGuardRenderer::createLayer);
     }
 }
