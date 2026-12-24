@@ -667,6 +667,10 @@ public class RobotCommands {
             releasePlayerPossession(controller);
             return;
         }
+        if (controller.getPersistentData().getBoolean(POSSESSED)) {
+            releaseRobot(controller);
+            return;
+        }
         String targetId = controller.getPersistentData().getString("evilrobots_possessed_player");
         if (targetId.isEmpty()) return;
         try {
