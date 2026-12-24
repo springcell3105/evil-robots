@@ -6,23 +6,11 @@
     "ISI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_block"
-    },
-    "G": {
-      "item": "minecraft:glass"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "O": {
-      "item": "minecraft:observer"
-    },
-    "S": {
-      "item": "minecraft:cooked_chicken"
-    }
+    "I": { "item": "minecraft:iron_block" },
+    "G": { "item": "minecraft:glass" },
+    "R": { "item": "minecraft:redstone" },
+    "O": { "item": "minecraft:observer" },
+    "S": { "item": "evilrobots:buyukkfc_head" }
   },
-  "result": {
-    "item": "evilrobots:buyukkfc_robot"
-  }
+  "result": { "item": "evilrobots:buyukkfc_robot" }
 }
