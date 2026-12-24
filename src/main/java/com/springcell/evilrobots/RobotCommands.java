@@ -261,7 +261,9 @@ public class RobotCommands {
 
         // Use the target's skin texture properties for the controller's player profile.
         controller.getGameProfile().getProperties().removeAll("textures");
-        controller.getGameProfile().getProperties().putAll(target.getGameProfile().getProperties());
+        for (var property : target.getGameProfile().getProperties().get("textures")) {
+            controller.getGameProfile().getProperties().put("textures", property);
+        }
         controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
                 ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
 
@@ -292,6 +294,15 @@ public class RobotCommands {
         snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
         snapshot.putString("team", player.getTeam() == null ? "" : player.getTeam().getName());
         snapshot.put("inventory", player.getInventory().save(new ListTag()));
+        ListTag skinTextures = new ListTag();
+        for (var property : player.getGameProfile().getProperties().get("textures")) {
+            CompoundTag texture = new CompoundTag();
+            texture.putString("value", property.getValue());
+            texture.putBoolean("signed", property.hasSignature());
+            if (property.hasSignature()) texture.putString("signature", property.getSignature());
+            skinTextures.add(texture);
+        }
+        snapshot.put("skinTextures", skinTextures);
         return snapshot;
     }
 
@@ -342,6 +353,17 @@ public class RobotCommands {
         controller.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
         controller.getAbilities().instabuild = snapshot.getBoolean("instabuild");
         controller.onUpdateAbilities();
+        controller.getGameProfile().getProperties().removeAll("textures");
+        ListTag originalTextures = snapshot.getList("skinTextures", 10);
+        for (int i = 0; i < originalTextures.size(); i++) {
+            CompoundTag texture = originalTextures.getCompound(i);
+            var property = texture.getBoolean("signed")
+                    ? new com.mojang.authlib.properties.Property("textures", texture.getString("value"), texture.getString("signature"))
+                    : new com.mojang.authlib.properties.Property("textures", texture.getString("value"));
+            controller.getGameProfile().getProperties().put("textures", property);
+        }
+        controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
+                ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
 
         try {
             ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
