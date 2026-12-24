@@ -25,12 +25,11 @@ public final class RobotDimensionFollow {
         ServerLevel destination = server.getLevel(event.getTo());
         if (destination == null) return;
 
+        // Search every loaded dimension, not only the dimension the player just left.
+        // A robot can already be separated from its target after a portal/load delay.
+        // Collect first because changeDimension removes entities from their source level.
+        List<EvilRobotEntity> followers = new ArrayList<>();
         for (ServerLevel source : server.getAllLevels()) {
-            if (!source.dimension().equals(event.getFrom())) continue;
-
-            // Collect first: transferring an entity removes it from the source level's
-            // entity collection, so mutate only after the scan is complete.
-            List<EvilRobotEntity> followers = new ArrayList<>();
             for (Entity entity : source.getEntities().getAll()) {
                 if (entity instanceof EvilRobotEntity robot && robot.isAlive()
                         && robot.isActivated() && robot.hasMalfunctioned()
@@ -38,9 +37,9 @@ public final class RobotDimensionFollow {
                     followers.add(robot);
                 }
             }
-            for (EvilRobotEntity robot : followers) {
-                follow(robot, player);
-            }
+        }
+        for (EvilRobotEntity robot : followers) {
+            follow(robot, player);
         }
     }
 
@@ -77,11 +76,20 @@ public final class RobotDimensionFollow {
             }
         }
 
-        // If every nearby spot is blocked, stay just above the player rather than
-        // forcing the robot into a wall or outside the world border.
-        robot.moveTo(player.getX(), player.getY() + 2.0D, player.getZ(),
-                player.getYRot(), player.getXRot());
-        robot.setDeltaMovement(Vec3.ZERO);
+        // Try safe vertical fallback positions. Never force the robot inside blocks.
+        for (double yOffset : new double[]{3.0D, 4.0D, 6.0D, 8.0D}) {
+            robot.moveTo(player.getX(), player.getY() + yOffset, player.getZ(),
+                    player.getYRot(), player.getXRot());
+            if (destination.noCollision(robot)
+                    && destination.getWorldBorder().isWithinBounds(robot.getBoundingBox())) {
+                robot.setDeltaMovement(Vec3.ZERO);
+                robot.setTarget(player);
+                return;
+            }
+        }
+
+        // If the area is completely obstructed, keep the safe portal-arrival position
+        // produced by changeDimension and retain the target so the robot can path toward them.
         robot.setTarget(player);
     }
 }
