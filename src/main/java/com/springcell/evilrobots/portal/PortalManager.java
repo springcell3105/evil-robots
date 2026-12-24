@@ -115,6 +115,8 @@ public final class PortalManager {
             showPortal(server, first);
             showPortal(server, second);
         }
+        // Portal entity collision checks run four times per second instead of every tick.
+        if (server.getTickCount() % 5 != 0) return;
         for (ServerLevel level : server.getAllLevels()) {
             if (level.dimension().equals(first.dimension)) teleportEntities(server, level, first, second);
             if (level.dimension().equals(second.dimension)) teleportEntities(server, level, second, first);
