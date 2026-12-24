@@ -24,6 +24,16 @@ public class ClientRobotControl {
                     mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), mc.options.keyAttack.consumeClick());
             return;
         }
+        if (mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player target && target != mc.player
+                && mc.player.getPersistentData().contains("evilrobots_possessed_player")) {
+            float forward = (mc.options.keyUp.isDown() ? 1.0F : 0.0F)
+                    - (mc.options.keyDown.isDown() ? 1.0F : 0.0F);
+            float strafe = (mc.options.keyRight.isDown() ? 1.0F : 0.0F)
+                    - (mc.options.keyLeft.isDown() ? 1.0F : 0.0F);
+            RobotControlNetwork.send(target.getYRot(), target.getXRot(), forward, strafe,
+                    mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), mc.options.keyAttack.consumeClick());
+            return;
+        }
         if (mc.player.getTeam() != null
                 && mc.player.getTeam().getName().equals("er_springcell4216")
                 && mc.options.keyAttack.consumeClick()) {
