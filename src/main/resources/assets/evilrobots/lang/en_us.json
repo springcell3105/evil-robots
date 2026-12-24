@@ -7,6 +7,8 @@
   "item.evilrobots.heavy_hammer": "Heavy Hammer",
   "entity.evilrobots.evil_robot": "Inactive Evil Robot",
   "item.evilrobots.signal_jammer": "Signal Jammer",
+  "item.evilrobots.emp_bomb": "EMP Bomb",
+  "entity.evilrobots.emp_bomb": "EMP Bomb",
   "item.evilrobots.springcell_robot": "Springcell4216 Robot",
   "item.evilrobots.furkanprime_robot": "Furkanprime Robot",
   "item.evilrobots.itsselo2_robot": "itsselo2 Robot",
