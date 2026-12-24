@@ -22,12 +22,10 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 public class FurkanPrimeEntity extends Monster {
     private int portalTicks = 2400;
     private boolean attacked;
-    private boolean giftGiven;
 
     public FurkanPrimeEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -92,7 +90,7 @@ public class FurkanPrimeEntity extends Monster {
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
 
         CompoundTag data = serverPlayer.getPersistentData();
-        if (!giftGiven && !data.getBoolean("evilrobots_furkanprime_gift")) {
+        if (!data.getBoolean("evilrobots_furkanprime_gift")) {
             data.putBoolean("evilrobots_furkanprime_gift", true);
             data.putBoolean("evilrobots_traitor_active", true);
             data.putBoolean("evilrobots_traitor_accepted", false);
@@ -111,12 +109,12 @@ public class FurkanPrimeEntity extends Monster {
             serverPlayer.sendSystemMessage(Component.literal("§8Verdiği teknolojinin içine gizlice bir kontrol yazılımı yerleştirdi..."));
 
             if (level() instanceof ServerLevel server) {
+                EvilRobotEntity.startHunt();
                 for (EvilRobotEntity robot : server.getEntitiesOfClass(EvilRobotEntity.class,
                         getBoundingBox().inflate(256.0D))) {
                     robot.beginHunt();
                 }
             }
-            giftGiven = true;
             return InteractionResult.CONSUME;
         }
 
@@ -136,7 +134,6 @@ public class FurkanPrimeEntity extends Monster {
         super.addAdditionalSaveData(tag);
         tag.putInt("PortalTicks", portalTicks);
         tag.putBoolean("Attacked", attacked);
-        tag.putBoolean("GiftGiven", giftGiven);
     }
 
     @Override
@@ -144,6 +141,5 @@ public class FurkanPrimeEntity extends Monster {
         super.readAdditionalSaveData(tag);
         portalTicks = tag.getInt("PortalTicks");
         attacked = tag.getBoolean("Attacked");
-        giftGiven = tag.getBoolean("GiftGiven");
     }
 }
