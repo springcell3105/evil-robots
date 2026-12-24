@@ -60,6 +60,7 @@ public final class FurkanPrimeArrival {
         if (npc == null) return;
         npc.moveTo(x, y, z, chosen.getYRot(), 0.0F);
         npc.setStoryPlayer(chosen.getUUID());
+        npc.setPortalPosition(BlockPos.containing(x, y, z));
         npc.setCustomName(net.minecraft.network.chat.Component.literal("§2Furkan Prime"));
         npc.setCustomNameVisible(true);
         if (level.addFreshEntity(npc)) {
