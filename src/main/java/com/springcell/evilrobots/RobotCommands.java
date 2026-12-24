@@ -228,11 +228,13 @@ public class RobotCommands {
     }
 
     private static boolean possessPlayer(ServerPlayer controller, ServerPlayer target) {
-        if (controller == target || !controller.isSpectator()) return false;
+        if (controller == target || !controller.isSpectator() || !target.isAlive()) return false;
         var controllerData = controller.getPersistentData();
         var targetData = target.getPersistentData();
         if (controllerData.getBoolean(POSSESSED)
                 || !controllerData.getString("evilrobots_possessed_player").isEmpty()
+                || targetData.getBoolean(POSSESSED)
+                || targetData.getBoolean("evilrobots_player_form")
                 || targetData.getBoolean("evilrobots_possession_spectator")
                 || !targetData.getString("evilrobots_controlled_by").isEmpty()) return false;
 
@@ -365,23 +367,10 @@ public class RobotCommands {
 
         try {
             ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
-            if (target != null) {
-                CompoundTag targetSnapshot = target.getPersistentData().getCompound("evilrobots_possession_target_snapshot");
-                restorePlayerAttributes(target, targetSnapshot);
-                target.setHealth(Math.max(1.0F, Math.min((float) targetSnapshot.getDouble("health"), target.getMaxHealth())));
-                restoreInventory(target, targetSnapshot);
-                int modeId = targetSnapshot.getInt("originalGameMode");
-                GameType original = GameType.byId(modeId);
-                target.setGameMode(original == null ? GameType.SURVIVAL : original);
-                target.getAbilities().mayfly = targetSnapshot.getBoolean("mayfly");
-                target.getAbilities().flying = targetSnapshot.getBoolean("flying") && targetSnapshot.getBoolean("mayfly");
-                target.getAbilities().instabuild = targetSnapshot.getBoolean("instabuild");
-                target.onUpdateAbilities();
-                target.getPersistentData().remove("evilrobots_possession_spectator");
-                target.getPersistentData().remove("evilrobots_controlled_by");
-                target.getPersistentData().remove("evilrobots_possession_target_snapshot");
-            }
-        } catch (IllegalArgumentException ignored) {}
+            if (target != null) restorePossessedTarget(target);
+        } catch (IllegalArgumentException ignored) {
+            // A malformed or stale target UUID must not prevent the controller from being released.
+        }
 
         data.remove(POSSESSED);
         data.remove(POSSESSION_DATA);
@@ -511,6 +500,21 @@ public class RobotCommands {
     @SubscribeEvent
     public static void restoreAfterTargetLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer target)) return;
+        var data = target.getPersistentData();
+        if (!data.getBoolean("evilrobots_possession_spectator")) return;
+
+        // Keep the target in Spectator while the controlling player is still online.
+        try {
+            java.util.UUID controllerId = java.util.UUID.fromString(data.getString("evilrobots_controlled_by"));
+            ServerPlayer controller = target.server.getPlayerList().getPlayer(controllerId);
+            if (controller != null
+                    && target.getUUID().toString().equals(controller.getPersistentData().getString("evilrobots_possessed_player"))) {
+                target.setGameMode(GameType.SPECTATOR);
+                return;
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Invalid controller data is stale; restore the target below.
+        }
         restorePossessedTarget(target);
     }
 
