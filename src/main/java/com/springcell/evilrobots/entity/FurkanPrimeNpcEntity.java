@@ -5,6 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -24,6 +27,9 @@ import net.minecraft.world.level.Level;
 import java.util.UUID;
 
 public class FurkanPrimeNpcEntity extends Monster {
+    private static final EntityDataAccessor<Integer> DIALOGUE_PROGRESS =
+            SynchedEntityData.defineId(FurkanPrimeNpcEntity.class, EntityDataSerializers.INT);
+
     private UUID storyPlayer;
     private int dialogueTick;
     private boolean giftsDelivered;
@@ -45,11 +51,17 @@ public class FurkanPrimeNpcEntity extends Monster {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
     }
 
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DIALOGUE_PROGRESS, 0);
+    }
+
     public void setStoryPlayer(UUID playerId) {
         this.storyPlayer = playerId;
     }
 
-    public int getDialogueTick() { return dialogueTick; }
+    public int getDialogueTick() { return entityData.get(DIALOGUE_PROGRESS); }
 
     public void setPortalPosition(BlockPos position) {
         this.portalPosition = position == null ? blockPosition() : position.immutable();
@@ -103,6 +115,7 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (player == null || !player.isAlive()) return;
 
         dialogueTick++;
+        entityData.set(DIALOGUE_PROGRESS, dialogueTick);
         if (portalPosition == null) portalPosition = blockPosition();
         if (dialogueTick == 1 || dialogueTick % 10 == 0) showGreenPortal(server, portalPosition);
         switch (dialogueTick) {
@@ -189,6 +202,7 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (tag.hasUUID("StoryPlayer")) storyPlayer = tag.getUUID("StoryPlayer");
         if (tag.contains("PortalPosition")) portalPosition = BlockPos.of(tag.getLong("PortalPosition"));
         dialogueTick = tag.getInt("DialogueTick");
+        entityData.set(DIALOGUE_PROGRESS, dialogueTick);
         giftsDelivered = tag.getBoolean("GiftsDelivered");
     }
 }
