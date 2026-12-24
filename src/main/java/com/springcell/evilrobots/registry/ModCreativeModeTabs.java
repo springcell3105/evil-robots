@@ -21,6 +21,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SHOCK_BLADE.get());
                         output.accept(ModItems.HEAVY_HAMMER.get());
                         output.accept(ModItems.SIGNAL_JAMMER.get());
+                        output.accept(ModItems.EMP_BOMB.get());
                     })
                     .build());
 
