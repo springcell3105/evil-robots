@@ -23,14 +23,10 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class PortalManager {
     private static final String DATA_NAME = "evilrobots_portals";
-    private static final Map<UUID, Long> LAST_TELEPORT = new HashMap<>();
 
     private PortalManager() {}
 
@@ -121,10 +117,6 @@ public final class PortalManager {
             if (level.dimension().equals(first.dimension)) teleportEntities(server, level, first, second);
             if (level.dimension().equals(second.dimension)) teleportEntities(server, level, second, first);
         }
-        if (LAST_TELEPORT.size() > 4096) {
-            long cutoff = server.getTickCount() - 40L;
-            LAST_TELEPORT.entrySet().removeIf(entry -> entry.getValue() < cutoff);
-        }
     }
 
     private static void showPortal(MinecraftServer server, Endpoint endpoint) {
@@ -153,11 +145,14 @@ public final class PortalManager {
                 from.pos.getY() + 0.5D + from.height / 2.0D,
                 from.pos.getZ() + 1.8D);
         for (Entity entity : source.getEntitiesOfClass(Entity.class, area, e -> e.isAlive())) {
-            long now = server.getTickCount();
-            if (now - LAST_TELEPORT.getOrDefault(entity.getUUID(), -1000L) < 20L) continue;
+            // Store the cooldown on the entity itself so it survives server restarts.
+            // Overworld game time is persisted and shared as the server-wide clock.
+            long now = server.overworld().getGameTime();
+            CompoundTag entityData = entity.getPersistentData();
+            if (entityData.getLong("evilrobots_portal_cooldown_until") > now) continue;
             ServerLevel destination = server.getLevel(to.dimension);
             if (destination == null) continue;
-            LAST_TELEPORT.put(entity.getUUID(), now);
+            entityData.putLong("evilrobots_portal_cooldown_until", now + 20L);
             double x = to.pos.getX() + 0.5D;
             double y = to.pos.getY() + 0.5D;
             double z = to.pos.getZ() + 1.2D;
