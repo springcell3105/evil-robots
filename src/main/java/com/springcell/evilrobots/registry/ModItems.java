@@ -18,7 +18,7 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> STATUS_TABLET = ITEMS.register("status_tablet",
             () -> new StatusTabletItem(new Item.Properties()));
-    public static final RegistryObject<Item> BLINDFOLD = ITEMS.register("blindfold", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BLINDFOLD = ITEMS.register("blindfold", () -> new com.springcell.evilrobots.item.BlindfoldItem(new Item.Properties()));
     public static final RegistryObject<Item> NADAKHAN_MASK = ITEMS.register("nadakhan_mask",
             () -> new com.springcell.evilrobots.item.NadakhanMaskItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> ROBOT_PARTS = ITEMS.register("robot_parts",
