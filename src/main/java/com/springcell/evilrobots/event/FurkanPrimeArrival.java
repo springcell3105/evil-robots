@@ -18,6 +18,7 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class FurkanPrimeArrival {
     private static final Map<MinecraftServer, Integer> TIMERS = new WeakHashMap<>();
+    private static final Map<MinecraftServer, Integer> WAIT_DURATIONS = new WeakHashMap<>();
     private static final java.util.Set<MinecraftServer> ARRIVED =
             java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -40,7 +41,8 @@ public final class FurkanPrimeArrival {
 
         int ticks = TIMERS.getOrDefault(server, 0) + 1;
         TIMERS.put(server, ticks);
-        int wait = 3600 + Math.floorMod(server.overworld().getSeed(), 3601);
+        int wait = WAIT_DURATIONS.computeIfAbsent(server,
+                ignored -> 3600 + server.overworld().random.nextInt(3601));
         if (ticks < wait) return;
 
         ServerLevel level = chosen.serverLevel();
