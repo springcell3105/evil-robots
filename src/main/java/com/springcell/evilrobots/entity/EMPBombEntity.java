@@ -32,6 +32,10 @@ public class EMPBombEntity extends ThrowableItemProjectile {
                     entity -> entity.isAlive() && entity.distanceToSqr(this) <= 64.0D)) {
                 robot.disableByEmp(100);
             }
+            for (FurkanPrimeEntity boss : level().getEntitiesOfClass(FurkanPrimeEntity.class, area,
+                    entity -> entity.isAlive() && entity.distanceToSqr(this) <= 64.0D)) {
+                boss.disableByEmp(40);
+            }
             if (level() instanceof net.minecraft.server.level.ServerLevel server) {
                 server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(),
                         90, 3.0D, 2.0D, 3.0D, 0.12D);
