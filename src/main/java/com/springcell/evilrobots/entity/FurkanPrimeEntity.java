@@ -100,7 +100,9 @@ public class FurkanPrimeEntity extends Monster {
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                player -> player.isAlive() && !player.isSpectator()));
+                player -> player.isAlive() && !player.isSpectator()
+                        && (player.getPersistentData().getBoolean("evilrobots_traitor_declined")
+                            || player.getPersistentData().getBoolean("evilrobots_traitor_robot_override"))));
     }
 
     @Override
@@ -109,6 +111,7 @@ public class FurkanPrimeEntity extends Monster {
         if (level().isClientSide) return;
 
         updateBossPhase();
+        if (getTarget() != null) attacked = true;
         bossEvent.setProgress(Math.max(0.0F, getHealth() / getMaxHealth()));
 
         if (empDisabledTicks > 0) {
