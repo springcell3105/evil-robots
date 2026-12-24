@@ -527,9 +527,12 @@ public class RobotCommands {
         if (!(event.getOriginal() instanceof ServerPlayer original)
                 || !(event.getEntity() instanceof ServerPlayer replacement)) return;
         var oldData = original.getPersistentData();
+        var newData = replacement.getPersistentData();
+        if (oldData.getBoolean(SAFE_MODE_TAG)) {
+            newData.putBoolean(SAFE_MODE_TAG, true);
+        }
         if (!oldData.getBoolean("evilrobots_player_form") && !oldData.getBoolean(POSSESSED)) return;
 
-        var newData = replacement.getPersistentData();
         newData.putBoolean(POSSESSED, oldData.getBoolean(POSSESSED));
         newData.putBoolean("evilrobots_player_form", oldData.getBoolean("evilrobots_player_form"));
         newData.putString("evilrobots_possessed_player", oldData.getString("evilrobots_possessed_player"));
