@@ -54,6 +54,16 @@ public class EvilRobotEntity extends Monster {
         return navigation;
     }
 
+    @Override
+    public void setTarget(net.minecraft.world.entity.LivingEntity target) {
+        super.setTarget(target);
+        if (target instanceof Player player) {
+            getPersistentData().putUUID("evilrobots_tracked_target", player.getUUID());
+        } else {
+            getPersistentData().remove("evilrobots_tracked_target");
+        }
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 180.0D)
