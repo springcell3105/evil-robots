@@ -211,6 +211,14 @@ public class RobotCommands {
                                     }
                                 }
                             }
+                            // Oyuncu bedenini ele geçirme önerileri; çalıştırma davranışı ayrı olarak tamamlanacak.
+                            for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
+                                if (online == player) continue;
+                                String name = online.getGameProfile().getName();
+                                if (name.toLowerCase(java.util.Locale.ROOT).startsWith(remaining)) {
+                                    builder.suggest(name, Component.literal("Oyuncu bedeni: " + name));
+                                }
+                            }
                             return builder.buildFuture();
                         })
                         .executes(context -> {
