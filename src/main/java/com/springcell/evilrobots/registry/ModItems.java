@@ -35,4 +35,10 @@ public class ModItems {
             () -> new com.springcell.evilrobots.item.SignalJammerItem(new Item.Properties()));
     public static final RegistryObject<Item> EMP_BOMB = ITEMS.register("emp_bomb",
             () -> new com.springcell.evilrobots.item.EMPBombItem(new Item.Properties()));
+    public static final RegistryObject<Item> SPRINGCELL_HEAD = ITEMS.register("springcell_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FURKAN2460_HEAD = ITEMS.register("furkan2460_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ITSSELO2_HEAD = ITEMS.register("itsselo2_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BUYUKKFC_HEAD = ITEMS.register("buyukkfc_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> COOKIE_GUARD = ITEMS.register("cookie_guard",
+            () -> new com.springcell.evilrobots.item.CookieGuardItem(new Item.Properties()));
 }
