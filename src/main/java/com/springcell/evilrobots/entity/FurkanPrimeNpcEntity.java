@@ -147,7 +147,12 @@ public class FurkanPrimeNpcEntity extends Monster {
             case 400 -> {
                 sayNearby(server, "§2Furkan Prime: Hediyelerim artık senin. Yakında her şey değişecek.");
             }
-            case 500 -> sayNearby(server, "§2Furkan Prime: Hoşça kal, " + storyName + ". Bir gün tekrar karşılaşacağız.");
+            case 500 -> {
+                sayNearby(server, "§2Furkan Prime: Hoşça kal, " + storyName + ". Bir gün tekrar karşılaşacağız.");
+                swing(InteractionHand.MAIN_HAND);
+                server.sendParticles(ParticleTypes.WARPED_SPORE, getX(), getY() + 1.0D, getZ(),
+                        24, 0.45D, 0.7D, 0.45D, 0.025D);
+            }
             case 580 -> leaveThroughPortal(server);
         }
     }
