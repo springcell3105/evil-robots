@@ -115,7 +115,9 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (player == null || !player.isAlive()) return;
 
         dialogueTick++;
-        entityData.set(DIALOGUE_PROGRESS, dialogueTick);
+        if (dialogueTick == 1 || dialogueTick % 5 == 0) {
+            entityData.set(DIALOGUE_PROGRESS, dialogueTick);
+        }
         if (portalPosition == null) portalPosition = blockPosition();
         if (dialogueTick == 1 || dialogueTick % 10 == 0) showGreenPortal(server, portalPosition);
         switch (dialogueTick) {
