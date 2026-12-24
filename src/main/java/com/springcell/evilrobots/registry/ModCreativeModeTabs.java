@@ -32,6 +32,10 @@ public class ModCreativeModeTabs {
                     .icon(() -> new ItemStack(ModItems.ROBOT_TAB_ICON.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.ROBOT_CORE.get());
+                        output.accept(ModItems.SPRINGCELL_HEAD.get());
+                        output.accept(ModItems.FURKAN2460_HEAD.get());
+                        output.accept(ModItems.ITSSELO2_HEAD.get());
+                        output.accept(ModItems.BUYUKKFC_HEAD.get());
                         output.accept(ModItems.BLINDFOLD.get());
                         output.accept(ModItems.NADAKHAN_MASK.get());
                     })
