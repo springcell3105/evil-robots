@@ -5,30 +5,32 @@ import com.springcell.evilrobots.entity.FurkanPrimeNpcEntity;
 import com.springcell.evilrobots.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.Map;
-import java.util.WeakHashMap;
-
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class FurkanPrimeArrival {
-    private static final Map<MinecraftServer, Integer> TIMERS = new WeakHashMap<>();
-    private static final Map<MinecraftServer, Integer> WAIT_DURATIONS = new WeakHashMap<>();
-    private static final java.util.Set<MinecraftServer> ARRIVED =
-            java.util.Collections.newSetFromMap(new WeakHashMap<>());
+    private static final String DATA_NAME = "evilrobots_furkanprime_story";
 
     private FurkanPrimeArrival() {}
+
+    private static StoryData getStoryData(MinecraftServer server) {
+        return server.overworld().getDataStorage()
+                .computeIfAbsent(StoryData::load, StoryData::new, DATA_NAME);
+    }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
-        if (ARRIVED.contains(server)) return;
+        StoryData story = getStoryData(server);
+        if (story.arrived) return;
 
         ServerPlayer chosen = null;
         for (ServerPlayer candidate : server.getPlayerList().getPlayers()) {
@@ -37,13 +39,16 @@ public final class FurkanPrimeArrival {
                 break;
             }
         }
+        // The online-time countdown pauses while Furkan1359 is offline.
         if (chosen == null) return;
 
-        int ticks = TIMERS.getOrDefault(server, 0) + 1;
-        TIMERS.put(server, ticks);
-        int wait = WAIT_DURATIONS.computeIfAbsent(server,
-                ignored -> 3600 + server.overworld().random.nextInt(3601));
-        if (ticks < wait) return;
+        if (story.waitTicks <= 0) {
+            story.waitTicks = 3600 + server.overworld().random.nextInt(3601);
+            story.setDirty();
+        }
+        story.onlineTicks++;
+        if (story.onlineTicks % 20 == 0) story.setDirty();
+        if (story.onlineTicks < story.waitTicks) return;
 
         ServerLevel level = chosen.serverLevel();
         double angle = level.random.nextDouble() * Math.PI * 2.0D;
@@ -67,7 +72,30 @@ public final class FurkanPrimeArrival {
             level.playSound(null, BlockPos.containing(x, y, z),
                     net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
                     net.minecraft.sounds.SoundSource.HOSTILE, 2.0F, 0.55F);
-            ARRIVED.add(server);
+            story.arrived = true;
+            story.setDirty();
+        }
+    }
+
+    private static final class StoryData extends SavedData {
+        private int onlineTicks;
+        private int waitTicks;
+        private boolean arrived;
+
+        private static StoryData load(CompoundTag tag) {
+            StoryData data = new StoryData();
+            data.onlineTicks = Math.max(0, tag.getInt("OnlineTicks"));
+            data.waitTicks = Math.max(0, tag.getInt("WaitTicks"));
+            data.arrived = tag.getBoolean("Arrived");
+            return data;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            tag.putInt("OnlineTicks", onlineTicks);
+            tag.putInt("WaitTicks", waitTicks);
+            tag.putBoolean("Arrived", arrived);
+            return tag;
         }
     }
 }
