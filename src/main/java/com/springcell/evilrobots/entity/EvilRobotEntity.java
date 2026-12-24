@@ -143,7 +143,7 @@ public class EvilRobotEntity extends Monster {
             }
         }
         // Büyükkfc, göz bandı takan korsan oyuncuyu görünce korkudan donar.
-        if ("buyukpopeyes".equals(robotVariant)) {
+        if ("buyukpopeyes".equals(getRobotId())) {
             boolean seesPirate = !level().getEntitiesOfClass(Player.class,
                     getBoundingBox().inflate(24.0D),
                     player -> player.isAlive() && !player.isSpectator()
@@ -344,7 +344,7 @@ public class EvilRobotEntity extends Monster {
 
         // Öncelikli hedef yoksa, yakında düşerek ölecek oyuncuya son darbeyi vurup kill almaya çalış.
         // itsselo2, kendi öncelikli hedefi yoksa diğer robotların almak üzere olduğu kill'leri çalmaya çalışır.
-        if ("itsselo2".equals(robotVariant)) {
+        if ("itsselo2".equals(getRobotId())) {
             Player stolenKillOpportunity = null;
             double stolenKillDistance = Double.MAX_VALUE;
             var nearbyRobots = level().getEntitiesOfClass(EvilRobotEntity.class,
@@ -398,7 +398,7 @@ public class EvilRobotEntity extends Monster {
 
     private boolean isEligibleTarget(Player player) {
         return player.isAlive() && !player.isSpectator()
-                && (!"buyukpopeyes".equals(robotVariant)
+                && (!"buyukpopeyes".equals(getRobotId())
                     || !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(ModItems.BLINDFOLD.get()))
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
                 && !player.getPersistentData().getBoolean("evilrobots_possessed")
@@ -441,7 +441,6 @@ public class EvilRobotEntity extends Monster {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("RobotVariant", robotVariant);
         tag.putBoolean("RobotActivated", activated);
         tag.putBoolean("RobotMalfunctioned", malfunctioned);
         tag.putInt("SignalJammedTicks", signalJammedTicks);
@@ -560,7 +559,7 @@ public class EvilRobotEntity extends Monster {
     }
 
     protected String getRobotName() {
-        return switch (robotVariant) {
+        return switch (getRobotId()) {
             case "springcell4216" -> "Springcell4216";
             case "furkan2460" -> "Furkan2460";
             case "itsselo2" -> "itsselo2";
@@ -570,7 +569,7 @@ public class EvilRobotEntity extends Monster {
     }
 
     protected String getPreferredPlayer() {
-        return switch (robotVariant) {
+        return switch (getRobotId()) {
             case "springcell4216" -> "springcell3105";
             case "furkan2460" -> "furkan1359";
             case "itsselo2" -> "itsselo1";
