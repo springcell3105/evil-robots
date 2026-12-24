@@ -1,0 +1,6 @@
+{
+  "type":"minecraft:crafting_shaped",
+  "pattern":[" C ","ISI"," S "],
+  "key":{"C":{"item":"minecraft:chain"},"I":{"item":"minecraft:iron_ingot"},"S":{"item":"minecraft:string"}},
+  "result":{"item":"evilrobots:grappling_hook"}
+}
