@@ -6,7 +6,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.ItemStack;
 
-/** A craftable, wearable blindfold with a dedicated eye-band armor texture. */
+/** A wearable pirate eye patch with a dedicated texture. */
 public class BlindfoldItem extends ArmorItem {
     public BlindfoldItem(Properties properties) {
         super(ArmorMaterials.LEATHER, ArmorItem.Type.HELMET, properties.stacksTo(1));
