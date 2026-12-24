@@ -113,10 +113,14 @@ public class FurkanPrimeNpcEntity extends Monster {
         data.putInt("evilrobots_traitor_message_timer", 200);
 
         com.springcell.evilrobots.entity.EvilRobotEntity.startHunt();
-        for (com.springcell.evilrobots.entity.EvilRobotEntity robot :
-                server.getEntitiesOfClass(com.springcell.evilrobots.entity.EvilRobotEntity.class,
-                        getBoundingBox().inflate(256.0D))) {
-            robot.beginHunt();
+        // Furkan Prime starts the hunt for every loaded robot, including robots
+        // currently loaded in another dimension or far from the NPC.
+        for (ServerLevel loadedLevel : server.getServer().getAllLevels()) {
+            for (net.minecraft.world.entity.Entity entity : loadedLevel.getEntities().getAll()) {
+                if (entity instanceof com.springcell.evilrobots.entity.EvilRobotEntity robot) {
+                    robot.beginHunt();
+                }
+            }
         }
     }
 
