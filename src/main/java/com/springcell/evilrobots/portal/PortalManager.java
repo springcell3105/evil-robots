@@ -5,13 +5,18 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.springcell.evilrobots.EvilRobots;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -24,31 +29,39 @@ import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class PortalManager {
-    private static Endpoint first;
-    private static Endpoint second;
-    private static boolean nextFirst = true;
+    private static final String DATA_NAME = "evilrobots_portals";
     private static final Map<UUID, Long> LAST_TELEPORT = new HashMap<>();
 
     private PortalManager() {}
 
     public static void setFromGun(ServerLevel level, BlockPos pos, net.minecraft.server.level.ServerPlayer player) {
+        PortalData data = getData(level);
         Endpoint endpoint = new Endpoint(level.dimension(), pos.immutable(), 3, 4);
-        if (nextFirst || first == null || second != null && first == null) {
-            first = endpoint;
-            second = null;
-            nextFirst = false;
+        if (data.nextFirst || data.first == null) {
+            data.first = endpoint;
+            data.second = null;
+            data.nextFirst = false;
+            data.setDirty();
             player.sendSystemMessage(Component.literal("§bİlk portal yerleştirildi. Şimdi çıkış portalını yerleştir."));
         } else {
-            second = endpoint;
-            nextFirst = true;
+            data.second = endpoint;
+            data.nextFirst = true;
+            data.setDirty();
             player.sendSystemMessage(Component.literal("§aİki portal da hazır! Tüm entity'ler portallardan geçebilir."));
         }
     }
 
+    private static PortalData getData(ServerLevel level) {
+        return level.getServer().overworld().getDataStorage()
+                .computeIfAbsent(PortalData::load, PortalData::new, DATA_NAME);
+    }
+
     private static void setEndpoint(boolean isFirst, ServerLevel level, BlockPos pos, int width, int height) {
+        PortalData data = getData(level);
         Endpoint endpoint = new Endpoint(level.dimension(), pos.immutable(), width, height);
-        if (isFirst) first = endpoint; else second = endpoint;
-        nextFirst = first == null || second != null;
+        if (isFirst) data.first = endpoint; else data.second = endpoint;
+        data.nextFirst = data.first == null || data.second != null;
+        data.setDirty();
     }
 
     @SubscribeEvent
@@ -80,9 +93,11 @@ public final class PortalManager {
                                                                             return 1;
                                                                         }))))))))
                 .then(Commands.literal("clear").executes(context -> {
-                    first = null;
-                    second = null;
-                    nextFirst = true;
+                    PortalData data = getData(context.getSource().getLevel());
+                    data.first = null;
+                    data.second = null;
+                    data.nextFirst = true;
+                    data.setDirty();
                     context.getSource().sendSuccess(() -> Component.literal("§cPortallar kapatıldı."), true);
                     return 1;
                 })));
@@ -90,15 +105,19 @@ public final class PortalManager {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || first == null || second == null) return;
+        if (event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
+        PortalData data = getData(server.overworld());
+        Endpoint first = data.first;
+        Endpoint second = data.second;
+        if (first == null || second == null) return;
         if (server.getTickCount() % 10 == 0) {
             showPortal(server, first);
             showPortal(server, second);
         }
         for (ServerLevel level : server.getAllLevels()) {
-            if (level.dimension() == first.dimension) teleportEntities(server, level, first, second);
-            if (level.dimension() == second.dimension) teleportEntities(server, level, second, first);
+            if (level.dimension().equals(first.dimension)) teleportEntities(server, level, first, second);
+            if (level.dimension().equals(second.dimension)) teleportEntities(server, level, second, first);
         }
         if (LAST_TELEPORT.size() > 4096) {
             long cutoff = server.getTickCount() - 40L;
@@ -147,6 +166,54 @@ public final class PortalManager {
                 if (moved != null) moved.teleportTo(x, y, z);
             }
             destination.sendParticles(ParticleTypes.PORTAL, x, y, z, 45, 0.7D, 1.0D, 0.7D, 0.12D);
+        }
+    }
+
+    private static final class PortalData extends SavedData {
+        private Endpoint first;
+        private Endpoint second;
+        private boolean nextFirst = true;
+
+        private static PortalData load(CompoundTag tag) {
+            PortalData data = new PortalData();
+            data.first = readEndpoint(tag, "First");
+            data.second = readEndpoint(tag, "Second");
+            data.nextFirst = tag.contains("NextFirst", Tag.TAG_BYTE)
+                    ? tag.getBoolean("NextFirst") : data.first == null || data.second != null;
+            return data;
+        }
+
+        private static Endpoint readEndpoint(CompoundTag root, String key) {
+            if (!root.contains(key, Tag.TAG_COMPOUND)) return null;
+            CompoundTag tag = root.getCompound(key);
+            ResourceLocation location = ResourceLocation.tryParse(tag.getString("Dimension"));
+            if (location == null) return null;
+            ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, location);
+            BlockPos pos = BlockPos.of(tag.getLong("Pos"));
+            int width = Math.max(1, Math.min(32, tag.getInt("Width")));
+            int height = Math.max(1, Math.min(32, tag.getInt("Height")));
+            return new Endpoint(dimension, pos, width, height);
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            writeEndpoint(tag, "First", first);
+            writeEndpoint(tag, "Second", second);
+            tag.putBoolean("NextFirst", nextFirst);
+            return tag;
+        }
+
+        private static void writeEndpoint(CompoundTag root, String key, Endpoint endpoint) {
+            if (endpoint == null) {
+                root.remove(key);
+                return;
+            }
+            CompoundTag tag = new CompoundTag();
+            tag.putString("Dimension", endpoint.dimension.location().toString());
+            tag.putLong("Pos", endpoint.pos.asLong());
+            tag.putInt("Width", endpoint.width);
+            tag.putInt("Height", endpoint.height);
+            root.put(key, tag);
         }
     }
 
