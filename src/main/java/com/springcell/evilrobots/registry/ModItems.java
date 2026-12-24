@@ -41,4 +41,12 @@ public class ModItems {
     public static final RegistryObject<Item> BUYUKKFC_HEAD = ITEMS.register("buyukkfc_head", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> COOKIE_GUARD = ITEMS.register("cookie_guard",
             () -> new com.springcell.evilrobots.item.CookieGuardItem(new Item.Properties()));
+    public static final RegistryObject<Item> ENERGY_SHIELD = ITEMS.register("energy_shield",
+            () -> new com.springcell.evilrobots.item.EnergyShieldItem(new Item.Properties()));
+    public static final RegistryObject<Item> GRAPPLING_HOOK = ITEMS.register("grappling_hook",
+            () -> new com.springcell.evilrobots.item.GrapplingHookItem(new Item.Properties()));
+    public static final RegistryObject<Item> NANO_HEALER = ITEMS.register("nano_healer",
+            () -> new com.springcell.evilrobots.item.NanoHealerItem(new Item.Properties()));
+    public static final RegistryObject<Item> POWER_GAUNTLET = ITEMS.register("power_gauntlet",
+            () -> new com.springcell.evilrobots.item.PowerGauntletItem(new Item.Properties()));
 }
