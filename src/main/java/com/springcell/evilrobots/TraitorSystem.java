@@ -1,138 +1,68 @@
 package com.springcell.evilrobots;
 
 import com.mojang.brigadier.Command;
-import com.springcell.evilrobots.entity.EvilRobotEntity;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
-public class TraitorSystem {
-    private static final String PENDING = "evilrobots_traitor_pending";
-    private static final String ACTIVE = "evilrobots_traitor_active";
-    private static final String ACCEPTED = "evilrobots_traitor_accepted";
-    private static final String DECLINED = "evilrobots_traitor_declined";
-    private static final String MESSAGE_TIMER = "evilrobots_traitor_message_timer";
-
-    private static final String[] WHISPERS = {
-            "Onları öldür.",
-            "İhanet et.",
-            "Onlara güvenme.",
-            "Hepsini ortadan kaldır.",
-            "Bize katıl."
-    };
+public final class TraitorSystem {
+    private static final String OFFER_ACTIVE = "evilrobots_furkan_offer_active";
+    private static final String OFFER_DECLINED = "evilrobots_furkan_offer_declined";
 
     private TraitorSystem() {}
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("accept")
-                .requires(source -> source.getEntity() instanceof ServerPlayer)
-                .executes(context -> decide(context.getSource().getPlayerOrException(), true)));
-
+        // There is deliberately no /accept command: the only possible answer is rejection.
         event.getDispatcher().register(Commands.literal("decline")
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
-                .executes(context -> decide(context.getSource().getPlayerOrException(), false)));
+                .executes(context -> decline(context.getSource().getPlayerOrException())));
     }
 
-    private static int decide(ServerPlayer player, boolean accept) {
+    private static int decline(ServerPlayer player) {
         var data = player.getPersistentData();
-        if (!data.getBoolean(ACTIVE)) {
-            player.sendSystemMessage(Component.literal("§7Şu anda aktif bir Traitor davetin yok."));
+        if (!data.getBoolean(OFFER_ACTIVE)) {
+            player.sendSystemMessage(Component.literal("§7Şu anda reddedebileceğin bir Furkan Prime teklifi yok."));
             return 0;
         }
-        if (data.getBoolean(ACCEPTED) || data.getBoolean(DECLINED)) {
-            player.sendSystemMessage(Component.literal("§7Bu davet için kararını zaten verdin."));
+        if (data.getBoolean(OFFER_DECLINED)) {
+            player.sendSystemMessage(Component.literal("§7Furkan Prime'ın teklifini zaten reddettin."));
             return 0;
         }
-
-        if (accept) {
-            data.putBoolean(ACCEPTED, true);
-            data.putBoolean(DECLINED, false);
-            player.sendSystemMessage(Component.literal("§aRobotlara katıldın. Artık Evil Robotlar sana saldırmayacak."));
-            player.sendSystemMessage(Component.literal("§cGörevin devam ediyor: diğer oyuncuları ortadan kaldır."));
-        } else {
-            data.putBoolean(DECLINED, true);
-            data.putBoolean(ACCEPTED, false);
-            player.sendSystemMessage(Component.literal("§4Teklifi reddettin. Evil Robotlar artık seni hedef alacak!"));
-        }
+        data.putBoolean(OFFER_DECLINED, true);
+        player.sendSystemMessage(Component.literal("§cFurkan Prime'ın teklifini reddettin."));
+        player.sendSystemMessage(Component.literal("§7Furkan Prime hediyelerini bırakıp ayrılacak."));
         return Command.SINGLE_SUCCESS;
     }
 
-    @SubscribeEvent
-    public static void onRobotKill(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer victim)) return;
+    public static void beginFurkanOffer(ServerPlayer player) {
+        var data = player.getPersistentData();
+        data.putBoolean(OFFER_ACTIVE, true);
+        data.putBoolean(OFFER_DECLINED, false);
+        player.sendSystemMessage(Component.literal("§2Furkan Prime sana katılmanı teklif ediyor. Bu teklifi reddetmek için /decline yazmalısın."));
+    }
 
-        Entity killer = event.getSource().getEntity();
-        if (!(killer instanceof EvilRobotEntity)) killer = event.getSource().getDirectEntity();
+    public static boolean hasDeclinedFurkanOffer(ServerPlayer player) {
+        var data = player.getPersistentData();
+        return data.getBoolean(OFFER_ACTIVE) && data.getBoolean(OFFER_DECLINED);
+    }
 
-        if (killer instanceof EvilRobotEntity && victim.getRandom().nextInt(4) == 0) {
-            var data = victim.getPersistentData();
-            if (!data.getBoolean(ACTIVE) && !data.getBoolean(ACCEPTED)) {
-                data.putBoolean(PENDING, true);
-            }
-        }
-
+    public static void clearFurkanOffer(ServerPlayer player) {
+        player.getPersistentData().remove(OFFER_ACTIVE);
+        player.getPersistentData().remove(OFFER_DECLINED);
     }
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         var oldData = event.getOriginal().getPersistentData();
         var newData = event.getEntity().getPersistentData();
-        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, MESSAGE_TIMER};
-        for (String key : keys) {
-            if (oldData.contains(key)) {
-                if (oldData.contains(key, net.minecraft.nbt.Tag.TAG_BYTE)) {
-                    newData.putBoolean(key, oldData.getBoolean(key));
-                } else {
-                    newData.putInt(key, oldData.getInt(key));
-                }
-            }
+        for (String key : new String[]{OFFER_ACTIVE, OFFER_DECLINED}) {
+            if (oldData.contains(key)) newData.putBoolean(key, oldData.getBoolean(key));
         }
-    }
-
-    @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        var data = player.getPersistentData();
-        if (data.getBoolean(PENDING)) {
-            data.remove(PENDING);
-            data.putBoolean(ACTIVE, true);
-            data.putBoolean(ACCEPTED, false);
-            data.putBoolean(DECLINED, false);
-            data.putInt(MESSAGE_TIMER, 200);
-            player.sendSystemMessage(Component.literal("§4GÖREV: HERKESİ ÖLDÜR"));
-            player.sendSystemMessage(Component.literal("§7Robotlar zihnine sızdı. Katılmak için /accept, reddetmek için /decline yaz."));
-        }
-    }
-
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        // Bu sistemin sayaçları saniye hassasiyetinde; her tick yerine saniyede bir çalıştır.
-        if (player.tickCount % 20 != 0) return;
-        var data = player.getPersistentData();
-        if (!data.getBoolean(ACTIVE) || data.getBoolean(ACCEPTED) || data.getBoolean(DECLINED)) return;
-
-        int timer = data.getInt(MESSAGE_TIMER) - 20;
-        if (timer <= 0) {
-            String whisper = WHISPERS[player.getRandom().nextInt(WHISPERS.length)];
-            player.sendSystemMessage(Component.literal("§4" + whisper));
-            timer = 400 + player.getRandom().nextInt(500);
-        }
-        data.putInt(MESSAGE_TIMER, timer);
-
-    }
-
-    public static void clearTraitorState(ServerPlayer player) {
-        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, MESSAGE_TIMER};
-        for (String key : keys) player.getPersistentData().remove(key);
     }
 }
