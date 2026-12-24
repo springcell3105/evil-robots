@@ -178,6 +178,21 @@ public class RobotCommands {
                         context.getSource().sendSuccess(() -> Component.literal("§aRobot formundan çıktın."), false);
                         return 1;
                     }
+                    String possessedPlayer = player.getPersistentData().getString("evilrobots_possessed_player");
+                    if (!possessedPlayer.isEmpty()) {
+                        try {
+                            ServerPlayer target = player.server.getPlayerList().getPlayer(java.util.UUID.fromString(possessedPlayer));
+                            if (target != null && target.isSpectator()) {
+                                target.setGameMode(player.getPersistentData().getBoolean("evilrobots_target_was_creative")
+                                        ? GameType.CREATIVE : GameType.SURVIVAL);
+                            }
+                        } catch (IllegalArgumentException ignored) {}
+                        player.getPersistentData().remove("evilrobots_possessed_player");
+                        player.getPersistentData().remove("evilrobots_target_was_creative");
+                        player.setCamera(player);
+                        context.getSource().sendSuccess(() -> Component.literal("§aOyuncu kontrolünden çıktın."), false);
+                        return 1;
+                    }
                     if (player.getCamera() != player) {
                         player.setCamera(player);
                         context.getSource().sendSuccess(() -> Component.literal("§aRobot kamerasından çıktın."), false);
@@ -250,8 +265,18 @@ public class RobotCommands {
                             }
                             ServerPlayer targetPlayer = player.server.getPlayerList().getPlayerByName(target);
                             if (targetPlayer != null) {
-                                context.getSource().sendFailure(Component.literal("Oyuncu bedenini ele geçirme seçeneği listede gösteriliyor; bu kontrol türü henüz geliştirme aşamasında."));
-                                return 0;
+                                if (targetPlayer == player || targetPlayer.isSpectator()
+                                        || targetPlayer.getPersistentData().getBoolean(POSSESSED)) {
+                                    context.getSource().sendFailure(Component.literal("Bu oyuncu ele geçirilemez."));
+                                    return 0;
+                                }
+                                player.getPersistentData().putString("evilrobots_possessed_player", targetPlayer.getUUID().toString());
+                                player.getPersistentData().putBoolean("evilrobots_target_was_creative", targetPlayer.getAbilities().instabuild);
+                                targetPlayer.setGameMode(GameType.SPECTATOR);
+                                player.setCamera(targetPlayer);
+                                context.getSource().sendSuccess(() -> Component.literal("§a" + targetPlayer.getGameProfile().getName()
+                                        + " oyuncusunun bedenini kontrol ediyorsun. Çıkmak için /unpossess."), false);
+                                return 1;
                             }
                             context.getSource().sendFailure(Component.literal("Hedef bulunamadı. /possess yazıp önerilen hedeflerden birini seç."));
                             return 0;
