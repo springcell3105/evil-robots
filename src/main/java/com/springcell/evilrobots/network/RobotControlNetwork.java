@@ -49,7 +49,8 @@ public final class RobotControlNetwork {
             net.minecraftforge.network.NetworkEvent.Context context = contextSupplier.get();
             ServerPlayer player = context.getSender();
             if (player != null && player.isSpectator()
-                    && player.getPersistentData().getInt("evilrobots_last_control_packet_tick") != player.tickCount
+                    && (!player.getPersistentData().contains("evilrobots_last_control_packet_tick")
+                        || player.getPersistentData().getInt("evilrobots_last_control_packet_tick") != player.tickCount)
                     && Float.isFinite(yaw) && Float.isFinite(pitch)
                     && Float.isFinite(forward) && Float.isFinite(strafe)
                     && Math.abs(yaw) <= 36000.0F && Math.abs(pitch) <= 36000.0F
