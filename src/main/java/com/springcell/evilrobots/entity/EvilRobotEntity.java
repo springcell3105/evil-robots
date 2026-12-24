@@ -38,6 +38,7 @@ public class EvilRobotEntity extends Monster {
     private boolean nadakhanFearActive;
     private int empDisabledTicks;
     private int flightTicks;
+    private int fireballCooldown;
     private boolean usingFlightNavigation;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
@@ -90,6 +91,7 @@ public class EvilRobotEntity extends Monster {
         if (level().isClientSide) return;
 
         tickVisualEffects();
+        if (fireballCooldown > 0) fireballCooldown--;
         if (empDisabledTicks > 0) {
             empDisabledTicks--;
             setTarget(null);
@@ -193,6 +195,7 @@ public class EvilRobotEntity extends Monster {
         }
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
         updateFlightMode();
+        tryFireballAttack();
     }
 
     private void setFlightNavigation(boolean flying) {
@@ -248,12 +251,49 @@ public class EvilRobotEntity extends Monster {
         setFlightNavigation(flightTicks > 0);
     }
 
+    private void tryFireballAttack() {
+        if (!(getTarget() instanceof Player target) || !isEligibleTarget(target)
+                || !target.isAlive() || fireballCooldown > 0) return;
+        double distance = distanceToSqr(target);
+        if (distance < 5.0D * 5.0D || distance > 28.0D * 28.0D) return;
+
+        // Fire toward the target's upper body. The projectile collides with cover
+        // and its small vanilla fireball explosion can break the obstructing blocks.
+        Vec3 aim = target.getEyePosition().subtract(getX(), getY() + getBbHeight() * 0.72D, getZ());
+        if (aim.lengthSqr() < 1.0E-4D) return;
+        Vec3 direction = aim.normalize();
+        net.minecraft.world.entity.projectile.LargeFireball fireball =
+                new net.minecraft.world.entity.projectile.LargeFireball(
+                        level(), this, direction.x, direction.y, direction.z, 1);
+        fireball.setPos(getX() + direction.x * 0.9D,
+                getY() + getBbHeight() * 0.72D + direction.y * 0.9D,
+                getZ() + direction.z * 0.9D);
+        if (level().addFreshEntity(fireball)) {
+            fireballCooldown = 50;
+            playSound(net.minecraft.sounds.SoundEvents.BLAZE_SHOOT, 1.0F,
+                    0.75F + random.nextFloat() * 0.2F);
+        }
+    }
+
     private void tickVisualEffects() {
-        if (!(level() instanceof ServerLevel server) || !malfunctioned || tickCount % 6 != 0) return;
+        if (!(level() instanceof ServerLevel server) || !malfunctioned || tickCount % 3 != 0) return;
         server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
                 getX(), getY() + getBbHeight() * 0.55D, getZ(), 2, 0.32D, 0.42D, 0.32D, 0.015D);
         server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
                 getX(), getY() + getBbHeight() * 0.5D, getZ(), 1, 0.22D, 0.28D, 0.22D, 0.005D);
+        if (flightTicks > 0 || !onGround()) {
+            // Flames trail from both hands and both feet while the robot is airborne.
+            double side = 0.28D;
+            double front = 0.12D;
+            double handY = getY() + getBbHeight() * 0.66D;
+            double footY = getY() + 0.12D;
+            for (double sign : new double[]{-1.0D, 1.0D}) {
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+                        getX() + side * sign, handY, getZ() + front, 2, 0.06D, 0.08D, 0.06D, 0.015D);
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+                        getX() + side * sign, footY, getZ(), 2, 0.06D, 0.08D, 0.06D, 0.015D);
+            }
+        }
     }
 
     @Override
@@ -415,6 +455,7 @@ public class EvilRobotEntity extends Monster {
         tag.putInt("SignalJammedTicks", signalJammedTicks);
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
         tag.putInt("EMPDisabledTicks", empDisabledTicks);
+        tag.putInt("FireballCooldown", fireballCooldown);
     }
 
     @Override
@@ -426,6 +467,7 @@ public class EvilRobotEntity extends Monster {
         signalJammedTicks = tag.getInt("SignalJammedTicks");
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
+        fireballCooldown = tag.getInt("FireballCooldown");
         if (malfunctioned) huntEnabled = true;
         if (empDisabledTicks > 0) setNoAi(true);
     }
