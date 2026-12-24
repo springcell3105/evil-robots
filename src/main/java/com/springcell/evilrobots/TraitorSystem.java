@@ -145,7 +145,10 @@ public class TraitorSystem {
         data.putInt(IDLE_TICKS, idle);
         if (idle >= 20 * 180 && !data.getBoolean(ROBOT_OVERRIDE)) {
             data.putBoolean(ROBOT_OVERRIDE, true);
-            player.sendSystemMessage(Component.literal("§4Direnmen işe yaramadı. Robotlar kontrolü devralıyor!"));
+            data.putBoolean(ACCEPTED, true);
+            data.putBoolean(DECLINED, false);
+            player.sendSystemMessage(Component.literal("§4Direnmen işe yaramadı. Robotlar seni zorla kendi taraflarına kattı!"));
+            player.sendSystemMessage(Component.literal("§cArtık robotlar seni hedef almayacak. Diğer oyunculara karşı robotların tarafındasın."));
         }
     }
 

@@ -21,12 +21,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public class RobotCommands {
     private static final String DEATH_SPECTATOR_TAG = "evilrobots_death_spectator";
     private static final String SAFE_MODE_TAG = "evilrobots_safe_mode";
     private static final String ROBOT_DEATH_PENDING = "evilrobots_robot_death_pending";
+    private static final Map<UUID, UUID> ROBOT_CONTROLLERS = new HashMap<>();
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
@@ -148,8 +152,9 @@ public class RobotCommands {
                             }
                         }
                     }
+                    ROBOT_CONTROLLERS.clear();
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                        if (player.isSpectator()) player.setCamera(player);
+                        if (player.getCamera() instanceof EvilRobotEntity) player.setCamera(player);
                         TraitorSystem.clearTraitorState(player);
                         if (player.getPersistentData().getBoolean(DEATH_SPECTATOR_TAG)) {
                             player.getPersistentData().remove(DEATH_SPECTATOR_TAG);
@@ -164,11 +169,11 @@ public class RobotCommands {
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
-                    if (player.getCamera() == player) {
+                    if (!(player.getCamera() instanceof EvilRobotEntity)) {
                         context.getSource().sendFailure(Component.literal("Şu anda bir robotu kontrol etmiyorsun."));
                         return 0;
                     }
-                    player.setCamera(player);
+                    releaseControl(player);
                     context.getSource().sendSuccess(() -> Component.literal("§aRobot kontrolünden çıktın."), false);
                     return 1;
                 }));
@@ -197,12 +202,6 @@ public class RobotCommands {
                             ServerPlayer player = context.getSource().getPlayer();
                             if (player == null || !player.isSpectator()) return builder.buildFuture();
                             String remaining = builder.getRemainingLowerCase();
-                            for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
-                                String name = online.getGameProfile().getName();
-                                if (online != player && name.toLowerCase().startsWith(remaining)) {
-                                    builder.suggest(name, Component.literal("Oyuncu bedeni: " + name));
-                                }
-                            }
                             for (EvilRobotEntity robot : player.serverLevel().getEntitiesOfClass(EvilRobotEntity.class,
                                     player.getBoundingBox().inflate(128))) {
                                 if (robot.hasMalfunctioned()) {
@@ -234,11 +233,6 @@ public class RobotCommands {
                                 context.getSource().sendFailure(Component.literal("Bu Evil Robot artık mevcut değil veya ele geçirilemez."));
                                 return 0;
                             }
-                            ServerPlayer targetPlayer = player.server.getPlayerList().getPlayerByName(target);
-                            if (targetPlayer != null) {
-                                context.getSource().sendFailure(Component.literal("Oyuncu bedenini ele geçirme seçeneği listede gösteriliyor; bu kontrol türü henüz geliştirme aşamasında."));
-                                return 0;
-                            }
                             context.getSource().sendFailure(Component.literal("Hedef bulunamadı. /possess yazıp önerilen hedeflerden birini seç."));
                             return 0;
                         })));
@@ -250,27 +244,62 @@ public class RobotCommands {
             source.sendFailure(Component.literal("Bu robot başka bir boyutta."));
             return 0;
         }
-        if (robot.getPassengers().stream().anyMatch(passenger -> passenger instanceof ServerPlayer)) {
-            source.sendFailure(Component.literal("Bu robot zaten kontrol ediliyor."));
+        if (!acquireControl(player, robot)) {
+            source.sendFailure(Component.literal("Bu robot şu anda başka bir oyuncu tarafından kontrol ediliyor."));
             return 0;
         }
-        player.stopRiding();
-        player.setCamera(robot);
         source.sendSuccess(() -> Component.literal("§a" + robot.getName().getString()
                 + " kontrolüne geçtin. WASD: hareket, Space: yüksel, Shift: alçal, sol tık: saldırı. Kamera robotun gözünden."), false);
         return 1;
     }
 
 
+    private static boolean acquireControl(ServerPlayer player, EvilRobotEntity robot) {
+        UUID robotId = robot.getUUID();
+        UUID playerId = player.getUUID();
+        UUID currentControllerId = ROBOT_CONTROLLERS.get(robotId);
+        if (currentControllerId != null && !currentControllerId.equals(playerId)) {
+            ServerPlayer currentController = player.getServer().getPlayerList().getPlayer(currentControllerId);
+            if (currentController != null && currentController.isSpectator()
+                    && currentController.getCamera() == robot) {
+                return false;
+            }
+            ROBOT_CONTROLLERS.remove(robotId);
+        }
+
+        releaseControl(player);
+        player.stopRiding();
+        player.setCamera(robot);
+        ROBOT_CONTROLLERS.put(robotId, playerId);
+        return true;
+    }
+
+    private static void releaseControl(ServerPlayer player) {
+        UUID playerId = player.getUUID();
+        ROBOT_CONTROLLERS.entrySet().removeIf(entry -> entry.getValue().equals(playerId));
+        if (player.getCamera() instanceof EvilRobotEntity) player.setCamera(player);
+    }
+
     @SubscribeEvent
     public static void onSpectatorRightClickRobot(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSpectator()) return;
         if (!(event.getTarget() instanceof EvilRobotEntity robot) || !robot.hasMalfunctioned()) return;
-        player.setCamera(robot);
-        player.sendSystemMessage(Component.literal("§a" + robot.getName().getString()
-                + " kontrolüne geçtin. WASD: hareket, Space: yüksel, Shift: alçal, sol tık: saldırı."));
+        if (!acquireControl(player, robot)) {
+            player.sendSystemMessage(Component.literal("§cBu robot şu anda başka bir oyuncu tarafından kontrol ediliyor."));
+        } else {
+            player.sendSystemMessage(Component.literal("§a" + robot.getName().getString()
+                    + " kontrolüne geçtin. WASD: hareket, Space: yüksel, Shift: alçal, sol tık: saldırı."));
+        }
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            UUID playerId = player.getUUID();
+            ROBOT_CONTROLLERS.entrySet().removeIf(entry -> entry.getValue().equals(playerId));
+        }
     }
 
     @SubscribeEvent
@@ -291,12 +320,22 @@ public class RobotCommands {
         if (!(killer instanceof EvilRobotEntity)) killer = event.getSource().getDirectEntity();
         if (killer instanceof EvilRobotEntity) {
             victim.getPersistentData().putBoolean(ROBOT_DEATH_PENDING, true);
+            releaseControl(victim);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        if (!event.isWasDeath()) return;
+        if (event.getOriginal().getPersistentData().getBoolean(ROBOT_DEATH_PENDING)) {
+            event.getEntity().getPersistentData().putBoolean(ROBOT_DEATH_PENDING, true);
         }
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        releaseControl(player);
         if (!player.getPersistentData().getBoolean(ROBOT_DEATH_PENDING)) return;
         player.getPersistentData().remove(ROBOT_DEATH_PENDING);
         player.getPersistentData().putBoolean(DEATH_SPECTATOR_TAG, true);

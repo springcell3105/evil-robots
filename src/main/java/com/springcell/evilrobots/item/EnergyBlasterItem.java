@@ -9,6 +9,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -33,9 +34,12 @@ public class EnergyBlasterItem extends Item {
                 target.setSecondsOnFire(2);
             }
             Vec3 particleEnd = entityHit != null ? entityHit.getLocation() : hitEnd;
-            for (int i = 0; i < 12; i++) {
-                Vec3 point = start.lerp(particleEnd, i / 12.0);
-                level.addParticle(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z, 0, 0, 0);
+            if (level instanceof ServerLevel serverLevel) {
+                for (int i = 0; i < 12; i++) {
+                    Vec3 point = start.lerp(particleEnd, i / 12.0);
+                    serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                            point.x, point.y, point.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                }
             }
             player.getCooldowns().addCooldown(this, 25);
             stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));

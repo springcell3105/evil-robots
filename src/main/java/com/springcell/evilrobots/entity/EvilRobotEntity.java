@@ -33,7 +33,6 @@ public class EvilRobotEntity extends Monster {
     private boolean malfunctioned;
     private String robotVariant = "unassigned";
     private int signalJammedTicks;
-    private int proximitySignalLossTicks;
     private int remoteControlTicks;
     private int remoteAttackCooldown;
 
@@ -225,7 +224,6 @@ public class EvilRobotEntity extends Monster {
         tag.putBoolean("RobotActivated", activated);
         tag.putBoolean("RobotMalfunctioned", malfunctioned);
         tag.putInt("SignalJammedTicks", signalJammedTicks);
-        tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
     }
 
     @Override
@@ -235,7 +233,6 @@ public class EvilRobotEntity extends Monster {
         activated = tag.getBoolean("RobotActivated");
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
-        proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
     }
 
     public void beginHunt() {
@@ -252,7 +249,6 @@ public class EvilRobotEntity extends Monster {
         activated = false;
         malfunctioned = false;
         signalJammedTicks = 0;
-        proximitySignalLossTicks = 0;
         setTarget(null);
         setAggressive(false);
         getNavigation().stop();
