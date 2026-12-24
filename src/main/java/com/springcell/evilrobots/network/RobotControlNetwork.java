@@ -67,17 +67,20 @@ public final class RobotControlNetwork {
                     target.setXRot(safePitch);
                     target.yRotO = safeYaw;
                     target.xRotO = safePitch;
-                    net.minecraft.world.phys.Vec3 look = target.getLookAngle();
                     net.minecraft.world.phys.Vec3 forwardVector = new net.minecraft.world.phys.Vec3(
                             -Math.sin(Math.toRadians(safeYaw)), 0.0D,
                             Math.cos(Math.toRadians(safeYaw))).normalize();
                     net.minecraft.world.phys.Vec3 rightVector = new net.minecraft.world.phys.Vec3(
                             forwardVector.z, 0.0D, -forwardVector.x);
-                    net.minecraft.world.phys.Vec3 movement = look.scale(forward).add(rightVector.scale(strafe));
+                    net.minecraft.world.phys.Vec3 movement = forwardVector.scale(forward).add(rightVector.scale(strafe));
                     if (movement.lengthSqr() > 1.0D) movement = movement.normalize();
-                    double vertical = (jump ? 0.42D : 0.0D) - (sneak ? 0.3D : 0.0D);
+                    target.setShiftKeyDown(sneak);
+                    if (jump && target.onGround()) {
+                        target.setDeltaMovement(target.getDeltaMovement().x, 0.42D, target.getDeltaMovement().z);
+                        target.hasImpulse = true;
+                    }
                     target.move(net.minecraft.world.entity.MoverType.SELF,
-                            new net.minecraft.world.phys.Vec3(movement.x * 0.22D, vertical, movement.z * 0.22D));
+                            new net.minecraft.world.phys.Vec3(movement.x * 0.22D, 0.0D, movement.z * 0.22D));
                     if (attack) {
                         net.minecraft.world.phys.Vec3 eye = target.getEyePosition();
                         net.minecraft.world.phys.Vec3 end = eye.add(look.scale(3.0D));
