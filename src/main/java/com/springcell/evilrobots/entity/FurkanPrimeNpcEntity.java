@@ -120,7 +120,7 @@ public class FurkanPrimeNpcEntity extends Monster {
 
         String storyName = getStoryPlayerName(player);
         if (dialogueTick >= 239 && !com.springcell.evilrobots.TraitorSystem.hasDeclinedFurkanOffer(player)) {
-            if (dialogueTick % 100 == 39) {
+            if (tickCount % 100 == 0) {
                 sayNearby(server, "§2Furkan Prime: Cevabını bekliyorum. Teklifimi reddetmek için /decline yaz.");
             }
             return;
