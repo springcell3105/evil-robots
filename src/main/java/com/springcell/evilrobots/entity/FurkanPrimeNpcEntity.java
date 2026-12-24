@@ -119,6 +119,15 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (player == null || !player.isAlive()) return;
 
         String storyName = getStoryPlayerName(player);
+        if (dialogueTick >= 239 && !com.springcell.evilrobots.TraitorSystem.hasDeclinedFurkanOffer(player)) {
+            if (dialogueTick % 100 == 39) {
+                sayNearby(server, "§2Furkan Prime: Cevabını bekliyorum. Teklifimi reddetmek için /decline yaz.");
+            }
+            return;
+        }
+        if (dialogueTick == 239) {
+            com.springcell.evilrobots.TraitorSystem.clearFurkanOffer(player);
+        }
         dialogueTick++;
         if (dialogueTick == 1 || dialogueTick % 5 == 0) {
             entityData.set(DIALOGUE_PROGRESS, dialogueTick);
@@ -129,7 +138,9 @@ public class FurkanPrimeNpcEntity extends Monster {
             case 1 -> sayNearby(server, "§2Furkan Prime: " + storyName + "... sonunda seni buldum.");
             case 80 -> sayNearby(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.");
             case 160 -> {
-                sayNearby(server, "§2Furkan Prime: Bu robot kafaları ve çekirdeği al. Sana büyük bir güç verebilirler.");
+                sayNearby(server, "§2Furkan Prime: Bana katıl. Bu robot kafalarını ve çekirdeği senin için getirdim.");
+                sayNearby(server, "§eBu teklifi kabul edemezsin. Reddetmek için /decline yaz.");
+                com.springcell.evilrobots.TraitorSystem.beginFurkanOffer(player);
                 swing(InteractionHand.MAIN_HAND);
             }
             case 240 -> {
@@ -184,15 +195,7 @@ public class FurkanPrimeNpcEntity extends Monster {
                 net.minecraft.sounds.SoundSource.HOSTILE, 1.8F, 0.65F);
         discard();
 
-        // The hacked robots malfunction only after Furkan Prime has left through the portal.
-        com.springcell.evilrobots.entity.EvilRobotEntity.startHunt();
-        for (ServerLevel loadedLevel : server.getServer().getAllLevels()) {
-            for (net.minecraft.world.entity.Entity entity : loadedLevel.getEntities().getAll()) {
-                if (entity instanceof com.springcell.evilrobots.entity.EvilRobotEntity robot) {
-                    robot.beginHunt();
-                }
-            }
-        }
+        // The story NPC never starts the robot hunt. Only the admin /start command can do that.
     }
 
     @Override
