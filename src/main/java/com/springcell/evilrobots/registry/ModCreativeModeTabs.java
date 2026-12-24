@@ -23,6 +23,10 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SIGNAL_JAMMER.get());
                         output.accept(ModItems.EMP_BOMB.get());
                         output.accept(ModItems.COOKIE_GUARD.get());
+                        output.accept(ModItems.ENERGY_SHIELD.get());
+                        output.accept(ModItems.GRAPPLING_HOOK.get());
+                        output.accept(ModItems.NANO_HEALER.get());
+                        output.accept(ModItems.POWER_GAUNTLET.get());
                     })
                     .build());
 
