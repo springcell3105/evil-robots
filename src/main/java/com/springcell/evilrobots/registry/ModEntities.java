@@ -2,6 +2,7 @@ package com.springcell.evilrobots.registry;
 
 import com.springcell.evilrobots.EvilRobots;
 import com.springcell.evilrobots.entity.EvilRobotEntity;
+import com.springcell.evilrobots.entity.EMPBombEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -13,4 +14,7 @@ public class ModEntities {
     public static final RegistryObject<EntityType<EvilRobotEntity>> EVIL_ROBOT = ENTITY_TYPES.register("evil_robot",
             () -> EntityType.Builder.of(EvilRobotEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("evil_robot"));
+    public static final RegistryObject<EntityType<EMPBombEntity>> EMP_BOMB = ENTITY_TYPES.register("emp_bomb",
+            () -> EntityType.Builder.<EMPBombEntity>of(EMPBombEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).build("emp_bomb"));
 }
