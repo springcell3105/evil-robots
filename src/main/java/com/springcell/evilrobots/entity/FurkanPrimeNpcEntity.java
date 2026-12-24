@@ -128,12 +128,14 @@ public class FurkanPrimeNpcEntity extends Monster {
         switch (dialogueTick) {
             case 1 -> sayNearby(server, "§2Furkan Prime: " + storyName + "... sonunda seni buldum.");
             case 80 -> sayNearby(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.");
-            case 160 -> sayNearby(server, "§2Furkan Prime: Bu robot kafaları ve çekirdeği al. Sana büyük bir güç verebilirler.");
-            case 240 -> sayNearby(server, "§2Furkan Prime: Bana katıl. Birlikte bu dünyanın kontrolünü ele geçirebiliriz.");
-            case 320 -> sayNearby(server, "§b" + storyName + ": Hayır. Senin teklifini kabul etmiyorum.");
-            case 400 -> {
-                 sayNearby(server, "§2Furkan Prime: Reddedeceğini tahmin etmiştim... Yine de söz verdiğim hediyeler senin.");
+            case 160 -> {
+                sayNearby(server, "§2Furkan Prime: Bu robot kafaları ve çekirdeği al. Sana büyük bir güç verebilirler.");
+                swing(InteractionHand.MAIN_HAND);
+            }
+            case 240 -> {
+                sayNearby(server, "§2Furkan Prime: Bu dünyada büyük şeyler olacak. Hazırlıklı ol.");
                 deliverGifts(server, player);
+                swing(InteractionHand.MAIN_HAND);
                 server.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D,
                         player.getZ(), 28, 0.65D, 0.8D, 0.65D, 0.04D);
                 server.sendParticles(ParticleTypes.WARPED_SPORE, player.getX(), player.getY() + 1.0D,
@@ -141,6 +143,9 @@ public class FurkanPrimeNpcEntity extends Monster {
                 server.playSound(null, player.blockPosition(),
                         net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
                         net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.8F);
+            }
+            case 400 -> {
+                sayNearby(server, "§2Furkan Prime: Hediyelerim artık senin. Yakında her şey değişecek.");
             }
             case 500 -> sayNearby(server, "§2Furkan Prime: Hoşça kal, " + storyName + ". Bir gün tekrar karşılaşacağız.");
             case 580 -> leaveThroughPortal(server);
@@ -159,10 +164,6 @@ public class FurkanPrimeNpcEntity extends Monster {
 
         CompoundTag data = player.getPersistentData();
         data.putBoolean("evilrobots_furkanprime_gift", true);
-        data.putBoolean("evilrobots_traitor_active", true);
-        data.putBoolean("evilrobots_traitor_accepted", false);
-        data.putBoolean("evilrobots_traitor_declined", true);
-        data.putInt("evilrobots_traitor_message_timer", 200);
 
     }
 
