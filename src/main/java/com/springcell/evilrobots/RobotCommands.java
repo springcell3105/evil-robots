@@ -931,6 +931,112 @@ public class RobotCommands {
                 level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 6, z), air, 3);
             }
         }
+
+        // New Prime Citadel: an ancient fortress and throne shrine beyond the arena's eastern gate.
+        buildPrimeCitadel(level, floorY, air);
+    }
+
+    private static void buildPrimeCitadel(net.minecraft.server.level.ServerLevel level, int floorY,
+                                          net.minecraft.world.level.block.state.BlockState air) {
+        final int centerZ = 39;
+        var bricks = net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+        var dark = net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+        var accent = net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState();
+        var trim = net.minecraft.world.level.block.Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState();
+
+        // Open a five-block-wide passage through the arena's eastern wall and connect it to the citadel.
+        for (int z = 24; z <= 32; z++) {
+            for (int x = -3; x <= 3; x++) {
+                level.setBlock(new net.minecraft.core.BlockPos(x, floorY, z), bricks, 3);
+                for (int y = 1; y <= 10; y++) level.setBlock(new net.minecraft.core.BlockPos(x, floorY + y, z), air, 3);
+                if (Math.abs(x) == 3) {
+                    level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 1, z), dark, 3);
+                    level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 2, z), accent, 3);
+                }
+            }
+        }
+
+        // Broad 19x19 foundation, outer rim and fortified walls.
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -9; z <= 9; z++) {
+                int worldZ = centerZ + z;
+                level.setBlock(new net.minecraft.core.BlockPos(x, floorY, worldZ),
+                        Math.max(Math.abs(x), Math.abs(z)) >= 8 ? accent : bricks, 3);
+                boolean wall = Math.abs(x) == 9 || Math.abs(z) == 9;
+                for (int y = 1; y <= 8; y++) {
+                    var pos = new net.minecraft.core.BlockPos(x, floorY + y, worldZ);
+                    if (wall) {
+                        boolean pillar = (Math.abs(x) == 9 && z % 4 == 0)
+                                || (Math.abs(z) == 9 && x % 4 == 0);
+                        level.setBlock(pos, pillar && y % 3 == 0 ? accent : bricks, 3);
+                    } else {
+                        level.setBlock(pos, air, 3);
+                    }
+                }
+            }
+        }
+
+        // Front entrance arch.
+        for (int side : new int[]{-1, 1}) {
+            for (int y = 1; y <= 10; y++) {
+                for (int dx = 0; dx <= 1; dx++) {
+                    level.setBlock(new net.minecraft.core.BlockPos(side * (3 + dx), floorY + y, centerZ - 9),
+                            y % 3 == 0 ? accent : dark, 3);
+                }
+            }
+        }
+        for (int x = -4; x <= 4; x++) {
+            level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 10, centerZ - 9), trim, 3);
+            level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 11, centerZ - 9),
+                    net.minecraft.world.level.block.Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+        }
+
+        // Four corner watchtowers with glowing crowns.
+        for (int cx : new int[]{-7, 7}) {
+            for (int cz : new int[]{centerZ - 7, centerZ + 7}) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        boolean edge = Math.abs(dx) == 1 || Math.abs(dz) == 1;
+                        for (int y = 1; y <= 13; y++) {
+                            var pos = new net.minecraft.core.BlockPos(cx + dx, floorY + y, cz + dz);
+                            level.setBlock(pos, edge ? (y % 4 == 0 ? accent : dark) : air, 3);
+                        }
+                    }
+                }
+                level.setBlock(new net.minecraft.core.BlockPos(cx, floorY + 14, cz),
+                        net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
+                level.setBlock(new net.minecraft.core.BlockPos(cx, floorY + 15, cz),
+                        net.minecraft.world.level.block.Blocks.END_ROD.defaultBlockState(), 3);
+            }
+        }
+
+        // Central throne platform and a tall, hollow-backed monument.
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
+                if (x * x + z * z <= 25) {
+                    level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 1, centerZ + z),
+                            x * x + z * z > 16 ? dark : accent, 3);
+                }
+            }
+        }
+        for (int y = 1; y <= 18; y++) {
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    boolean edge = Math.abs(x) == 2 || Math.abs(z) == 2;
+                    var pos = new net.minecraft.core.BlockPos(x, floorY + y, centerZ + z);
+                    level.setBlock(pos, edge ? (y % 4 == 0 ? accent : bricks) : air, 3);
+                }
+            }
+        }
+        for (int x = -3; x <= 3; x++) {
+            level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 19, centerZ), trim, 3);
+            level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 20, centerZ),
+                    net.minecraft.world.level.block.Blocks.END_ROD.defaultBlockState(), 3);
+        }
+        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 2, centerZ),
+                net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR.defaultBlockState(), 3);
+        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 3, centerZ),
+                net.minecraft.world.level.block.Blocks.SOUL_LANTERN.defaultBlockState(), 3);
     }
 
     private static boolean yIsLanternSlot(int x, int z) {
