@@ -1,0 +1,6 @@
+{
+  "type":"minecraft:crafting_shaped",
+  "pattern":["GSG","RDR"," G "],
+  "key":{"G":{"item":"minecraft:glowstone_dust"},"S":{"item":"minecraft:sugar"},"R":{"item":"minecraft:redstone"},"D":{"item":"minecraft:diamond"}},
+  "result":{"item":"evilrobots:nano_healer","count":2}
+}
