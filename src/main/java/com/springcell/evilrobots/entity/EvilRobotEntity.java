@@ -186,7 +186,9 @@ public class EvilRobotEntity extends Monster {
     }
 
     private boolean isEligibleTarget(Player player) {
+        double followRange = getAttributeValue(Attributes.FOLLOW_RANGE);
         return player.isAlive() && !player.isSpectator()
+                && distanceToSqr(player) <= followRange * followRange
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
                 && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
                 && !(player.getPersistentData().getBoolean("evilrobots_traitor_active")
@@ -255,6 +257,8 @@ public class EvilRobotEntity extends Monster {
         ejectPassengers();
         remoteControlTicks = 0;
         remoteAttackCooldown = 0;
+        setCustomName(null);
+        setCustomNameVisible(false);
     }
 
     public boolean isActivated() { return activated; }
