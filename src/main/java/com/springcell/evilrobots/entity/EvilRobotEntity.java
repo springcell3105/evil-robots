@@ -184,17 +184,29 @@ public class EvilRobotEntity extends Monster {
     // Robotlar yalnızca hedefe hızla yetişirken, yüksekteki hedefe çıkarken
     // veya ölümcül bir düşüşten kurtulmaları gerektiğinde uçar.
     private void updateFlightMode() {
-        Player target = getTarget() instanceof Player player && isEligibleTarget(player) ? player : null;
+        // Acil düşüş kontrolü her tick çalışır; diğer uçuş kararları 5 tick'te bir alınır.
         boolean fallingDangerously = !onGround()
                 && getDeltaMovement().y < -0.35D
                 && fallDistance >= 3.0F;
+        if (fallingDangerously) {
+            flightTicks = Math.max(flightTicks, 40);
+            setNoGravity(true);
+            return;
+        }
+
+        // Uçuş süresini her tick azaltarak karar aralığının uçuşu uzatmasını önle.
+        if (tickCount % 5 != 0) {
+            if (flightTicks > 0) flightTicks--;
+            setNoGravity(flightTicks > 0);
+            return;
+        }
+
+        Player target = getTarget() instanceof Player player && isEligibleTarget(player) ? player : null;
         boolean needsToReachTarget = target != null
                 && (distanceToSqr(target) > 14.0D * 14.0D
                     || target.getY() > getY() + 3.5D);
 
-        if (fallingDangerously) {
-            flightTicks = Math.max(flightTicks, 40);
-        } else if (needsToReachTarget) {
+        if (needsToReachTarget) {
             flightTicks = 20;
         } else if (flightTicks > 0) {
             flightTicks--;
