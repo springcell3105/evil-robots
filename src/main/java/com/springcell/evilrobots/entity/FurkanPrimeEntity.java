@@ -5,6 +5,12 @@ import com.springcell.evilrobots.portal.PortalManager;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -29,6 +35,14 @@ public class FurkanPrimeEntity extends Monster {
     private int portalTicks = 2400;
     private boolean attacked;
     private int empDisabledTicks;
+    private int specialAttackCooldown = 160;
+    private int specialAttackCharge;
+    private static final EntityDataAccessor<Integer> PHASE =
+            SynchedEntityData.defineId(FurkanPrimeEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ATTACK_CHARGE =
+            SynchedEntityData.defineId(FurkanPrimeEntity.class, EntityDataSerializers.INT);
+    private final ServerBossEvent bossEvent = new ServerBossEvent(
+            Component.literal("Furkan Prime"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
 
     public FurkanPrimeEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -50,6 +64,28 @@ public class FurkanPrimeEntity extends Monster {
     }
 
     @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(PHASE, 1);
+        entityData.define(ATTACK_CHARGE, 0);
+    }
+
+    public int getBossPhase() { return entityData.get(PHASE); }
+    public int getAttackCharge() { return entityData.get(ATTACK_CHARGE); }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        bossEvent.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bossEvent.removePlayer(player);
+    }
+
+    @Override
     protected PathNavigation createNavigation(Level level) {
         FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
         navigation.setCanFloat(true);
@@ -63,18 +99,18 @@ public class FurkanPrimeEntity extends Monster {
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                player -> player.isAlive() && !player.isSpectator()));
     }
 
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
-        if (tickCount % 6 == 0 && level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1.0D, getZ(),
-                    8, 0.65D, 1.0D, 0.65D, 0.08D);
-            server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(),
-                    3, 0.45D, 0.7D, 0.45D, 0.03D);
-        }
+
+        updateBossPhase();
+        bossEvent.setProgress(Math.max(0.0F, getHealth() / getMaxHealth()));
+
         if (empDisabledTicks > 0) {
             empDisabledTicks--;
             setTarget(null);
@@ -83,15 +119,86 @@ public class FurkanPrimeEntity extends Monster {
             if (empDisabledTicks == 0) setNoAi(false);
             return;
         }
-        if (getLastHurtByMob() != null) attacked = true;
+
+        if (specialAttackCooldown > 0) specialAttackCooldown--;
+        if (specialAttackCharge > 0) {
+            specialAttackCharge--;
+            entityData.set(ATTACK_CHARGE, specialAttackCharge);
+            setTarget(null);
+            getNavigation().stop();
+            setDeltaMovement(Vec3.ZERO);
+            if (level() instanceof ServerLevel server && specialAttackCharge % 3 == 0) {
+                server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(),
+                        10, 0.9D, 0.8D, 0.9D, 0.12D);
+                server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0D, getZ(),
+                        5, 0.6D, 0.7D, 0.6D, 0.04D);
+            }
+            if (specialAttackCharge == 0) unleashShockwave();
+            return;
+        }
+
+        if (getTarget() instanceof Player target && target.isAlive()
+                && distanceToSqr(target) <= 13.0D * 13.0D && specialAttackCooldown == 0) {
+            specialAttackCooldown = getBossPhase() == 3 ? 110 : 160;
+            specialAttackCharge = getBossPhase() == 3 ? 18 : 26;
+            entityData.set(ATTACK_CHARGE, specialAttackCharge);
+            playSound(net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.55F);
+        }
+
+        // Seyrek aura parçacıkları sunucu ve ağ yükünü azaltır.
+        if (tickCount % 12 == 0 && level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1.0D, getZ(),
+                    3, 0.45D, 0.7D, 0.45D, 0.025D);
+            if (getBossPhase() >= 2) {
+                server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(),
+                        2, 0.35D, 0.5D, 0.35D, 0.02D);
+            }
+        }
+
         if (!attacked && --portalTicks <= 0) {
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1.0D, getZ(),
-                        90, 1.2D, 1.6D, 1.2D, 0.18D);
+                        50, 1.0D, 1.2D, 1.0D, 0.12D);
                 server.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1.0D, getZ(),
                         1, 0.0D, 0.0D, 0.0D, 0.0D);
             }
             discard();
+        }
+    }
+
+    private void updateBossPhase() {
+        int next = getHealth() <= getMaxHealth() * 0.30F ? 3
+                : getHealth() <= getMaxHealth() * 0.65F ? 2 : 1;
+        if (next != entityData.get(PHASE)) {
+            entityData.set(PHASE, next);
+            if (level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.0D, getZ(),
+                        2, 0.8D, 0.8D, 0.8D, 0.0D);
+                server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(),
+                        45, 1.0D, 1.2D, 1.0D, 0.12D);
+                server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.WITHER_SPAWN,
+                        net.minecraft.sounds.SoundSource.HOSTILE, 0.8F, next == 3 ? 0.75F : 1.0F);
+            }
+            bossEvent.setColor(next == 3 ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
+        }
+    }
+
+    private void unleashShockwave() {
+        if (!(level() instanceof ServerLevel server)) return;
+        double radius = getBossPhase() == 3 ? 8.0D : 6.0D;
+        float damage = getBossPhase() == 3 ? 32.0F : 22.0F;
+        server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5D, getZ(),
+                1, 0.0D, 0.0D, 0.0D, 0.0D);
+        server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5D, getZ(),
+                90, 1.8D, 0.35D, 1.8D, 0.18D);
+        server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
+                net.minecraft.sounds.SoundSource.HOSTILE, 2.5F, 0.65F);
+        for (Player player : server.getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius),
+                p -> p.isAlive() && !p.isSpectator())) {
+            if (distanceToSqr(player) > radius * radius) continue;
+            player.hurt(damageSources().mobAttack(this), damage);
+            Vec3 push = player.position().subtract(position()).normalize().scale(1.25D);
+            player.push(push.x, 0.65D, push.z);
         }
     }
 
@@ -155,11 +262,19 @@ public class FurkanPrimeEntity extends Monster {
     }
 
     @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        super.die(source);
+        bossEvent.removeAllPlayers();
+    }
+
+    @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("PortalTicks", portalTicks);
         tag.putBoolean("Attacked", attacked);
         tag.putInt("EMPDisabledTicks", empDisabledTicks);
+        tag.putInt("SpecialAttackCooldown", specialAttackCooldown);
+        tag.putInt("SpecialAttackCharge", specialAttackCharge);
     }
 
     @Override
@@ -168,6 +283,9 @@ public class FurkanPrimeEntity extends Monster {
         portalTicks = tag.getInt("PortalTicks");
         attacked = tag.getBoolean("Attacked");
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
+        specialAttackCooldown = tag.getInt("SpecialAttackCooldown");
+        specialAttackCharge = tag.getInt("SpecialAttackCharge");
+        entityData.set(ATTACK_CHARGE, specialAttackCharge);
         if (empDisabledTicks > 0) setNoAi(true);
     }
 }
