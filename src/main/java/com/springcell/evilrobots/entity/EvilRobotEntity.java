@@ -9,7 +9,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
@@ -34,8 +33,6 @@ public class EvilRobotEntity extends Monster {
     private String robotVariant = "unassigned";
     private int signalJammedTicks;
     private int proximitySignalLossTicks;
-    private int remoteControlTicks;
-    private int remoteAttackCooldown;
     private boolean nadakhanFearActive;
     private int empDisabledTicks;
     private int flightTicks;
@@ -90,7 +87,6 @@ public class EvilRobotEntity extends Monster {
         super.tick();
         if (level().isClientSide) return;
 
-        if (remoteAttackCooldown > 0) remoteAttackCooldown--;
         tickVisualEffects();
         if (empDisabledTicks > 0) {
             empDisabledTicks--;
@@ -149,13 +145,6 @@ public class EvilRobotEntity extends Monster {
             }
         }
 
-        if (remoteControlTicks > 0) {
-            remoteControlTicks--;
-            setAggressive(false);
-            setTarget(null);
-            getNavigation().stop();
-            return;
-        }
         // Hunt kapalıyken hedef seçilmesini veya yarım kalmış saldırıların sürmesini engelle.
         if (!huntEnabled || !malfunctioned) {
             flightTicks = 0;
@@ -241,45 +230,6 @@ public class EvilRobotEntity extends Monster {
     @Override
     public void travel(Vec3 travelVector) {
         super.travel(travelVector);
-    }
-
-    public void remoteControl(ServerPlayer controller, float yaw, float pitch, float forward,
-                              float strafe, boolean jump, boolean sneak, boolean attack) {
-        if (!controller.isSpectator() || controller.getCamera() != this) return;
-        if (!Float.isFinite(yaw) || !Float.isFinite(pitch)
-                || !Float.isFinite(forward) || !Float.isFinite(strafe)) return;
-        yaw = yaw % 360.0F;
-        pitch = Math.max(-90.0F, Math.min(90.0F, pitch));
-        forward = Math.max(-1.0F, Math.min(1.0F, forward));
-        strafe = Math.max(-1.0F, Math.min(1.0F, strafe));
-        remoteControlTicks = 3;
-        setYRot(yaw);
-        setXRot(pitch);
-        yRotO = yaw;
-        xRotO = pitch;
-        Vec3 look = getLookAngle();
-        Vec3 flatForward = new Vec3(-Math.sin(Math.toRadians(yaw)), 0.0D,
-                Math.cos(Math.toRadians(yaw))).normalize();
-        Vec3 right = new Vec3(flatForward.z, 0.0D, -flatForward.x);
-        // W/S follows the camera pitch, allowing the robot to fly where it aims.
-        Vec3 motion = look.scale(forward).add(right.scale(strafe));
-        if (motion.lengthSqr() > 1.0D) motion = motion.normalize();
-        double vertical = (jump ? 0.65D : 0.0D) - (sneak ? 0.65D : 0.0D);
-        move(MoverType.SELF, new Vec3(motion.x * 0.75D, vertical, motion.z * 0.75D));
-        setDeltaMovement(Vec3.ZERO);
-        if (attack && remoteAttackCooldown == 0) {
-            Vec3 eye = getEyePosition();
-            Vec3 end = eye.add(look.scale(3.5D));
-            var box = getBoundingBox().expandTowards(look.scale(3.5D)).inflate(0.8D);
-            var target = level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
-                    e -> e != this && e.isAlive() && !(e instanceof EvilRobotEntity))
-                    .stream().filter(e -> e.getBoundingBox().clip(eye, end).isPresent())
-                    .min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b))).orElse(null);
-            if (target != null) {
-                doHurtTarget(target);
-                remoteAttackCooldown = 10;
-            }
-        }
     }
 
     private Player findTarget() {
@@ -370,8 +320,6 @@ public class EvilRobotEntity extends Monster {
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
                 && !player.getPersistentData().getBoolean("evilrobots_possessed")
                 && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
-                && !(player.getPersistentData().getBoolean("evilrobots_traitor_active")
-                     && player.getPersistentData().getBoolean("evilrobots_traitor_robot_override"))
                 && !(player.getVehicle() instanceof EvilRobotEntity);
     }
 
@@ -459,8 +407,6 @@ public class EvilRobotEntity extends Monster {
         setNoGravity(false);
         getNavigation().stop();
         ejectPassengers();
-        remoteControlTicks = 0;
-        remoteAttackCooldown = 0;
     }
 
     public boolean isActivated() { return activated; }
