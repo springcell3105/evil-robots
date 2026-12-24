@@ -182,9 +182,11 @@ public class RobotCommands {
                     if (!possessedPlayer.isEmpty()) {
                         try {
                             ServerPlayer target = player.server.getPlayerList().getPlayer(java.util.UUID.fromString(possessedPlayer));
-                            if (target != null && target.isSpectator()) {
-                                target.setGameMode(player.getPersistentData().getBoolean("evilrobots_target_was_creative")
+                            if (target != null && target.getPersistentData().getBoolean("evilrobots_possession_spectator")) {
+                                target.setGameMode(target.getPersistentData().getBoolean("evilrobots_original_creative")
                                         ? GameType.CREATIVE : GameType.SURVIVAL);
+                                target.getPersistentData().remove("evilrobots_possession_spectator");
+                                target.getPersistentData().remove("evilrobots_original_creative");
                             }
                         } catch (IllegalArgumentException ignored) {}
                         player.getPersistentData().remove("evilrobots_possessed_player");
@@ -272,6 +274,8 @@ public class RobotCommands {
                                 }
                                 player.getPersistentData().putString("evilrobots_possessed_player", targetPlayer.getUUID().toString());
                                 player.getPersistentData().putBoolean("evilrobots_target_was_creative", targetPlayer.getAbilities().instabuild);
+                                targetPlayer.getPersistentData().putBoolean("evilrobots_possession_spectator", true);
+                                targetPlayer.getPersistentData().putBoolean("evilrobots_original_creative", targetPlayer.getAbilities().instabuild);
                                 targetPlayer.setGameMode(GameType.SPECTATOR);
                                 player.setCamera(targetPlayer);
                                 context.getSource().sendSuccess(() -> Component.literal("§a" + targetPlayer.getGameProfile().getName()
@@ -400,6 +404,33 @@ public class RobotCommands {
         data.remove(POSSESSION_DATA);
         data.remove("evilrobots_robot_variant");
         player.setGameMode(GameType.SPECTATOR);
+    }
+
+
+    @SubscribeEvent
+    public static void restorePossessedPlayerOnControllerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer controller)) return;
+        String targetId = controller.getPersistentData().getString("evilrobots_possessed_player");
+        if (targetId.isEmpty()) return;
+        try {
+            ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
+            if (target != null && target.getPersistentData().getBoolean("evilrobots_possession_spectator")) {
+                target.setGameMode(target.getPersistentData().getBoolean("evilrobots_original_creative")
+                        ? GameType.CREATIVE : GameType.SURVIVAL);
+                target.getPersistentData().remove("evilrobots_possession_spectator");
+                target.getPersistentData().remove("evilrobots_original_creative");
+            }
+        } catch (IllegalArgumentException ignored) {}
+    }
+
+    @SubscribeEvent
+    public static void restoreAfterTargetLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer target)) return;
+        if (!target.getPersistentData().getBoolean("evilrobots_possession_spectator")) return;
+        target.setGameMode(target.getPersistentData().getBoolean("evilrobots_original_creative")
+                ? GameType.CREATIVE : GameType.SURVIVAL);
+        target.getPersistentData().remove("evilrobots_possession_spectator");
+        target.getPersistentData().remove("evilrobots_original_creative");
     }
 
     @SubscribeEvent
