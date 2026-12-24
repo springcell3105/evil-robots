@@ -74,8 +74,11 @@ public class RobotCommands {
                     double bossZ = pos.z;
                     if (source.getEntity() instanceof ServerPlayer player) {
                         double yaw = Math.toRadians(player.getYRot());
-                        bossX = player.getX() - Math.sin(yaw) * 24.0D;
-                        bossZ = player.getZ() + Math.cos(yaw) * 24.0D;
+                        boolean inPrimeArena = player.level().dimension().location().equals(
+                                new net.minecraft.resources.ResourceLocation(EvilRobots.MOD_ID, "prime_arena"));
+                        double spawnDistance = inPrimeArena ? 8.0D : 24.0D;
+                        bossX = player.getX() - Math.sin(yaw) * spawnDistance;
+                        bossZ = player.getZ() + Math.cos(yaw) * spawnDistance;
                     }
                     var boss = ModEntities.FURKAN_PRIME.get().create(level);
                     if (boss == null) {
