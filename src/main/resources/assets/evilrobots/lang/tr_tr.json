@@ -23,5 +23,9 @@
   "item.evilrobots.buyukkfc_head": "Büyükkfc Robot Kafası",
   "item.evilrobots.cookie_guard": "Çerez Patlatan",
   "entity.evilrobots.cookie_guard": "Çerez Patlatan",
-  "entity.evilrobots.furkan_prime": "Furkan Prime"
+  "entity.evilrobots.furkan_prime": "Furkan Prime",
+  "item.evilrobots.energy_shield": "Enerji Kalkanı",
+  "item.evilrobots.grappling_hook": "Çekim Kancası",
+  "item.evilrobots.nano_healer": "Nano İyileştirici",
+  "item.evilrobots.power_gauntlet": "Güç Eldiveni"
 }
