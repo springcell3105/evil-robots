@@ -32,16 +32,6 @@ public final class FurkanPrimeArrival {
         StoryData story = getStoryData(server);
         if (story.arrived) return;
 
-        ServerPlayer chosen = null;
-        for (ServerPlayer candidate : server.getPlayerList().getPlayers()) {
-            if (candidate.getGameProfile().getName().equalsIgnoreCase("Furkan1359")) {
-                chosen = candidate;
-                break;
-            }
-        }
-        // The online-time countdown pauses while Furkan1359 is offline.
-        if (chosen == null) return;
-
         if (story.waitTicks <= 0) {
             story.waitTicks = 3600 + server.overworld().random.nextInt(3601);
             story.setDirty();
@@ -50,7 +40,13 @@ public final class FurkanPrimeArrival {
         if (story.onlineTicks % 20 == 0) story.setDirty();
         if (story.onlineTicks < story.waitTicks) return;
 
+        java.util.List<ServerPlayer> candidates = server.getPlayerList().getPlayers().stream()
+                .filter(player -> player.isAlive() && !player.isSpectator())
+                .toList();
+        if (candidates.isEmpty()) return;
+        ServerPlayer chosen = candidates.get(levelRandomIndex(server, candidates.size()));
         ServerLevel level = chosen.serverLevel();
+
         double angle = level.random.nextDouble() * Math.PI * 2.0D;
         double distance = 5.0D + level.random.nextDouble() * 4.0D;
         double x = chosen.getX() + Math.cos(angle) * distance;
@@ -75,6 +71,10 @@ public final class FurkanPrimeArrival {
             story.arrived = true;
             story.setDirty();
         }
+    }
+
+    private static int levelRandomIndex(MinecraftServer server, int bound) {
+        return server.overworld().random.nextInt(bound);
     }
 
     private static final class StoryData extends SavedData {
