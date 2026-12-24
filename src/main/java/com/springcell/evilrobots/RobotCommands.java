@@ -459,7 +459,7 @@ public class RobotCommands {
                 + " robot formuna dönüştün! Survival modundasın. Çıkmak için /unpossess."));
     }
 
-    private static void transformIntoRobot(ServerPlayer player, EvilRobotEntity robot) {
+    public static void transformIntoRobot(ServerPlayer player, EvilRobotEntity robot) {
         var data = player.getPersistentData();
         CompoundTag snapshot = new CompoundTag();
         snapshot.putDouble("maxHealth", base(player, Attributes.MAX_HEALTH));
@@ -479,10 +479,10 @@ public class RobotCommands {
         snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
         data.put(POSSESSION_DATA, snapshot);
         data.putBoolean(POSSESSED, true);
-        data.putString("evilrobots_robot_variant", robot.getRobotVariant());
+        data.putString("evilrobots_robot_variant", robot.getRobotId());
 
         var scoreboard = player.serverLevel().getScoreboard();
-        String teamName = HIDDEN_TEAM_PREFIX + robot.getRobotVariant();
+        String teamName = HIDDEN_TEAM_PREFIX + robot.getRobotId();
         PlayerTeam hidden = scoreboard.getPlayerTeam(teamName);
         if (hidden == null) {
             hidden = scoreboard.addPlayerTeam(teamName);
