@@ -79,26 +79,14 @@ public class EvilRobotEntity extends Monster {
 
         if (remoteAttackCooldown > 0) remoteAttackCooldown--;
         tickVisualEffects();
-        // Oyuncu göz bandı takıyorsa robot onu hedefleyemez; yakınsa tamamen donar.
-        Player blindfolded = level().players().stream()
-                .filter(player -> player.isAlive() && !player.isSpectator()
-                        && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())
-                        && distanceToSqr(player) <= 24.0D * 24.0D)
-                .findFirst().orElse(null);
-        if (blindfolded != null) {
-            setTarget(null);
-            setAggressive(false);
-            getNavigation().stop();
-            setDeltaMovement(Vec3.ZERO);
-            return;
-        }
-
-        // Büyükkfc, yakındaki sprint atan oyunculardan korkar ve hareket edemez.
+        // Büyükkfc, göz bandı takan korsan oyuncuyu görünce korkudan donar.
         if ("buyukpopeyes".equals(robotVariant)) {
-            boolean scaredByRunner = level().players().stream()
-                    .anyMatch(player -> isEligibleTarget(player) && player.isSprinting()
-                            && distanceToSqr(player) <= 20.0D * 20.0D);
-            if (scaredByRunner) {
+            boolean seesPirate = level().players().stream()
+                    .anyMatch(player -> player.isAlive() && !player.isSpectator()
+                            && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
+                                    .is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())
+                            && distanceToSqr(player) <= 24.0D * 24.0D);
+            if (seesPirate) {
                 setTarget(null);
                 setAggressive(false);
                 getNavigation().stop();
