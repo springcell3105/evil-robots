@@ -16,5 +16,11 @@
   "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items",
   "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots",
   "item.evilrobots.blindfold": "Blindfold",
-  "item.evilrobots.nadakhan_mask": "Nadakhan Mask"
+  "item.evilrobots.nadakhan_mask": "Nadakhan Mask",
+  "item.evilrobots.springcell_head": "Springcell4216 Robot Head",
+  "item.evilrobots.furkan2460_head": "furkan2460 Robot Head",
+  "item.evilrobots.itsselo2_head": "itsselo2 Robot Head",
+  "item.evilrobots.buyukkfc_head": "Büyükkfc Robot Head",
+  "item.evilrobots.cookie_guard": "Cookie Blaster Companion",
+  "entity.evilrobots.cookie_guard": "Cookie Blaster Companion"
 }
