@@ -172,6 +172,13 @@ public class EvilRobotEntity extends Monster {
             getNavigation().stop();
             return;
         }
+        // Boyut değişimi event'i kaçarsa da mevcut hedefin peşini bırakma.
+        if (getTarget() instanceof ServerPlayer crossDimensionTarget
+                && crossDimensionTarget.serverLevel() != level()) {
+            com.springcell.evilrobots.event.RobotDimensionFollow.follow(this, crossDimensionTarget);
+            return;
+        }
+
         // Hedef taramasını saniyede bir yap; hedef geçerliyse her tick yeniden arama.
         if (tickCount % 20 != 0) {
             updateFlightMode();
@@ -183,11 +190,6 @@ public class EvilRobotEntity extends Monster {
         Player selectedTarget = findTarget();
         if (selectedTarget != null && getTarget() != selectedTarget) {
             setTarget(selectedTarget);
-        }
-        if (getTarget() instanceof ServerPlayer crossDimensionTarget
-                && crossDimensionTarget.serverLevel() != level()) {
-            com.springcell.evilrobots.event.RobotDimensionFollow.follow(this, crossDimensionTarget);
-            return;
         }
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
         updateFlightMode();
@@ -263,8 +265,15 @@ public class EvilRobotEntity extends Monster {
         // Yalnızca aynı boyuttaki oyuncuları tara; tüm sunucudaki oyuncu listesini dolaşma.
         String preferredName = getPreferredPlayer();
         if (!preferredName.isBlank() && level() instanceof ServerLevel serverLevel) {
-            ServerPlayer globalPreferred = serverLevel.getServer().getPlayerList().getPlayerByName(preferredName);
+            var playerList = serverLevel.getServer().getPlayerList();
+            if (getPersistentData().hasUUID("evilrobots_assigned_target")) {
+                ServerPlayer remembered = playerList.getPlayer(
+                        getPersistentData().getUUID("evilrobots_assigned_target"));
+                if (remembered != null && isEligibleTarget(remembered)) return remembered;
+            }
+            ServerPlayer globalPreferred = playerList.getPlayerByName(preferredName);
             if (globalPreferred != null && isEligibleTarget(globalPreferred)) {
+                getPersistentData().putUUID("evilrobots_assigned_target", globalPreferred.getUUID());
                 return globalPreferred;
             }
         }
@@ -338,6 +347,15 @@ public class EvilRobotEntity extends Monster {
             }
         }
         return fallingKillOpportunity != null ? fallingKillOpportunity : nearest;
+    }
+
+    public boolean canFollowTarget(Player player) {
+        if (!isEligibleTarget(player)) return false;
+        var data = getPersistentData();
+        return (data.hasUUID("evilrobots_tracked_target")
+                    && player.getUUID().equals(data.getUUID("evilrobots_tracked_target")))
+                || (data.hasUUID("evilrobots_assigned_target")
+                    && player.getUUID().equals(data.getUUID("evilrobots_assigned_target")));
     }
 
     private boolean isEligibleTarget(Player player) {
