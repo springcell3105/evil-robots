@@ -16,8 +16,7 @@ public class ClientRobotControl {
         if (mc.player == null || mc.level == null) return;
 
         // Robot abilities are applied to the player's real entity; no camera/body remote control.
-        if (mc.player.getPersistentData().getBoolean("evilrobots_possessed")
-                && mc.player.getTeam() != null
+        if (mc.player.getTeam() != null
                 && mc.player.getTeam().getName().equals("er_springcell4216")
                 && mc.options.keyAttack.consumeClick()) {
             RobotControlNetwork.sendLaser();
