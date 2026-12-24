@@ -12,7 +12,10 @@ import net.minecraftforge.fml.common.Mod;
 public class ClientModEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.EVIL_ROBOT.get(), EvilRobotRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPRINGCELL4216_ROBOT.get(), EvilRobotRenderer::new);
+        event.registerEntityRenderer(ModEntities.FURKAN2460_ROBOT.get(), EvilRobotRenderer::new);
+        event.registerEntityRenderer(ModEntities.ITSSELO2_ROBOT.get(), EvilRobotRenderer::new);
+        event.registerEntityRenderer(ModEntities.BUYUKKFC_ROBOT.get(), EvilRobotRenderer::new);
         event.registerEntityRenderer(ModEntities.COOKIE_GUARD.get(), CookieGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_BOMB.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.FURKAN_PRIME.get(), FurkanPrimeRenderer::new);
