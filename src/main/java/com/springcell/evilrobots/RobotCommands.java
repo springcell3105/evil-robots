@@ -93,6 +93,35 @@ public class RobotCommands {
                     return 1;
                 }));
 
+        event.getDispatcher().register(Commands.literal("primearena")
+                .requires(source -> source.hasPermission(2) && source.getEntity() instanceof ServerPlayer)
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    var dimensionKey = net.minecraft.resources.ResourceKey.create(
+                            net.minecraft.core.registries.Registries.DIMENSION,
+                            new net.minecraft.resources.ResourceLocation(EvilRobots.MOD_ID, "prime_arena"));
+                    var arena = player.server.getLevel(dimensionKey);
+                    if (arena == null) {
+                        context.getSource().sendFailure(Component.literal("§cBoss arenası yüklenemedi. Sunucuyu yeniden başlatıp tekrar dene."));
+                        return 0;
+                    }
+                    buildPrimeArena(arena);
+                    player.teleportTo(arena, 0.5D, 65.0D, 0.5D, Set.of(), player.getYRot(), 0.0F);
+                    context.getSource().sendSuccess(() -> Component.literal("§5Furkan Prime arenasına ışınlandın! Boss'u başlatmak için /furkanprime yaz."), true);
+                    return 1;
+                }));
+
+        event.getDispatcher().register(Commands.literal("primeexit")
+                .requires(source -> source.getEntity() instanceof ServerPlayer)
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    var overworld = player.server.overworld();
+                    var spawn = overworld.getSharedSpawnPos();
+                    player.teleportTo(overworld, spawn.getX() + 0.5D, spawn.getY() + 1.0D,
+                            spawn.getZ() + 0.5D, Set.of(), player.getYRot(), 0.0F);
+                    return 1;
+                }));
+
         event.getDispatcher().register(Commands.literal("summonrobots")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
@@ -706,4 +735,49 @@ public class RobotCommands {
         player.setGameMode(GameType.SPECTATOR);
         player.sendSystemMessage(Component.literal("§7Bir robot tarafından öldürüldün! Spectator modundasın. Robot formuna dönüşmek için Spectator modunda robota sağ tıkla."));
     }
+
+    private static void buildPrimeArena(net.minecraft.server.level.ServerLevel level) {
+        int floorY = 63;
+        for (int x = -26; x <= 26; x++) {
+            for (int z = -26; z <= 26; z++) {
+                double radius = Math.sqrt(x * x + z * z);
+                if (radius > 25.5D) continue;
+                net.minecraft.core.BlockPos floor = new net.minecraft.core.BlockPos(x, floorY, z);
+                net.minecraft.world.level.block.state.BlockState floorState =
+                        radius > 22.0D ? net.minecraft.world.level.block.Blocks.RED_NETHER_BRICKS.defaultBlockState()
+                        : radius > 18.0D ? net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
+                        : net.minecraft.world.level.block.Blocks.DEEPSLATE_TILES.defaultBlockState();
+                level.setBlock(floor, floorState, 3);
+                level.setBlock(floor.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(floor.above(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                if (radius >= 24.0D) {
+                    for (int y = 1; y <= 9; y++) {
+                        level.setBlock(floor.above(y), net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                    }
+                }
+            }
+        }
+        // Four illuminated corner pylons and a raised central boss dais.
+        for (int x : new int[]{-15, 15}) {
+            for (int z : new int[]{-15, 15}) {
+                for (int y = 1; y <= 5; y++) {
+                    level.setBlock(new net.minecraft.core.BlockPos(x, floorY + y, z),
+                            net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+                }
+                level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 6, z),
+                        net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState(), 3);
+            }
+        }
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                if (x * x + z * z <= 16) {
+                    level.setBlock(new net.minecraft.core.BlockPos(x, floorY + 1, z),
+                            net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+                }
+            }
+        }
+        level.setBlock(new net.minecraft.core.BlockPos(0, floorY + 1, 0),
+                net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+    }
+
 }
