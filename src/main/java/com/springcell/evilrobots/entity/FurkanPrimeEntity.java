@@ -22,10 +22,12 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 public class FurkanPrimeEntity extends Monster {
     private int portalTicks = 2400;
     private boolean attacked;
+    private int empDisabledTicks;
 
     public FurkanPrimeEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -71,6 +73,14 @@ public class FurkanPrimeEntity extends Monster {
                     8, 0.65D, 1.0D, 0.65D, 0.08D);
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(),
                     3, 0.45D, 0.7D, 0.45D, 0.03D);
+        }
+        if (empDisabledTicks > 0) {
+            empDisabledTicks--;
+            setTarget(null);
+            getNavigation().stop();
+            setDeltaMovement(Vec3.ZERO);
+            if (empDisabledTicks == 0) setNoAi(false);
+            return;
         }
         if (getLastHurtByMob() != null) attacked = true;
         if (!attacked && --portalTicks <= 0) {
@@ -122,6 +132,14 @@ public class FurkanPrimeEntity extends Monster {
         return InteractionResult.CONSUME;
     }
 
+    public void disableByEmp(int ticks) {
+        empDisabledTicks = Math.max(empDisabledTicks, ticks);
+        setNoAi(true);
+        setTarget(null);
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+    }
+
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
@@ -134,6 +152,7 @@ public class FurkanPrimeEntity extends Monster {
         super.addAdditionalSaveData(tag);
         tag.putInt("PortalTicks", portalTicks);
         tag.putBoolean("Attacked", attacked);
+        tag.putInt("EMPDisabledTicks", empDisabledTicks);
     }
 
     @Override
@@ -141,5 +160,7 @@ public class FurkanPrimeEntity extends Monster {
         super.readAdditionalSaveData(tag);
         portalTicks = tag.getInt("PortalTicks");
         attacked = tag.getBoolean("Attacked");
+        empDisabledTicks = tag.getInt("EMPDisabledTicks");
+        if (empDisabledTicks > 0) setNoAi(true);
     }
 }
