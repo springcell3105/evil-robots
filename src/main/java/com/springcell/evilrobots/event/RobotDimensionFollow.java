@@ -35,10 +35,19 @@ public final class RobotDimensionFollow {
                         || !player.getUUID().equals(robot.getPersistentData().getUUID("evilrobots_tracked_target"))) {
                     continue;
                 }
-                Entity transferred = robot.changeDimension(destination);
-                if (!(transferred instanceof EvilRobotEntity moved)) continue;
-                placeNearPlayer(moved, player, destination);
+                follow(robot, player);
             }
+        }
+    }
+
+    public static void follow(EvilRobotEntity robot, ServerPlayer player) {
+        if (robot.level() == player.level()) {
+            robot.setTarget(player);
+            return;
+        }
+        Entity transferred = robot.changeDimension(player.serverLevel());
+        if (transferred instanceof EvilRobotEntity moved) {
+            placeNearPlayer(moved, player, player.serverLevel());
         }
     }
 
