@@ -16,5 +16,11 @@
   "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items",
   "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots",
   "item.evilrobots.blindfold": "Göz Bandı",
-  "item.evilrobots.nadakhan_mask": "Nadakhan Maskesi"
+  "item.evilrobots.nadakhan_mask": "Nadakhan Maskesi",
+  "item.evilrobots.springcell_head": "Springcell4216 Robot Kafası",
+  "item.evilrobots.furkan2460_head": "furkan2460 Robot Kafası",
+  "item.evilrobots.itsselo2_head": "itsselo2 Robot Kafası",
+  "item.evilrobots.buyukkfc_head": "Büyükkfc Robot Kafası",
+  "item.evilrobots.cookie_guard": "Çerez Patlatan",
+  "entity.evilrobots.cookie_guard": "Çerez Patlatan"
 }
