@@ -218,13 +218,19 @@ public class RobotCommands {
 
     @SubscribeEvent
     public static void onSpectatorRightClickPlayer(PlayerInteractEvent.EntityInteract event) {
+        // EntityInteract is fired for both hands and on both logical sides.
+        // Handle only the server-side main-hand interaction to prevent duplicate attempts.
+        if (event.getLevel().isClientSide || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer controller) || !controller.isSpectator()) return;
         if (!(event.getTarget() instanceof ServerPlayer target)) return;
+        if (controller.getPersistentData().getBoolean(POSSESSED)
+                || controller.getPersistentData().getBoolean("evilrobots_player_form")) return;
+
         if (!possessPlayer(controller, target)) return;
-        controller.sendSystemMessage(Component.literal("§a" + target.getGameProfile().getName()
-                + " görünümünü, özelliklerini ve envanterini aldın. Çıkmak için /unpossess."));
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
+        controller.sendSystemMessage(Component.literal("§a" + target.getGameProfile().getName()
+                + " görünümünü, özelliklerini ve envanterini aldın. Çıkmak için /unpossess."));
     }
 
     private static boolean possessPlayer(ServerPlayer controller, ServerPlayer target) {
@@ -279,11 +285,10 @@ public class RobotCommands {
         target.getInventory().clearContent();
         target.setGameMode(GameType.SPECTATOR);
         target.sendSystemMessage(Component.literal("§7Karakterin başka bir oyuncu tarafından kontrol ediliyor."));
-        controller.setGameMode(GameType.SURVIVAL);
-        // The command can target players in another dimension; move the controller
-        // through the server's dimension-aware teleport path before entering Survival.
+        // Move the controller's actual player body to the target's exact position and dimension.
         controller.teleportTo(target.serverLevel(), target.getX(), target.getY(), target.getZ(),
                 Set.of(), target.getYRot(), target.getXRot());
+        controller.setGameMode(GameType.SURVIVAL);
         controllerData.putBoolean(POSSESSED, true);
         controllerData.putBoolean("evilrobots_player_form", true);
         return true;
@@ -398,18 +403,26 @@ public class RobotCommands {
 
     @SubscribeEvent
     public static void onSpectatorRightClickRobot(PlayerInteractEvent.EntityInteract event) {
+        // Ignore client-side and off-hand callbacks; otherwise the same click can be processed twice.
+        if (event.getLevel().isClientSide || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSpectator()) return;
         if (!(event.getTarget() instanceof EvilRobotEntity robot)) return;
-        if (player.getPersistentData().getBoolean(POSSESSED)) return;
+        if (player.getPersistentData().getBoolean(POSSESSED)
+                || player.getPersistentData().getBoolean("evilrobots_player_form")) return;
         if (!robot.isActivated()) {
             player.sendSystemMessage(Component.literal("§cBu robot henüz Robot Core ile etkinleştirilmemiş."));
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
             return;
         }
-        transformIntoRobot(player, robot);
-        player.sendSystemMessage(Component.literal("§a" + robot.getName().getString()
-                + " robotunu ele geçirdin! Çıkmak için /unpossess."));
+
+        // Consume the interaction before removing the target entity.
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
+        String robotName = robot.getName().getString();
+        transformIntoRobot(player, robot);
+        player.sendSystemMessage(Component.literal("§a" + robotName
+                + " robotunu ele geçirdin! Survival modundasın. Çıkmak için /unpossess."));
     }
 
 
@@ -449,9 +462,11 @@ public class RobotCommands {
         setBase(player, Attributes.FLYING_SPEED, robot.getAttribute(Attributes.FLYING_SPEED).getValue());
         setBase(player, Attributes.KNOCKBACK_RESISTANCE, robot.getAttribute(Attributes.KNOCKBACK_RESISTANCE).getValue());
         player.setHealth(player.getMaxHealth());
-        player.teleportTo(robot.getX(), robot.getY(), robot.getZ());
-        player.setYRot(robot.getYRot());
-        player.setXRot(robot.getXRot());
+
+        // Teleport the player's own body to the robot's exact position/dimension.
+        // This is not a mount or camera switch: the robot entity is discarded below.
+        player.teleportTo(robot.serverLevel(), robot.getX(), robot.getY(), robot.getZ(),
+                Set.of(), robot.getYRot(), robot.getXRot());
         player.setGameMode(GameType.SURVIVAL);
         player.getAbilities().mayfly = true;
         player.getAbilities().flying = true;
