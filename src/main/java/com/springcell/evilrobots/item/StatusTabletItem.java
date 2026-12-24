@@ -43,7 +43,7 @@ public class StatusTabletItem extends Item {
                     robotCount++;
                     String robotName = switch (robot.getRobotVariant()) {
                         case "springcell4216" -> "Springcell4216";
-                        case "furkanprime" -> "Furkanprime";
+                        case "furkan2460" -> "Furkan2460";
                         case "itsselo2" -> "itsselo2";
                         case "buyukpopeyes" -> "Büyükkfc";
                         default -> "Tanımsız Robot";
