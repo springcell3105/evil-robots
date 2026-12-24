@@ -37,7 +37,7 @@ public final class RobotTabOverlay {
         // Only scan the client-side entity list while the player-list key is held.
         for (Entity entity : minecraft.level.entitiesForRendering()) {
             if (entity instanceof EvilRobotEntity robot) {
-                String name = switch (robot.getRobotVariant()) {
+                String name = switch (robot.getRobotId()) {
                     case "springcell4216" -> "Springcell4216";
                     case "furkan2460" -> "Furkan2460";
                     case "itsselo2" -> "itsselo2";
