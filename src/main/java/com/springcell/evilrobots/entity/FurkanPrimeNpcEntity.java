@@ -135,16 +135,6 @@ public class FurkanPrimeNpcEntity extends Monster {
         data.putBoolean("evilrobots_traitor_declined", true);
         data.putInt("evilrobots_traitor_message_timer", 200);
 
-        com.springcell.evilrobots.entity.EvilRobotEntity.startHunt();
-        // Furkan Prime starts the hunt for every loaded robot, including robots
-        // currently loaded in another dimension or far from the NPC.
-        for (ServerLevel loadedLevel : server.getServer().getAllLevels()) {
-            for (net.minecraft.world.entity.Entity entity : loadedLevel.getEntities().getAll()) {
-                if (entity instanceof com.springcell.evilrobots.entity.EvilRobotEntity robot) {
-                    robot.beginHunt();
-                }
-            }
-        }
     }
 
     private void leaveThroughPortal(ServerLevel server) {
@@ -158,6 +148,16 @@ public class FurkanPrimeNpcEntity extends Monster {
         server.playSound(null, exit, net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
                 net.minecraft.sounds.SoundSource.HOSTILE, 1.8F, 0.65F);
         discard();
+
+        // The hacked robots malfunction only after Furkan Prime has left through the portal.
+        com.springcell.evilrobots.entity.EvilRobotEntity.startHunt();
+        for (ServerLevel loadedLevel : server.getServer().getAllLevels()) {
+            for (net.minecraft.world.entity.Entity entity : loadedLevel.getEntities().getAll()) {
+                if (entity instanceof com.springcell.evilrobots.entity.EvilRobotEntity robot) {
+                    robot.beginHunt();
+                }
+            }
+        }
     }
 
     @Override
