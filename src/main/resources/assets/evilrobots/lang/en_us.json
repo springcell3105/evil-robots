@@ -10,5 +10,9 @@
   "item.evilrobots.itsselo2_robot": "itsselo2 Robot",
   "item.evilrobots.buyukkfc_robot": "Büyükkfc Robot",
   "itemGroup.evilrobots.evil_robot_items": "Evil Robot Items",
-  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots"
+  "itemGroup.evilrobots.evil_robot_robots": "Evil robot:robots",
+  "item.evilrobots.springcell4216_head": "Springcell4216 Head",
+  "item.evilrobots.furkan2460_head": "Furkan2460 Head",
+  "item.evilrobots.itsselo2_head": "itsselo2 Head",
+  "item.evilrobots.buyukkfc_head": "Büyükkfc Head"
 }

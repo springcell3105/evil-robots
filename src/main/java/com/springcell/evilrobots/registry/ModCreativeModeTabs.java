@@ -34,6 +34,10 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.FURKANPRIME_ROBOT.get());
                         output.accept(ModItems.ITSSELO2_ROBOT.get());
                         output.accept(ModItems.BUYUKKFC_ROBOT.get());
+                        output.accept(ModItems.SPRINGCELL4216_HEAD.get());
+                        output.accept(ModItems.FURKAN2460_HEAD.get());
+                        output.accept(ModItems.ITSSELO2_HEAD.get());
+                        output.accept(ModItems.BUYUKKFC_HEAD.get());
                     })
                     .build());
 }

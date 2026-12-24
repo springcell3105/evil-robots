@@ -13,6 +13,11 @@ public class ModItems {
     public static final RegistryObject<Item> FURKANPRIME_ROBOT = ITEMS.register("furkanprime_robot", () -> new RobotAssemblyItem("furkanprime", new Item.Properties()));
     public static final RegistryObject<Item> ITSSELO2_ROBOT = ITEMS.register("itsselo2_robot", () -> new RobotAssemblyItem("itsselo2", new Item.Properties()));
     public static final RegistryObject<Item> BUYUKKFC_ROBOT = ITEMS.register("buyukkfc_robot", () -> new RobotAssemblyItem("buyukpopeyes", new Item.Properties()));
+
+    public static final RegistryObject<Item> SPRINGCELL4216_HEAD = ITEMS.register("springcell4216_head", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FURKAN2460_HEAD = ITEMS.register("furkan2460_head", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> ITSSELO2_HEAD = ITEMS.register("itsselo2_head", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BUYUKKFC_HEAD = ITEMS.register("buyukkfc_head", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> ROBOT_CORE = ITEMS.register("robot_core",
             () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> ENERGY_BLASTER = ITEMS.register("energy_blaster",
