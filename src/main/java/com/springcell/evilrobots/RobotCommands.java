@@ -31,6 +31,7 @@ public class RobotCommands {
     private static final String SAFE_MODE_TAG = "evilrobots_safe_mode";
     private static final String ROBOT_DEATH_PENDING = "evilrobots_robot_death_pending";
     private static final Map<UUID, UUID> ROBOT_CONTROLLERS = new HashMap<>();
+    private static final Map<UUID, UUID> PLAYER_CONTROLLERS = new HashMap<>();
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
@@ -153,8 +154,9 @@ public class RobotCommands {
                         }
                     }
                     ROBOT_CONTROLLERS.clear();
+                    PLAYER_CONTROLLERS.clear();
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                        if (player.getCamera() instanceof EvilRobotEntity) player.setCamera(player);
+                        if (player.getCamera() != player) player.setCamera(player);
                         TraitorSystem.clearTraitorState(player);
                         if (player.getPersistentData().getBoolean(DEATH_SPECTATOR_TAG)) {
                             player.getPersistentData().remove(DEATH_SPECTATOR_TAG);
@@ -169,12 +171,12 @@ public class RobotCommands {
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
-                    if (!(player.getCamera() instanceof EvilRobotEntity)) {
-                        context.getSource().sendFailure(Component.literal("Şu anda bir robotu kontrol etmiyorsun."));
+                    if (player.getCamera() == player) {
+                        context.getSource().sendFailure(Component.literal("Şu anda başka bir varlığı kontrol etmiyorsun."));
                         return 0;
                     }
                     releaseControl(player);
-                    context.getSource().sendSuccess(() -> Component.literal("§aRobot kontrolünden çıktın."), false);
+                    context.getSource().sendSuccess(() -> Component.literal("§aUzaktan kontrolü bıraktın."), false);
                     return 1;
                 }));
 
@@ -241,7 +243,11 @@ public class RobotCommands {
                                 context.getSource().sendFailure(Component.literal("Bu Evil Robot artık mevcut değil veya ele geçirilemez."));
                                 return 0;
                             }
-                            context.getSource().sendFailure(Component.literal("Hedef bulunamadı. /possess yazıp önerilen hedeflerden birini seç."));
+                            ServerPlayer targetPlayer = player.getServer().getPlayerList().getPlayerByName(target);
+                            if (targetPlayer != null && targetPlayer != player) {
+                                return possessPlayer(player, targetPlayer, context.getSource());
+                            }
+                            context.getSource().sendFailure(Component.literal("Hedef bulunamadı, çevrimdışı veya kontrol edilemiyor."));
                             return 0;
                         })));
     }
@@ -261,6 +267,32 @@ public class RobotCommands {
         return 1;
     }
 
+
+    private static int possessPlayer(ServerPlayer controller, ServerPlayer target,
+                                     net.minecraft.commands.CommandSourceStack source) {
+        if (controller == target || target.isSpectator() || target.isRemoved()
+                || target.level() != controller.level()) {
+            source.sendFailure(Component.literal("Bu oyuncunun bedeni şu anda kontrol edilemiyor."));
+            return 0;
+        }
+        UUID targetId = target.getUUID();
+        UUID currentControllerId = PLAYER_CONTROLLERS.get(targetId);
+        if (currentControllerId != null && !currentControllerId.equals(controller.getUUID())) {
+            ServerPlayer current = controller.getServer().getPlayerList().getPlayer(currentControllerId);
+            if (current != null && current.isSpectator() && current.getCamera() == target) {
+                source.sendFailure(Component.literal("Bu oyuncu zaten başka biri tarafından kontrol ediliyor."));
+                return 0;
+            }
+            PLAYER_CONTROLLERS.remove(targetId);
+        }
+        releaseControl(controller);
+        controller.stopRiding();
+        controller.setCamera(target);
+        PLAYER_CONTROLLERS.put(targetId, controller.getUUID());
+        source.sendSuccess(() -> Component.literal("§a" + target.getGameProfile().getName()
+                + " oyuncusunun kontrolünü aldın. WASD: hareket, Space: zıpla, Shift: eğil, sol tık: saldırı. /unpossess ile çık."), false);
+        return 1;
+    }
 
     private static boolean acquireControl(ServerPlayer player, EvilRobotEntity robot) {
         UUID robotId = robot.getUUID();
@@ -285,7 +317,8 @@ public class RobotCommands {
     private static void releaseControl(ServerPlayer player) {
         UUID playerId = player.getUUID();
         ROBOT_CONTROLLERS.entrySet().removeIf(entry -> entry.getValue().equals(playerId));
-        if (player.getCamera() instanceof EvilRobotEntity) player.setCamera(player);
+        PLAYER_CONTROLLERS.entrySet().removeIf(entry -> entry.getValue().equals(playerId));
+        if (player.getCamera() != player) player.setCamera(player);
     }
 
     @SubscribeEvent
@@ -307,6 +340,12 @@ public class RobotCommands {
         if (event.getEntity() instanceof ServerPlayer player) {
             UUID playerId = player.getUUID();
             ROBOT_CONTROLLERS.entrySet().removeIf(entry -> entry.getValue().equals(playerId));
+            PLAYER_CONTROLLERS.entrySet().removeIf(entry -> entry.getValue().equals(playerId));
+            UUID controllerId = PLAYER_CONTROLLERS.remove(playerId);
+            if (controllerId != null && player.getServer() != null) {
+                ServerPlayer controller = player.getServer().getPlayerList().getPlayer(controllerId);
+                if (controller != null && controller.getCamera() == player) controller.setCamera(controller);
+            }
         }
     }
 
