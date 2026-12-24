@@ -62,6 +62,31 @@ public class RobotCommands {
                             return 1;
                         })));
 
+        event.getDispatcher().register(Commands.literal("primenpc")
+                .requires(source -> source.hasPermission(2) && source.getEntity() instanceof ServerPlayer)
+                .executes(context -> {
+                    var source = context.getSource();
+                    ServerPlayer player = source.getPlayerOrException();
+                    var level = source.getLevel();
+                    var pos = source.getPosition();
+                    var npc = ModEntities.FURKAN_PRIME_NPC.get().create(level);
+                    if (npc == null) {
+                        source.sendFailure(Component.literal("Furkan Prime NPC oluşturulamadı."));
+                        return 0;
+                    }
+                    npc.moveTo(pos.x, pos.y, pos.z, source.getRotation().y, 0.0F);
+                    npc.setCustomName(Component.literal("§2Furkan Prime"));
+                    npc.setCustomNameVisible(true);
+                    npc.setStoryPlayer(player.getUUID());
+                    npc.setPortalPosition(player.blockPosition());
+                    if (!level.addFreshEntity(npc)) {
+                        source.sendFailure(Component.literal("Furkan Prime NPC dünyaya eklenemedi."));
+                        return 0;
+                    }
+                    source.sendSuccess(() -> Component.literal("§aFurkan Prime NPC çağrıldı! Hikâye başladı."), true);
+                    return 1;
+                }));
+
         event.getDispatcher().register(Commands.literal("furkanprime")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
