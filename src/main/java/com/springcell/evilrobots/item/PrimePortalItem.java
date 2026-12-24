@@ -28,7 +28,11 @@ public class PrimePortalItem extends Item {
         ResourceKey<Level> arenaKey = ResourceKey.create(Registries.DIMENSION,
                 new ResourceLocation(EvilRobots.MOD_ID, "prime_arena"));
         ServerLevel arena = serverPlayer.server.getLevel(arenaKey);
-        if (arena == null) return InteractionResultHolder.fail(stack);
+        if (arena == null) {
+            serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§cPrime Arena boyutu yüklenemedi. Oyunu/sunucuyu yeniden başlatıp tekrar dene."));
+            return InteractionResultHolder.fail(stack);
+        }
 
         CompoundTag tag = stack.getOrCreateTag();
         CompoundTag origin = new CompoundTag();
@@ -41,7 +45,7 @@ public class PrimePortalItem extends Item {
         tag.put("PrimeArenaReturn", origin);
 
         RobotCommands.buildPrimeArena(arena);
-        serverPlayer.teleportTo(arena, 0.5D, 65.0D, 0.5D, Set.of(), serverPlayer.getYRot(), 0.0F);
+        serverPlayer.teleportTo(arena, 0.5D, 66.0D, 0.5D, Set.of(), serverPlayer.getYRot(), 0.0F);
         serverPlayer.getCooldowns().addCooldown(this, 40);
         serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal("§5Furkan Prime boyutuna geçtin. Dönmek için Prime Dönüş İşaretçisi kullan."));
         return InteractionResultHolder.success(stack);
