@@ -1,13 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["SFI", "BCR", " R "],
+  "pattern": [" R ", "PCP", " R "],
   "key": {
-    "S": {"item": "evilrobots:springcell_head"},
-    "F": {"item": "evilrobots:furkan2460_head"},
-    "I": {"item": "evilrobots:itsselo2_head"},
-    "B": {"item": "evilrobots:buyukkfc_head"},
-    "C": {"item": "evilrobots:robot_core"},
-    "R": {"item": "evilrobots:robot_parts"}
+    "R": { "item": "evilrobots:robot_core" },
+    "P": { "item": "evilrobots:robot_parts" },
+    "C": { "item": "evilrobots:cookie_explosive" }
   },
-  "result": {"item": "evilrobots:cookie_guard", "count": 1}
+  "result": { "item": "evilrobots:cookie_guard", "count": 1 }
 }
