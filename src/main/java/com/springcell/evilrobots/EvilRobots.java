@@ -7,7 +7,6 @@ import com.springcell.evilrobots.entity.FurkanPrimeNpcEntity;
 import com.springcell.evilrobots.registry.ModCreativeModeTabs;
 import com.springcell.evilrobots.registry.ModEntities;
 import com.springcell.evilrobots.registry.ModItems;
-import com.springcell.evilrobots.network.RobotControlNetwork;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -19,7 +18,6 @@ public class EvilRobots {
 
     public EvilRobots() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-        RobotControlNetwork.register();
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITY_TYPES.register(modBus);
         ModCreativeModeTabs.TABS.register(modBus);
