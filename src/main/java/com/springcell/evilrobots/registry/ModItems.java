@@ -39,6 +39,7 @@ public class ModItems {
     public static final RegistryObject<Item> FURKAN2460_HEAD = ITEMS.register("furkan2460_head", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> ITSSELO2_HEAD = ITEMS.register("itsselo2_head", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> BUYUKKFC_HEAD = ITEMS.register("buyukkfc_head", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> COOKIE_EXPLOSIVE = ITEMS.register("cookie_explosive", () -> new com.springcell.evilrobots.item.CookieExplosiveItem(new Item.Properties()));
     public static final RegistryObject<Item> COOKIE_GUARD = ITEMS.register("cookie_guard",
             () -> new com.springcell.evilrobots.item.CookieGuardItem(new Item.Properties()));
     public static final RegistryObject<Item> ENERGY_SHIELD = ITEMS.register("energy_shield",
