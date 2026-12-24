@@ -273,6 +273,32 @@ public class RobotCommands {
         event.setCanceled(true);
     }
 
+    private static void restoreControlledPlayer(ServerPlayer controller) {
+        String targetId = controller.getPersistentData().getString("evilrobots_possessed_player");
+        if (targetId.isEmpty()) return;
+        try {
+            ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
+            if (target != null) restorePossessedTarget(target);
+        } catch (IllegalArgumentException ignored) {
+            // Stale or malformed target UUID; clear the controller reference below.
+        }
+        controller.getPersistentData().remove("evilrobots_possessed_player");
+        controller.getPersistentData().remove("evilrobots_target_was_creative");
+    }
+
+    private static void restorePossessedTarget(ServerPlayer target) {
+        var data = target.getPersistentData();
+        if (!data.getBoolean("evilrobots_possession_spectator")) return;
+        int gameModeId = data.contains("evilrobots_original_gamemode")
+                ? data.getInt("evilrobots_original_gamemode")
+                : (data.getBoolean("evilrobots_original_creative") ? GameType.CREATIVE.getId() : GameType.SURVIVAL.getId());
+        GameType originalMode = GameType.byId(gameModeId);
+        target.setGameMode(originalMode == null ? GameType.SURVIVAL : originalMode);
+        data.remove("evilrobots_possession_spectator");
+        data.remove("evilrobots_original_creative");
+        data.remove("evilrobots_original_gamemode");
+    }
+
     @SubscribeEvent
     public static void onDragonDeath(LivingDeathEvent event) {
         if (event.getEntity().getType() != EntityType.ENDER_DRAGON) return;
