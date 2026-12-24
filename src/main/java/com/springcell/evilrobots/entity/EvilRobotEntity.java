@@ -36,6 +36,7 @@ public class EvilRobotEntity extends Monster {
     private int proximitySignalLossTicks;
     private int remoteControlTicks;
     private int remoteAttackCooldown;
+    private boolean nadakhanFearActive;
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -79,6 +80,36 @@ public class EvilRobotEntity extends Monster {
 
         if (remoteAttackCooldown > 0) remoteAttackCooldown--;
         tickVisualEffects();
+        // Evil Springcell, Nadakhan maskesini takan oyuncuyu görünce donar ve zayıflar.
+        if ("springcell4216".equals(robotVariant)) {
+            boolean seesNadakhanMask = level().players().stream()
+                    .anyMatch(player -> player.isAlive() && !player.isSpectator()
+                            && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
+                                    .is(ModItems.NADAKHAN_MASK.get())
+                            && distanceToSqr(player) <= 24.0D * 24.0D);
+            if (seesNadakhanMask) {
+                if (!nadakhanFearActive) {
+                    getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(7.0D);
+                    getAttribute(Attributes.ARMOR).setBaseValue(6.0D);
+                    getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(3.0D);
+                    getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.14D);
+                    getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.21D);
+                    nadakhanFearActive = true;
+                }
+                setTarget(null);
+                setAggressive(false);
+                getNavigation().stop();
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            } else if (nadakhanFearActive) {
+                getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(14.0D);
+                getAttribute(Attributes.ARMOR).setBaseValue(12.0D);
+                getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(6.0D);
+                getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.28D);
+                getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.42D);
+                nadakhanFearActive = false;
+            }
+        }
         // Büyükkfc, göz bandı takan korsan oyuncuyu görünce korkudan donar.
         if ("buyukpopeyes".equals(robotVariant)) {
             boolean seesPirate = level().players().stream()
@@ -213,7 +244,8 @@ public class EvilRobotEntity extends Monster {
 
     private boolean isEligibleTarget(Player player) {
         return player.isAlive() && !player.isSpectator()
-                && !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())
+                && (!"buyukpopeyes".equals(robotVariant)
+                    || !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(ModItems.BLINDFOLD.get()))
                 && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
                 && !player.getPersistentData().getBoolean("evilrobots_possessed")
                 && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
