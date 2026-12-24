@@ -166,7 +166,10 @@ public class EvilRobotEntity extends Monster {
             return;
         }
         // Hedef taramasını saniyede bir yap; hedef geçerliyse her tick yeniden arama.
-        if (tickCount % 20 != 0) return;
+        if (tickCount % 20 != 0) {
+            updateFlightMode();
+            return;
+        }
         if (getTarget() instanceof Player current && !isEligibleTarget(current)) {
             setTarget(null);
         }
