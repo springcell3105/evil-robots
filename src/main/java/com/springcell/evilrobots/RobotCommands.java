@@ -42,8 +42,8 @@ public class RobotCommands {
                 .then(Commands.argument("variant", StringArgumentType.word())
                         .executes(context -> {
                             String variant = StringArgumentType.getString(context, "variant").toLowerCase();
-                            if (!java.util.Set.of("springcell4216", "furkanprime", "itsselo2", "buyukpopeyes").contains(variant)) {
-                                context.getSource().sendFailure(Component.literal("Geçersiz robot. Seçenekler: springcell4216, furkanprime, itsselo2, buyukpopeyes"));
+                            if (!java.util.Set.of("springcell4216", "furkan2460", "itsselo2", "buyukpopeyes").contains(variant)) {
+                                context.getSource().sendFailure(Component.literal("Geçersiz robot. Seçenekler: springcell4216, furkan2460, itsselo2, buyukpopeyes"));
                                 return 0;
                             }
                             var source = context.getSource();
@@ -69,7 +69,7 @@ public class RobotCommands {
                     var level = source.getLevel();
                     var center = source.getPosition();
                     String[] variants = {
-                            "buyukpopeyes", "itsselo2", "furkanprime", "springcell4216"
+                            "buyukpopeyes", "itsselo2", "furkan2460", "springcell4216"
                     };
                     double[][] offsets = {
                             {2.5D, 0.0D}, {0.0D, 2.5D}, {-2.5D, 0.0D}, {0.0D, -2.5D}
@@ -83,7 +83,7 @@ public class RobotCommands {
                         if (level.addFreshEntity(robot)) spawned++;
                     }
                     if (spawned == variants.length) {
-                        source.sendSuccess(() -> Component.literal("§aDört robot da çağrıldı: Büyükkfc, itsselo2, Furkanprime ve Springcell4216!"), true);
+                        source.sendSuccess(() -> Component.literal("§aDört robot da çağrıldı: Büyükkfc, itsselo2, Furkan2460 ve Springcell4216!"), true);
                         return spawned;
                     }
                     source.sendFailure(Component.literal("§cDört robottan yalnızca " + spawned + " tanesi çağrılabildi."));
@@ -95,7 +95,7 @@ public class RobotCommands {
                 .executes(context -> {
                     var server = context.getSource().getServer();
                     Set<String> requiredVariants = Set.of(
-                            "springcell4216", "furkanprime", "itsselo2", "buyukpopeyes");
+                            "springcell4216", "furkan2460", "itsselo2", "buyukpopeyes");
                     Set<String> preparedVariants = new HashSet<>();
                     java.util.List<EvilRobotEntity> allRobots = new java.util.ArrayList<>();
 
