@@ -29,7 +29,7 @@ Killing the Ender Dragon grants that player Safe Mode: robots will no longer tar
 
 ## Furkan Prime story
 
-Furkan Prime has two separate entities: a non-hostile story NPC and a final boss. When **Furkan1359** has been online for a randomly selected 3–6 minutes, the NPC arrives through a green portal, delivers the chat dialogue, gives one Robot Core and the four robot heads despite the rejected offer, then leaves through the same portal. The boss is separate and can be summoned with the command above.
+Furkan Prime has two separate entities: a non-hostile story NPC and a final boss. When **Furkan1359** has been online for a randomly selected 3–6 minutes, the NPC arrives through a green portal, delivers the chat dialogue, gives one Robot Core and the four robot heads despite the rejected offer, then leaves through the same portal. Only after he disappears do the hacked robots malfunction and begin the hunt. The boss is separate and can be summoned with the command above.
 
 ## Items
 
