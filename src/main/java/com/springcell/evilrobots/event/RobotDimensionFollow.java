@@ -9,6 +9,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import java.util.ArrayList;
+import java.util.List;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class RobotDimensionFollow {
@@ -26,15 +28,18 @@ public final class RobotDimensionFollow {
         for (ServerLevel source : server.getAllLevels()) {
             if (!source.dimension().equals(event.getFrom())) continue;
 
-            // The player's bounding box is already in the destination dimension here;
-            // scan loaded source entities by UUID instead of querying with destination coordinates.
+            // Collect first: transferring an entity removes it from the source level's
+            // entity collection, so mutate only after the scan is complete.
+            List<EvilRobotEntity> followers = new ArrayList<>();
             for (Entity entity : source.getEntities().getAll()) {
-                if (!(entity instanceof EvilRobotEntity robot) || !robot.isAlive()
-                        || !robot.isActivated() || !robot.hasMalfunctioned()
-                        || !robot.getPersistentData().hasUUID("evilrobots_tracked_target")
-                        || !player.getUUID().equals(robot.getPersistentData().getUUID("evilrobots_tracked_target"))) {
-                    continue;
+                if (entity instanceof EvilRobotEntity robot && robot.isAlive()
+                        && robot.isActivated() && robot.hasMalfunctioned()
+                        && robot.getPersistentData().hasUUID("evilrobots_tracked_target")
+                        && player.getUUID().equals(robot.getPersistentData().getUUID("evilrobots_tracked_target"))) {
+                    followers.add(robot);
                 }
+            }
+            for (EvilRobotEntity robot : followers) {
                 follow(robot, player);
             }
         }
