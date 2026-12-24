@@ -52,7 +52,7 @@ public class CookieGuardEntity extends Monster {
         if (attackCooldown > 0) attackCooldown--;
 
         Player owner = ownerId == null ? null : level().getPlayerByUUID(ownerId);
-        Monster target = level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(40.0D),
+        Monster target = level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(25.0D),
                 mob -> mob != this && mob.isAlive() && isEnemy(mob))
                 .stream().min((a, b) -> Double.compare(distanceToSqr(a), distanceToSqr(b)))
                 .orElse(null);
