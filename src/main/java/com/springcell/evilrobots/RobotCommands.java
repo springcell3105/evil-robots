@@ -310,6 +310,7 @@ public class RobotCommands {
         snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
         snapshot.putString("team", player.getTeam() == null ? "" : player.getTeam().getName());
         snapshot.put("inventory", player.getInventory().save(new ListTag()));
+        snapshot.putInt("selectedSlot", player.getInventory().selected);
         ListTag skinTextures = new ListTag();
         for (var property : player.getGameProfile().getProperties().get("textures")) {
             CompoundTag texture = new CompoundTag();
@@ -326,6 +327,7 @@ public class RobotCommands {
         to.getInventory().clearContent();
         ListTag items = from.getInventory().save(new ListTag());
         to.getInventory().load(items);
+        to.getInventory().selected = from.getInventory().selected;
         to.getInventory().setChanged();
     }
 
@@ -333,6 +335,9 @@ public class RobotCommands {
         player.getInventory().clearContent();
         if (snapshot.contains("inventory", 9)) {
             player.getInventory().load(snapshot.getList("inventory", 10));
+        }
+        if (snapshot.contains("selectedSlot")) {
+            player.getInventory().selected = net.minecraft.util.Mth.clamp(snapshot.getInt("selectedSlot"), 0, 8);
         }
         player.getInventory().setChanged();
     }
