@@ -22,6 +22,10 @@ public class TraitorSystem {
     private static final String IDLE_TICKS = "evilrobots_traitor_idle_ticks";
     private static final String MESSAGE_TIMER = "evilrobots_traitor_message_timer";
     private static final String ROBOT_OVERRIDE = "evilrobots_traitor_robot_override";
+    private static final String LAST_X = "evilrobots_traitor_last_x";
+    private static final String LAST_Y = "evilrobots_traitor_last_y";
+    private static final String LAST_Z = "evilrobots_traitor_last_z";
+    private static final String HAS_POSITION = "evilrobots_traitor_has_position";
 
     private static final String[] WHISPERS = {
             "Onları öldür.",
@@ -87,8 +91,13 @@ public class TraitorSystem {
                 && !killerPlayer.getPersistentData().getBoolean(ACCEPTED)
                 && event.getEntity() instanceof net.minecraft.world.entity.player.Player
                 && killerPlayer != event.getEntity()) {
-            killerPlayer.getPersistentData().putInt(IDLE_TICKS, 0);
-            killerPlayer.getPersistentData().putBoolean(ROBOT_OVERRIDE, false);
+            var killerData = killerPlayer.getPersistentData();
+            killerData.putInt(IDLE_TICKS, 0);
+            killerData.putBoolean(ROBOT_OVERRIDE, false);
+            killerData.putDouble(LAST_X, killerPlayer.getX());
+            killerData.putDouble(LAST_Y, killerPlayer.getY());
+            killerData.putDouble(LAST_Z, killerPlayer.getZ());
+            killerData.putBoolean(HAS_POSITION, true);
         }
     }
 
@@ -96,7 +105,8 @@ public class TraitorSystem {
     public static void onPlayerClone(PlayerEvent.Clone event) {
         var oldData = event.getOriginal().getPersistentData();
         var newData = event.getEntity().getPersistentData();
-        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, IDLE_TICKS, MESSAGE_TIMER, ROBOT_OVERRIDE};
+        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, IDLE_TICKS, MESSAGE_TIMER, ROBOT_OVERRIDE,
+                LAST_X, LAST_Y, LAST_Z, HAS_POSITION};
         for (String key : keys) {
             if (oldData.contains(key)) {
                 if (oldData.contains(key, net.minecraft.nbt.Tag.TAG_BYTE)) {
@@ -118,6 +128,10 @@ public class TraitorSystem {
             data.putBoolean(ACCEPTED, false);
             data.putBoolean(DECLINED, false);
             data.putInt(IDLE_TICKS, 0);
+            data.putDouble(LAST_X, player.getX());
+            data.putDouble(LAST_Y, player.getY());
+            data.putDouble(LAST_Z, player.getZ());
+            data.putBoolean(HAS_POSITION, true);
             data.putInt(MESSAGE_TIMER, 200);
             data.putBoolean(ROBOT_OVERRIDE, false);
             player.sendSystemMessage(Component.literal("§4GÖREV: HERKESİ ÖLDÜR"));
@@ -128,11 +142,30 @@ public class TraitorSystem {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        // Bu sistemin sayaçları saniye hassasiyetinde; her tick yerine saniyede bir çalıştır.
-        if (player.tickCount % 20 != 0) return;
         var data = player.getPersistentData();
         if (!data.getBoolean(ACTIVE) || data.getBoolean(ACCEPTED) || data.getBoolean(DECLINED)) return;
 
+        // Hareket kontrolü her tick yapılır; sayaç yalnızca gerçekten hareketsizken artar.
+        if (!data.getBoolean(HAS_POSITION)) {
+            data.putDouble(LAST_X, player.getX());
+            data.putDouble(LAST_Y, player.getY());
+            data.putDouble(LAST_Z, player.getZ());
+            data.putBoolean(HAS_POSITION, true);
+        } else {
+            double dx = player.getX() - data.getDouble(LAST_X);
+            double dy = player.getY() - data.getDouble(LAST_Y);
+            double dz = player.getZ() - data.getDouble(LAST_Z);
+            if (dx * dx + dy * dy + dz * dz > 0.0004D) {
+                data.putInt(IDLE_TICKS, 0);
+            } else {
+                data.putInt(IDLE_TICKS, data.getInt(IDLE_TICKS) + 1);
+            }
+            data.putDouble(LAST_X, player.getX());
+            data.putDouble(LAST_Y, player.getY());
+            data.putDouble(LAST_Z, player.getZ());
+        }
+
+        if (player.tickCount % 20 != 0) return;
         int timer = data.getInt(MESSAGE_TIMER) - 20;
         if (timer <= 0) {
             String whisper = WHISPERS[player.getRandom().nextInt(WHISPERS.length)];
@@ -141,9 +174,7 @@ public class TraitorSystem {
         }
         data.putInt(MESSAGE_TIMER, timer);
 
-        int idle = data.getInt(IDLE_TICKS) + 20;
-        data.putInt(IDLE_TICKS, idle);
-        if (idle >= 20 * 180 && !data.getBoolean(ROBOT_OVERRIDE)) {
+        if (data.getInt(IDLE_TICKS) >= 20 * 180 && !data.getBoolean(ROBOT_OVERRIDE)) {
             data.putBoolean(ROBOT_OVERRIDE, true);
             data.putBoolean(ACCEPTED, true);
             data.putBoolean(DECLINED, false);
@@ -153,7 +184,8 @@ public class TraitorSystem {
     }
 
     public static void clearTraitorState(ServerPlayer player) {
-        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, IDLE_TICKS, MESSAGE_TIMER, ROBOT_OVERRIDE};
+        String[] keys = {PENDING, ACTIVE, ACCEPTED, DECLINED, IDLE_TICKS, MESSAGE_TIMER, ROBOT_OVERRIDE,
+                LAST_X, LAST_Y, LAST_Z, HAS_POSITION};
         for (String key : keys) player.getPersistentData().remove(key);
     }
 }
