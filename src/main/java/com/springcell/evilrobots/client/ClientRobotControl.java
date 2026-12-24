@@ -25,7 +25,7 @@ public class ClientRobotControl {
             return;
         }
         if (mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player target && target != mc.player
-                && mc.player.getPersistentData().contains("evilrobots_possessed_player")) {
+                && mc.player.isSpectator()) {
             float forward = (mc.options.keyUp.isDown() ? 1.0F : 0.0F)
                     - (mc.options.keyDown.isDown() ? 1.0F : 0.0F);
             float strafe = (mc.options.keyRight.isDown() ? 1.0F : 0.0F)
