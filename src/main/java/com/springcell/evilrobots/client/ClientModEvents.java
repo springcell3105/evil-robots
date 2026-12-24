@@ -2,6 +2,7 @@ package com.springcell.evilrobots.client;
 
 import com.springcell.evilrobots.EvilRobots;
 import com.springcell.evilrobots.registry.ModEntities;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -12,6 +13,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.EVIL_ROBOT.get(), EvilRobotRenderer::new);
+        event.registerEntityRenderer(ModEntities.EMP_BOMB.get(), ThrownItemRenderer::new);
     }
 
     @SubscribeEvent
