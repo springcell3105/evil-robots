@@ -4,7 +4,7 @@ import com.springcell.evilrobots.EvilRobots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Team;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
@@ -30,7 +30,7 @@ public final class PossessionPowersOverlay {
 
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) return;
-        PlayerTeam team = minecraft.player.getTeam();
+        Team team = minecraft.player.getTeam();
         if (team == null) return;
 
         String teamName = team.getName();
