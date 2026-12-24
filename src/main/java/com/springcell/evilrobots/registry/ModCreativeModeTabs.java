@@ -21,6 +21,8 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SIGNAL_JAMMER.get());
                         output.accept(ModItems.COOKIE_GUARD.get());
                         output.accept(ModItems.COOKIE_EXPLOSIVE.get());
+                        output.accept(ModItems.PRIME_PORTAL_KEY.get());
+                        output.accept(ModItems.PRIME_RETURN_BEACON.get());
                     })
                     .build());
 
