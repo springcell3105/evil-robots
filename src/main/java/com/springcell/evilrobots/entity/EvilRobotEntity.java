@@ -32,12 +32,9 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.phys.Vec3;
 
 public class EvilRobotEntity extends Monster {
-    private static final EntityDataAccessor<String> ROBOT_VARIANT =
-            SynchedEntityData.defineId(EvilRobotEntity.class, EntityDataSerializers.STRING);
     private static boolean huntEnabled;
     private boolean activated;
     private boolean malfunctioned;
-    private String robotVariant = "unassigned";
     private int signalJammedTicks;
     private int proximitySignalLossTicks;
     private boolean nadakhanFearActive;
@@ -55,7 +52,6 @@ public class EvilRobotEntity extends Monster {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(ROBOT_VARIANT, "unassigned");
     }
 
     @Override
@@ -115,7 +111,7 @@ public class EvilRobotEntity extends Monster {
             return;
         }
         // Evil Springcell, Nadakhan maskesini takan oyuncuyu görünce donar ve zayıflar.
-        if ("springcell4216".equals(robotVariant)) {
+        if ("springcell4216".equals(getRobotId())) {
             boolean seesNadakhanMask = !level().getEntitiesOfClass(Player.class,
                     getBoundingBox().inflate(24.0D),
                     player -> player.isAlive() && !player.isSpectator()
@@ -433,22 +429,14 @@ public class EvilRobotEntity extends Monster {
     public static void stopHunt() { huntEnabled = false; }
     public static boolean isHuntEnabled() { return huntEnabled; }
 
-    public void setRobotVariant(String variant) {
-        this.robotVariant = normalizeRobotVariant(variant);
-        entityData.set(ROBOT_VARIANT, this.robotVariant);
-        if (activated || malfunctioned) {
-            setCustomName(net.minecraft.network.chat.Component.literal("§c" + getRobotName()));
-            setCustomNameVisible(true);
-        }
+    public String getRobotId() {
+        EntityType<?> type = getType();
+        if (type == com.springcell.evilrobots.registry.ModEntities.SPRINGCELL4216_ROBOT.get()) return "springcell4216";
+        if (type == com.springcell.evilrobots.registry.ModEntities.FURKAN2460_ROBOT.get()) return "furkan2460";
+        if (type == com.springcell.evilrobots.registry.ModEntities.ITSSELO2_ROBOT.get()) return "itsselo2";
+        if (type == com.springcell.evilrobots.registry.ModEntities.BUYUKKFC_ROBOT.get()) return "buyukpopeyes";
+        return "rogue_robot";
     }
-
-    private static String normalizeRobotVariant(String variant) {
-        // Older worlds used "furkanprime" for the robot before Furkan Prime became
-        // a separate NPC/boss. Migrate saved robots to the dedicated furkan2460 ID.
-        return "furkanprime".equals(variant) ? "furkan2460" : variant;
-    }
-
-    public String getRobotVariant() { return entityData.get(ROBOT_VARIANT); }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
@@ -465,7 +453,6 @@ public class EvilRobotEntity extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        setRobotVariant(tag.getString("RobotVariant"));
         activated = tag.getBoolean("RobotActivated");
         malfunctioned = tag.getBoolean("RobotMalfunctioned");
         signalJammedTicks = tag.getInt("SignalJammedTicks");
