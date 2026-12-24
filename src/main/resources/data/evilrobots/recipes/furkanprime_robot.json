@@ -6,23 +6,11 @@
     "ISI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_block"
-    },
-    "G": {
-      "item": "minecraft:glass"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "O": {
-      "item": "minecraft:observer"
-    },
-    "S": {
-      "item": "minecraft:gold_ingot"
-    }
+    "I": { "item": "minecraft:iron_block" },
+    "G": { "item": "minecraft:glass" },
+    "R": { "item": "minecraft:redstone" },
+    "O": { "item": "minecraft:observer" },
+    "S": { "item": "evilrobots:furkan2460_head" }
   },
-  "result": {
-    "item": "evilrobots:furkanprime_robot"
-  }
+  "result": { "item": "evilrobots:furkanprime_robot" }
 }
