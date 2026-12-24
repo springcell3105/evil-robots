@@ -33,6 +33,11 @@ public class PrimePortalItem extends Item {
                     "§cPrime Arena boyutu yüklenemedi. Oyunu/sunucuyu yeniden başlatıp tekrar dene."));
             return InteractionResultHolder.fail(stack);
         }
+        if (serverPlayer.serverLevel() == arena) {
+            serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§eZaten Furkan Prime boyutundasın. Geri dönmek için Prime Dönüş İşaretçisi kullan."));
+            return InteractionResultHolder.fail(stack);
+        }
 
         CompoundTag tag = stack.getOrCreateTag();
         CompoundTag origin = new CompoundTag();
