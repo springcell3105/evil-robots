@@ -62,6 +62,28 @@ public class RobotCommands {
                             return 1;
                         })));
 
+        event.getDispatcher().register(Commands.literal("furkanprime")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    var source = context.getSource();
+                    var level = source.getLevel();
+                    var pos = source.getPosition();
+                    var boss = ModEntities.FURKAN_PRIME.get().create(level);
+                    if (boss == null) {
+                        source.sendFailure(Component.literal("Furkan Prime oluşturulamadı."));
+                        return 0;
+                    }
+                    boss.moveTo(pos.x, pos.y, pos.z, source.getRotation().y, 0.0F);
+                    boss.setCustomName(Component.literal("§5Furkan Prime"));
+                    boss.setCustomNameVisible(true);
+                    if (!level.addFreshEntity(boss)) {
+                        source.sendFailure(Component.literal("Furkan Prime dünyaya eklenemedi."));
+                        return 0;
+                    }
+                    source.sendSuccess(() -> Component.literal("§5Furkan Prime çağrıldı!"), true);
+                    return 1;
+                }));
+
         event.getDispatcher().register(Commands.literal("summonrobots")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
