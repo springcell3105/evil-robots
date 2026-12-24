@@ -26,13 +26,15 @@ public final class RobotDimensionFollow {
         for (ServerLevel source : server.getAllLevels()) {
             if (!source.dimension().equals(event.getFrom())) continue;
 
-            var followers = source.getEntitiesOfClass(EvilRobotEntity.class,
-                    player.getBoundingBox().inflate(256.0D),
-                    robot -> robot.isAlive() && robot.isActivated() && robot.hasMalfunctioned()
-                            && robot.getPersistentData().hasUUID("evilrobots_tracked_target")
-                            && player.getUUID().equals(robot.getPersistentData().getUUID("evilrobots_tracked_target")));
-
-            for (EvilRobotEntity robot : followers) {
+            // The player's bounding box is already in the destination dimension here;
+            // scan loaded source entities by UUID instead of querying with destination coordinates.
+            for (Entity entity : source.getEntities().getAll()) {
+                if (!(entity instanceof EvilRobotEntity robot) || !robot.isAlive()
+                        || !robot.isActivated() || !robot.hasMalfunctioned()
+                        || !robot.getPersistentData().hasUUID("evilrobots_tracked_target")
+                        || !player.getUUID().equals(robot.getPersistentData().getUUID("evilrobots_tracked_target"))) {
+                    continue;
+                }
                 Entity transferred = robot.changeDimension(destination);
                 if (!(transferred instanceof EvilRobotEntity moved)) continue;
                 placeNearPlayer(moved, player, destination);
