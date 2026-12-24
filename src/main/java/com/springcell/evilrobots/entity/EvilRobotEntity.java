@@ -105,11 +105,11 @@ public class EvilRobotEntity extends Monster {
         }
         // Evil Springcell, Nadakhan maskesini takan oyuncuyu görünce donar ve zayıflar.
         if ("springcell4216".equals(robotVariant)) {
-            boolean seesNadakhanMask = level().players().stream()
-                    .anyMatch(player -> player.isAlive() && !player.isSpectator()
+            boolean seesNadakhanMask = !level().getEntitiesOfClass(Player.class,
+                    getBoundingBox().inflate(24.0D),
+                    player -> player.isAlive() && !player.isSpectator()
                             && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
-                                    .is(ModItems.NADAKHAN_MASK.get())
-                            && distanceToSqr(player) <= 24.0D * 24.0D);
+                                    .is(ModItems.NADAKHAN_MASK.get())).isEmpty();
             if (seesNadakhanMask) {
                 if (!nadakhanFearActive) {
                     getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(7.0D);
@@ -135,11 +135,11 @@ public class EvilRobotEntity extends Monster {
         }
         // Büyükkfc, göz bandı takan korsan oyuncuyu görünce korkudan donar.
         if ("buyukpopeyes".equals(robotVariant)) {
-            boolean seesPirate = level().players().stream()
-                    .anyMatch(player -> player.isAlive() && !player.isSpectator()
+            boolean seesPirate = !level().getEntitiesOfClass(Player.class,
+                    getBoundingBox().inflate(24.0D),
+                    player -> player.isAlive() && !player.isSpectator()
                             && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
-                                    .is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())
-                            && distanceToSqr(player) <= 24.0D * 24.0D);
+                                    .is(com.springcell.evilrobots.registry.ModItems.BLINDFOLD.get())).isEmpty();
             if (seesPirate) {
                 setTarget(null);
                 setAggressive(false);
