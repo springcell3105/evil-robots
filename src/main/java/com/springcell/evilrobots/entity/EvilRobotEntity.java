@@ -66,6 +66,9 @@ public class EvilRobotEntity extends Monster {
         super.setTarget(target);
         if (target instanceof Player player) {
             getPersistentData().putUUID("evilrobots_tracked_target", player.getUUID());
+            if (getPreferredPlayer().equalsIgnoreCase(player.getGameProfile().getName())) {
+                getPersistentData().putUUID("evilrobots_assigned_target", player.getUUID());
+            }
         } else {
             getPersistentData().remove("evilrobots_tracked_target");
         }
@@ -317,12 +320,14 @@ public class EvilRobotEntity extends Monster {
             if (getPersistentData().hasUUID("evilrobots_assigned_target")) {
                 ServerPlayer remembered = playerList.getPlayer(
                         getPersistentData().getUUID("evilrobots_assigned_target"));
-                if (remembered != null && isEligibleTarget(remembered)) return remembered;
+                // Never switch to another player just because the assigned target died or logged out.
+                // The same UUID is picked up again when that player respawns/rejoins.
+                return remembered != null && isEligibleTarget(remembered) ? remembered : null;
             }
             ServerPlayer globalPreferred = playerList.getPlayerByName(preferredName);
-            if (globalPreferred != null && isEligibleTarget(globalPreferred)) {
+            if (globalPreferred != null) {
                 getPersistentData().putUUID("evilrobots_assigned_target", globalPreferred.getUUID());
-                return globalPreferred;
+                return isEligibleTarget(globalPreferred) ? globalPreferred : null;
             }
         }
         Player preferred = null;
@@ -401,10 +406,7 @@ public class EvilRobotEntity extends Monster {
         return player.isAlive() && !player.isSpectator()
                 && (!"buyukpopeyes".equals(getRobotId())
                     || !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(ModItems.BLINDFOLD.get()))
-                && !player.getPersistentData().getBoolean("evilrobots_safe_mode")
-                && !player.getPersistentData().getBoolean("evilrobots_possessed")
-                && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted")
-                && !(player.getVehicle() instanceof EvilRobotEntity);
+                && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted");
     }
 
     public void disableByEmp(int ticks) {
@@ -506,14 +508,6 @@ public class EvilRobotEntity extends Monster {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (!level().isClientSide && player instanceof ServerPlayer serverPlayer
-                && serverPlayer.isSpectator()
-                && !serverPlayer.getPersistentData().getBoolean("evilrobots_possessed")) {
-            com.springcell.evilrobots.RobotCommands.transformIntoRobot(serverPlayer, this);
-            serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "§a" + getRobotName() + " robot formuna dönüştün! Çıkmak için /unpossess."));
-            return InteractionResult.CONSUME;
-        }
         if (!activated && player.getItemInHand(hand).is(ModItems.ROBOT_CORE.get())) {
             if (!level().isClientSide) {
                 player.getItemInHand(hand).shrink(1);
