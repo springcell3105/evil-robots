@@ -465,8 +465,10 @@ public class EvilRobotEntity extends Monster {
 
         // If the target is above and the next step has no floor, place one cobblestone step.
         // This is deliberately limited to a single block immediately ahead to avoid terrain spam.
-        if (target.getY() > getY() + 1.6D) {
-            BlockPos step = front;
+        BlockPos step = front;
+        boolean needsClimb = target.getY() > getY() + 1.6D;
+        boolean gapAhead = serverLevel.getBlockState(step.below()).isAir();
+        if (needsClimb || gapAhead) {
             BlockState stepState = serverLevel.getBlockState(step);
             if (stepState.canBeReplaced() && stepState.getFluidState().isEmpty()) {
                 AABB placedBlock = new AABB(step);
