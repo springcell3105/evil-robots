@@ -159,8 +159,21 @@ public final class PortalManager {
             if (source == destination) {
                 entity.teleportTo(x, y, z);
             } else {
-                Entity moved = entity.changeDimension(destination);
-                if (moved != null) moved.teleportTo(x, y, z);
+                // Custom dimensions may not have a vanilla portal exit. Supply an explicit
+                // destination so Entity.changeDimension never has to search for one.
+                double safeY = Math.max(destination.getMinBuildHeight() + 2.0D,
+                        Math.min(y, destination.getMaxBuildHeight() - entity.getBbHeight() - 2.0D));
+                Entity moved = entity.changeDimension(destination, new net.minecraftforge.common.util.ITeleporter() {
+                    @Override
+                    public net.minecraft.world.level.portal.PortalInfo getPortalInfo(
+                            Entity travelling, ServerLevel destinationLevel,
+                            java.util.function.Function<ServerLevel, net.minecraft.world.level.portal.PortalInfo> defaultPortalInfo) {
+                        return new net.minecraft.world.level.portal.PortalInfo(
+                                new net.minecraft.world.phys.Vec3(x, safeY, z),
+                                net.minecraft.world.phys.Vec3.ZERO, travelling.getYRot(), travelling.getXRot());
+                    }
+                });
+                if (moved == null) continue;
             }
             destination.sendParticles(ParticleTypes.PORTAL, x, y, z, 45, 0.7D, 1.0D, 0.7D, 0.12D);
         }
