@@ -50,6 +50,8 @@ public class EvilRobotEntity extends Monster {
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         xpReward = 25;
+        // Robot variants are persistent world entities and must not despawn at a distance.
+        setPersistenceRequired();
         setNoGravity(false);
     }
 
@@ -59,6 +61,12 @@ public class EvilRobotEntity extends Monster {
         initialYaw = getYRot(); initialPitch = getXRot();
         initialDimension = level().dimension().location().toString();
         initialPositionStored = true;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        // Keep placed/spawned robots in the world even when every player leaves the area.
+        return false;
     }
 
     @Override
