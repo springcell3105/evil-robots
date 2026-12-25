@@ -467,10 +467,8 @@ public class EvilRobotEntity extends Monster {
         // This is deliberately limited to a single block immediately ahead to avoid terrain spam.
         if (target.getY() > getY() + 1.6D) {
             BlockPos step = front;
-            BlockPos support = step.below();
             BlockState stepState = serverLevel.getBlockState(step);
-            if (stepState.canBeReplaced() && serverLevel.getBlockState(support).isSolid()
-                    && !stepState.liquid()) {
+            if (stepState.canBeReplaced() && stepState.getFluidState().isEmpty()) {
                 AABB placedBlock = new AABB(step);
                 if (!getBoundingBox().intersects(placedBlock)
                         && serverLevel.getWorldBorder().isWithinBounds(step)) {
