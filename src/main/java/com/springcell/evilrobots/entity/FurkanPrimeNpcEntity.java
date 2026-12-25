@@ -181,15 +181,21 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (giftsDelivered) return;
         giftsDelivered = true;
 
-        player.getInventory().add(new ItemStack(ModItems.ROBOT_CORE.get(), 1));
-        player.getInventory().add(new ItemStack(ModItems.SPRINGCELL_HEAD.get(), 1));
-        player.getInventory().add(new ItemStack(ModItems.FURKAN2460_HEAD.get(), 1));
-        player.getInventory().add(new ItemStack(ModItems.ITSSELO2_HEAD.get(), 1));
-        player.getInventory().add(new ItemStack(ModItems.BUYUKKFC_HEAD.get(), 1));
+        giveOrDrop(player, new ItemStack(ModItems.ROBOT_CORE.get(), 1));
+        giveOrDrop(player, new ItemStack(ModItems.SPRINGCELL_HEAD.get(), 1));
+        giveOrDrop(player, new ItemStack(ModItems.FURKAN2460_HEAD.get(), 1));
+        giveOrDrop(player, new ItemStack(ModItems.ITSSELO2_HEAD.get(), 1));
+        giveOrDrop(player, new ItemStack(ModItems.BUYUKKFC_HEAD.get(), 1));
 
         CompoundTag data = player.getPersistentData();
         data.putBoolean("evilrobots_furkanprime_gift", true);
 
+    }
+
+    private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+        if (!player.getInventory().add(stack) && !stack.isEmpty()) {
+            player.drop(stack, false);
+        }
     }
 
     private void leaveThroughPortal(ServerLevel server) {
