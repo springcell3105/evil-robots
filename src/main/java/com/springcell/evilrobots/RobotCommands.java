@@ -173,12 +173,6 @@ public class RobotCommands {
                         for (Entity entity : level.getEntities().getAll()) {
                             if (!(entity instanceof EvilRobotEntity robot)) continue;
                             allRobots.add(robot);
-                            if (!robot.isActivated()) {
-                                context.getSource().sendFailure(Component.literal(
-                                        "§cBaşlatılamadı! " + robot.getName().getString()
-                                                + " henüz Robot Core almamış. Önce her robota bir Robot Core tak."));
-                                return 0;
-                            }
                             preparedRobots.add(robot.getRobotId());
                         }
                     }
@@ -200,7 +194,7 @@ public class RobotCommands {
                     EvilRobotEntity.startHunt();
                     allRobots.forEach(EvilRobotEntity::beginHunt);
                     int count = allRobots.size();
-                    context.getSource().sendSuccess(() -> Component.literal("§cEvil Robots saldırısı başladı!"), true);
+                    context.getSource().sendSuccess(() -> Component.literal("§cEvil Robots saldırısı yeniden başladı!"), true);
                     return count;
                 }));
         event.getDispatcher().register(Commands.literal("restart")
