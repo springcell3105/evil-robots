@@ -21,13 +21,13 @@ public class GrapplingHookItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
             Vec3 start = player.getEyePosition();
-            Vec3 end = start.add(player.getLookAngle().scale(32.0D));
+            Vec3 end = start.add(player.getLookAngle().scale(48.0D));
             BlockHitResult hit = level.clip(new ClipContext(start, end,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             Vec3 destination = hit.getType() == HitResult.Type.MISS
                     ? end : hit.getLocation();
-            Vec3 pull = destination.subtract(player.position()).normalize().scale(1.55D);
-            player.setDeltaMovement(pull.x, Math.max(0.35D, pull.y), pull.z);
+            Vec3 pull = destination.subtract(player.position()).normalize().scale(2.25D);
+            player.setDeltaMovement(pull.x, Math.max(0.55D, pull.y), pull.z);
             player.hurtMarked = true;
             player.fallDistance = 0.0F;
             player.getCooldowns().addCooldown(this, 35);
