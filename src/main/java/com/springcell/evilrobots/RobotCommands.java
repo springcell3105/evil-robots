@@ -217,9 +217,6 @@ public class RobotCommands {
                             }
                         }
                     }
-                    for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                        TraitorSystem.clearTraitorState(player);
-                    }
                     context.getSource().sendSuccess(() -> Component.literal("§aRobotlar durduruldu!"), true);
                     return count;
                 }));
