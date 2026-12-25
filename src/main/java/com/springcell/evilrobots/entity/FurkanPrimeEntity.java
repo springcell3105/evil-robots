@@ -99,7 +99,8 @@ public class FurkanPrimeEntity extends Monster {
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         // Furkan Prime only targets players who have attacked him.
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, CookieGuardEntity.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 player -> isEligibleBossTarget(player)));
     }
 
