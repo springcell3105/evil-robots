@@ -154,7 +154,7 @@ public class FurkanPrimeNpcEntity extends Monster {
             }
             case 240 -> {
                 sayNearbyOnce(server, "§2Furkan Prime: Bu dünyada büyük şeyler olacak. Hazırlıklı ol.", 16);
-                deliverGifts(server, player);
+                deliverGifts(server);
                 swing(InteractionHand.MAIN_HAND);
                 server.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0D,
                         player.getZ(), 28, 0.65D, 0.8D, 0.65D, 0.04D);
@@ -177,18 +177,21 @@ public class FurkanPrimeNpcEntity extends Monster {
         }
     }
 
-    private void deliverGifts(ServerLevel server, ServerPlayer player) {
+    private void deliverGifts(ServerLevel server) {
         if (giftsDelivered) return;
         giftsDelivered = true;
 
-        giveOrDrop(player, new ItemStack(ModItems.ROBOT_CORE.get(), 1));
-        giveOrDrop(player, new ItemStack(ModItems.SPRINGCELL_HEAD.get(), 1));
-        giveOrDrop(player, new ItemStack(ModItems.FURKAN2460_HEAD.get(), 1));
-        giveOrDrop(player, new ItemStack(ModItems.ITSSELO2_HEAD.get(), 1));
-        giveOrDrop(player, new ItemStack(ModItems.BUYUKKFC_HEAD.get(), 1));
-
-        CompoundTag data = player.getPersistentData();
-        data.putBoolean("evilrobots_furkanprime_gift", true);
+        for (ServerPlayer recipient : server.getServer().getPlayerList().getPlayers()) {
+            giveOrDrop(recipient, new ItemStack(ModItems.ROBOT_CORE.get(), 1));
+            giveOrDrop(recipient, new ItemStack(ModItems.SPRINGCELL_HEAD.get(), 1));
+            giveOrDrop(recipient, new ItemStack(ModItems.FURKAN2460_HEAD.get(), 1));
+            giveOrDrop(recipient, new ItemStack(ModItems.ITSSELO2_HEAD.get(), 1));
+            giveOrDrop(recipient, new ItemStack(ModItems.BUYUKKFC_HEAD.get(), 1));
+            giveOrDrop(recipient, new ItemStack(ModItems.PORTAL_GUN.get(), 1));
+            giveOrDrop(recipient, new ItemStack(ModItems.STATUS_TABLET.get(), 1));
+            recipient.getPersistentData().putBoolean("evilrobots_furkanprime_gift", true);
+            recipient.sendSystemMessage(Component.literal("§2Furkan Prime sana hediyelerini bıraktı!"));
+        }
 
     }
 
