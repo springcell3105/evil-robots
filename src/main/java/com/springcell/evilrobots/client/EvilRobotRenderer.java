@@ -30,8 +30,9 @@ public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, Play
     }
 
     private static PlayerModel<EvilRobotEntity> createModel(EntityRendererProvider.Context context, String id) {
-        boolean slim = "springcell4216".equals(id) || "buyukpopeyes".equals(id);
-        return new PlayerModel<>(context.bakeLayer(slim ? SLIM_LAYER : LAYER), slim);
+        // These two robots use the Alex (slim-arm) player model.
+        boolean alexModel = "springcell4216".equals(id) || "buyukpopeyes".equals(id);
+        return new PlayerModel<>(context.bakeLayer(alexModel ? SLIM_LAYER : LAYER), alexModel);
     }
 
     public static LayerDefinition createLayer() {
