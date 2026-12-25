@@ -54,17 +54,6 @@ public class EvilRobotEntity extends Monster {
     }
 
     @Override
-    public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if (!level().isClientSide && !initialPositionStored) {
-            initialX = getX(); initialY = getY(); initialZ = getZ();
-            initialYaw = getYRot(); initialPitch = getXRot();
-            initialDimension = level().dimension().location().toString();
-            initialPositionStored = true;
-        }
-    }
-
-    @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
     }
