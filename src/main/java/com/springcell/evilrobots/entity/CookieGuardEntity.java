@@ -85,7 +85,8 @@ public class CookieGuardEntity extends Monster {
         if (mob instanceof EvilRobotEntity robot) {
             return robot.isAlive() && robot.isActivated() && robot.hasMalfunctioned();
         }
-        return mob.hasCustomName() && mob.getCustomName().getString().toLowerCase().contains("furkan prime");
+        // Use the entity type, not its optional custom name, to recognize the boss.
+        return mob instanceof FurkanPrimeEntity;
     }
 
     @Override
