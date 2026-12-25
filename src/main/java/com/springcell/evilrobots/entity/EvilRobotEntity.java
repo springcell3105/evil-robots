@@ -42,11 +42,26 @@ public class EvilRobotEntity extends Monster {
     private int flightTicks;
     private int fireballCooldown;
     private boolean usingFlightNavigation;
+    private boolean initialPositionStored;
+    private double initialX, initialY, initialZ;
+    private float initialYaw, initialPitch;
+    private String initialDimension = "minecraft:overworld";
 
     public EvilRobotEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         xpReward = 25;
         setNoGravity(false);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide && !initialPositionStored) {
+            initialX = getX(); initialY = getY(); initialZ = getZ();
+            initialYaw = getYRot(); initialPitch = getXRot();
+            initialDimension = level().dimension().location().toString();
+            initialPositionStored = true;
+        }
     }
 
     @Override
@@ -406,7 +421,7 @@ public class EvilRobotEntity extends Monster {
         return player.isAlive() && !player.isSpectator()
                 && (!"buyukpopeyes".equals(getRobotId())
                     || !player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(ModItems.BLINDFOLD.get()))
-                && !player.getPersistentData().getBoolean("evilrobots_traitor_accepted");
+                ;
     }
 
     public void disableByEmp(int ticks) {
@@ -450,6 +465,12 @@ public class EvilRobotEntity extends Monster {
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
         tag.putInt("EMPDisabledTicks", empDisabledTicks);
         tag.putInt("FireballCooldown", fireballCooldown);
+        tag.putBoolean("InitialPositionStored", initialPositionStored);
+        if (initialPositionStored) {
+            tag.putDouble("InitialX", initialX); tag.putDouble("InitialY", initialY); tag.putDouble("InitialZ", initialZ);
+            tag.putFloat("InitialYaw", initialYaw); tag.putFloat("InitialPitch", initialPitch);
+            tag.putString("InitialDimension", initialDimension);
+        }
     }
 
     @Override
@@ -461,6 +482,12 @@ public class EvilRobotEntity extends Monster {
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
         fireballCooldown = tag.getInt("FireballCooldown");
+        initialPositionStored = tag.getBoolean("InitialPositionStored");
+        if (initialPositionStored) {
+            initialX = tag.getDouble("InitialX"); initialY = tag.getDouble("InitialY"); initialZ = tag.getDouble("InitialZ");
+            initialYaw = tag.getFloat("InitialYaw"); initialPitch = tag.getFloat("InitialPitch");
+            initialDimension = tag.getString("InitialDimension");
+        }
         // Robot AI stays dormant after loading until an administrator runs /start.
         if (!huntEnabled) {
             setTarget(null);
@@ -501,6 +528,21 @@ public class EvilRobotEntity extends Monster {
         setFlightNavigation(false);
         getNavigation().stop();
         ejectPassengers();
+        if (initialPositionStored && level() instanceof ServerLevel currentLevel) {
+            net.minecraft.resources.ResourceLocation dimensionId = net.minecraft.resources.ResourceLocation.tryParse(initialDimension);
+            if (dimensionId != null) {
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimensionId);
+                ServerLevel homeLevel = currentLevel.getServer().getLevel(key);
+                if (homeLevel != null) {
+                    if (homeLevel != currentLevel) {
+                        teleportTo(homeLevel, initialX, initialY, initialZ, java.util.Set.of(), initialYaw, initialPitch);
+                    } else {
+                        teleportTo(initialX, initialY, initialZ);
+                        setYRot(initialYaw); setXRot(initialPitch);
+                    }
+                }
+            }
+        }
     }
 
     public boolean isActivated() { return activated; }
