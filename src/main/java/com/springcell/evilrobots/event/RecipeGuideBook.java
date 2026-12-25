@@ -31,7 +31,7 @@ public final class RecipeGuideBook {
         if (persistent.getBoolean(RECEIVED_TAG)) return;
 
         var recipeManager = player.server.getRecipeManager();
-        List<Recipe<?>> modRecipes = recipeManager.getRecipeIds().stream()
+        List<Recipe<?>> modRecipes = recipeManager.getRecipeIds()
                 .filter(id -> EvilRobots.MOD_ID.equals(id.getNamespace()))
                 .map(id -> recipeManager.byKey(id).orElse(null))
                 .filter(Objects::nonNull)
