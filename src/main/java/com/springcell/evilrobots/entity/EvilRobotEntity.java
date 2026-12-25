@@ -276,7 +276,8 @@ public class EvilRobotEntity extends Monster {
                 getY() + getBbHeight() * 0.72D + direction.y * 0.9D,
                 getZ() + direction.z * 0.9D);
         if (level().addFreshEntity(fireball)) {
-            fireballCooldown = 50;
+            // At most one fireball every 10 seconds per robot.
+            fireballCooldown = 200;
             playSound(net.minecraft.sounds.SoundEvents.BLAZE_SHOOT, 1.0F,
                     0.75F + random.nextFloat() * 0.2F);
         }
@@ -469,6 +470,8 @@ public class EvilRobotEntity extends Monster {
     public void beginHunt() {
         activated = true;
         malfunctioned = true;
+        // Stagger the first shot so all robots do not fire at once.
+        fireballCooldown = 80 + random.nextInt(121);
         Player initialTarget = findTarget();
         if (initialTarget != null) setTarget(initialTarget);
         setAggressive(initialTarget != null);

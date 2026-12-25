@@ -49,7 +49,19 @@ public final class RobotDimensionFollow {
             robot.setTarget(player);
             return;
         }
-        Entity transferred = robot.changeDimension(player.serverLevel());
+        ServerLevel destination = player.serverLevel();
+        Entity transferred = robot.changeDimension(destination, new net.minecraftforge.common.util.ITeleporter() {
+            @Override
+            public net.minecraft.world.level.portal.PortalInfo getPortalInfo(
+                    Entity entity, ServerLevel destinationLevel,
+                    java.util.function.Function<ServerLevel, net.minecraft.world.level.portal.PortalInfo> defaultPortalInfo) {
+                double safeY = Math.max(destinationLevel.getMinBuildHeight() + 2.0D,
+                        Math.min(player.getY(), destinationLevel.getMaxBuildHeight() - entity.getBbHeight() - 2.0D));
+                return new net.minecraft.world.level.portal.PortalInfo(
+                        new Vec3(player.getX() + 3.0D, safeY, player.getZ() + 3.0D),
+                        Vec3.ZERO, player.getYRot(), player.getXRot());
+            }
+        });
         if (transferred instanceof EvilRobotEntity moved) {
             placeNearPlayer(moved, player, player.serverLevel());
         }
