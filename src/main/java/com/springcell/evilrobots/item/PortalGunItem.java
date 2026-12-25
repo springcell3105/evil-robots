@@ -21,7 +21,6 @@ public class PortalGunItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             PortalPearlEntity pearl = new PortalPearlEntity(level, serverPlayer);
-            pearl.setItem(stack);
             pearl.shootFromRotation(serverPlayer, serverPlayer.getXRot(), serverPlayer.getYRot(),
                     0.0F, 1.5F, 1.0F);
             level.addFreshEntity(pearl);
