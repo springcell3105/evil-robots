@@ -21,31 +21,28 @@ public final class TraitorSystem {
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
         // There is deliberately no /accept command: the only possible answer is rejection.
-        event.getDispatcher().register(Commands.literal("decline")
+        event.getDispatcher().register(Commands.literal("declineprime")
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .executes(context -> decline(context.getSource().getPlayerOrException())));
     }
 
     private static int decline(ServerPlayer player) {
-        var data = player.getPersistentData();
-        if (!data.getBoolean(OFFER_ACTIVE)) {
-            player.sendSystemMessage(Component.literal("§7Şu anda reddedebileceğin bir Furkan Prime teklifi yok."));
-            return 0;
-        }
-        if (data.getBoolean(OFFER_DECLINED)) {
-            player.sendSystemMessage(Component.literal("§7Furkan Prime'ın teklifini zaten reddettin."));
-            return 0;
-        }
-        data.putBoolean(OFFER_DECLINED, true);
-        // Reddetme anında NPC'yi kaldır; bundan sonra yeni diyalog satırı gönderilmez.
+        boolean foundNpc = false;
+        // Komut, teklifin herhangi bir aşamasında çalışır; NPC kaldırılınca yeni diyalog satırı gönderemez.
         for (var level : player.server.getAllLevels()) {
             for (Entity entity : level.getEntities().getAll()) {
                 if (entity instanceof FurkanPrimeNpcEntity npc && npc.belongsToStory(player.getUUID())) {
                     npc.discard();
+                    foundNpc = true;
                 }
             }
         }
+        if (!foundNpc) {
+            player.sendSystemMessage(Component.literal("§7Şu anda konuşan bir Furkan Prime NPC'si yok."));
+            return 0;
+        }
         clearFurkanOffer(player);
+        player.sendSystemMessage(Component.literal("§aFurkan Prime konuşmayı bıraktı."));
         return Command.SINGLE_SUCCESS;
     }
 
