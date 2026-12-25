@@ -17,6 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class FurkanPrimeArrival {
     private static final String DATA_NAME = "evilrobots_furkanprime_story";
+    private static final String STORY_PLAYER_NAME = "furkan1359";
 
     private FurkanPrimeArrival() {}
 
@@ -36,17 +37,19 @@ public final class FurkanPrimeArrival {
             story.waitTicks = 3600 + server.overworld().random.nextInt(3601);
             story.setDirty();
         }
+
+        // The story timer advances only while Furkan1359 is online and able to play.
+        ServerPlayer chosen = server.getPlayerList().getPlayers().stream()
+                .filter(player -> player.getGameProfile().getName().equalsIgnoreCase(STORY_PLAYER_NAME))
+                .filter(player -> player.isAlive() && !player.isSpectator())
+                .findFirst().orElse(null);
+        if (chosen == null) return;
+
         story.onlineTicks++;
         if (story.onlineTicks % 20 == 0) story.setDirty();
         if (story.onlineTicks < story.waitTicks) return;
 
-        java.util.List<ServerPlayer> candidates = server.getPlayerList().getPlayers().stream()
-                .filter(player -> player.isAlive() && !player.isSpectator())
-                .toList();
-        if (candidates.isEmpty()) return;
-        ServerPlayer chosen = candidates.get(levelRandomIndex(server, candidates.size()));
         ServerLevel level = chosen.serverLevel();
-
         double angle = level.random.nextDouble() * Math.PI * 2.0D;
         double distance = 5.0D + level.random.nextDouble() * 4.0D;
         double x = chosen.getX() + Math.cos(angle) * distance;
@@ -71,10 +74,6 @@ public final class FurkanPrimeArrival {
             story.arrived = true;
             story.setDirty();
         }
-    }
-
-    private static int levelRandomIndex(MinecraftServer server, int bound) {
-        return server.overworld().random.nextInt(bound);
     }
 
     private static final class StoryData extends SavedData {
