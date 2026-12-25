@@ -33,6 +33,7 @@ public class FurkanPrimeNpcEntity extends Monster {
     private UUID storyPlayer;
     private int dialogueTick;
     private boolean giftsDelivered;
+    private int dialogueLinesSent;
     private BlockPos portalPosition;
 
     public FurkanPrimeNpcEntity(EntityType<? extends Monster> type, Level level) {
@@ -114,13 +115,19 @@ public class FurkanPrimeNpcEntity extends Monster {
         }
     }
 
+    private void sayNearbyOnce(ServerLevel server, String message, int lineBit) {
+        if ((dialogueLinesSent & lineBit) != 0) return;
+        dialogueLinesSent |= lineBit;
+        sayNearby(server, message);
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide || !(level() instanceof ServerLevel server) || storyPlayer == null) return;
 
         ServerPlayer player = server.getServer().getPlayerList().getPlayer(storyPlayer);
-        if (player == null || !player.isAlive()) return;
+        if (player == null || !player.isAlive()) { discard(); return; }
         if (com.springcell.evilrobots.TraitorSystem.hasDeclinedFurkanOffer(player)) {
             discard();
             return;
@@ -137,16 +144,16 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (portalPosition == null) portalPosition = blockPosition();
         if (dialogueTick == 1 || dialogueTick % 10 == 0) showGreenPortal(server, portalPosition);
         switch (dialogueTick) {
-            case 1 -> sayNearby(server, "§2Furkan Prime: " + storyName + "... sonunda seni buldum.");
-            case 80 -> sayNearby(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.");
+            case 1 -> sayNearbyOnce(server, "§2Furkan Prime: " + storyName + "... sonunda seni buldum.", 1);
+            case 80 -> sayNearbyOnce(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.", 2);
             case 160 -> {
-                sayNearby(server, "§2Furkan Prime: Bana katıl. Bu robot kafalarını ve çekirdeği senin için getirdim.");
-                sayNearby(server, "§eBu teklifi kabul edemezsin. Konuşmayı durdurmak için /declineprime yaz.");
+                sayNearbyOnce(server, "§2Furkan Prime: Bana katıl. Bu robot kafalarını ve çekirdeği senin için getirdim.", 4);
+                sayNearbyOnce(server, "§eBu teklifi kabul edemezsin. Konuşmayı durdurmak için /declineprime yaz.", 8);
                 com.springcell.evilrobots.TraitorSystem.beginFurkanOffer(player);
                 swing(InteractionHand.MAIN_HAND);
             }
             case 240 -> {
-                sayNearby(server, "§2Furkan Prime: Bu dünyada büyük şeyler olacak. Hazırlıklı ol.");
+                sayNearbyOnce(server, "§2Furkan Prime: Bu dünyada büyük şeyler olacak. Hazırlıklı ol.", 16);
                 deliverGifts(server, player);
                 swing(InteractionHand.MAIN_HAND);
                 server.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D,
@@ -158,10 +165,10 @@ public class FurkanPrimeNpcEntity extends Monster {
                         net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.8F);
             }
             case 400 -> {
-                sayNearby(server, "§2Furkan Prime: Hediyelerim artık senin. Yakında her şey değişecek.");
+                sayNearbyOnce(server, "§2Furkan Prime: Hediyelerim artık senin. Yakında her şey değişecek.", 32);
             }
             case 500 -> {
-                sayNearby(server, "§2Furkan Prime: Hoşça kal, " + storyName + ". Bir gün tekrar karşılaşacağız.");
+                sayNearbyOnce(server, "§2Furkan Prime: Hoşça kal, " + storyName + ". Bir gün tekrar karşılaşacağız.", 64);
                 swing(InteractionHand.MAIN_HAND);
                 server.sendParticles(ParticleTypes.WARPED_SPORE, getX(), getY() + 1.0D, getZ(),
                         24, 0.45D, 0.7D, 0.45D, 0.025D);
@@ -212,6 +219,7 @@ public class FurkanPrimeNpcEntity extends Monster {
         if (portalPosition != null) tag.putLong("PortalPosition", portalPosition.asLong());
         tag.putInt("DialogueTick", dialogueTick);
         tag.putBoolean("GiftsDelivered", giftsDelivered);
+        tag.putInt("DialogueLinesSent", dialogueLinesSent);
     }
 
     @Override
@@ -222,5 +230,6 @@ public class FurkanPrimeNpcEntity extends Monster {
         dialogueTick = tag.getInt("DialogueTick");
         entityData.set(DIALOGUE_PROGRESS, dialogueTick);
         giftsDelivered = tag.getBoolean("GiftsDelivered");
+        dialogueLinesSent = tag.getInt("DialogueLinesSent");
     }
 }

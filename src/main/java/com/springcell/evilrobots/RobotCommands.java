@@ -2,6 +2,7 @@ package com.springcell.evilrobots;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.springcell.evilrobots.entity.EvilRobotEntity;
+import com.springcell.evilrobots.event.FurkanPrimeArrival;
 import com.springcell.evilrobots.registry.ModEntities;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -43,6 +44,10 @@ public class RobotCommands {
                     var source = context.getSource();
                     ServerPlayer player = source.getPlayerOrException();
                     var level = source.getLevel();
+                    if (FurkanPrimeArrival.hasSpawned(player.server)) {
+                        source.sendFailure(Component.literal("Furkan Prime NPC hikâyesi bu dünyada zaten bir kez başladı."));
+                        return 0;
+                    }
                     double yawRadians = Math.toRadians(player.getYRot());
                     double spawnX = player.getX() - Math.sin(yawRadians) * 2.0D;
                     double spawnZ = player.getZ() + Math.cos(yawRadians) * 2.0D;
@@ -60,6 +65,7 @@ public class RobotCommands {
                         source.sendFailure(Component.literal("Furkan Prime NPC dünyaya eklenemedi."));
                         return 0;
                     }
+                    FurkanPrimeArrival.markSpawned(player.server);
                     source.sendSuccess(() -> Component.literal("§aFurkan Prime NPC çağrıldı! Hikâye başladı."), true);
                     return 1;
                 }));

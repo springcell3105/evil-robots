@@ -21,6 +21,16 @@ public final class FurkanPrimeArrival {
 
     private FurkanPrimeArrival() {}
 
+    public static boolean hasSpawned(MinecraftServer server) {
+        return getStoryData(server).arrived;
+    }
+
+    public static void markSpawned(MinecraftServer server) {
+        StoryData data = getStoryData(server);
+        data.arrived = true;
+        data.setDirty();
+    }
+
     private static StoryData getStoryData(MinecraftServer server) {
         return server.overworld().getDataStorage()
                 .computeIfAbsent(StoryData::load, StoryData::new, DATA_NAME);
