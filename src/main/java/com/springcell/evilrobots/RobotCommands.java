@@ -43,7 +43,7 @@ public class RobotCommands {
                     }
                     var candidates = new java.util.ArrayList<>(onlinePlayers);
                     if (candidates.size() > 1) candidates.remove(commandPlayer);
-                    ServerPlayer player = candidates.get(server.getRandom().nextInt(candidates.size()));
+                    ServerPlayer player = candidates.get(server.overworld().getRandom().nextInt(candidates.size()));
                     var level = (net.minecraft.server.level.ServerLevel) player.serverLevel();
                     if (FurkanPrimeArrival.hasSpawned(server)) {
                         source.sendFailure(Component.literal("Furkan Prime NPC hikâyesi bu dünyada zaten bir kez başladı."));
