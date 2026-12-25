@@ -508,8 +508,7 @@ public class EvilRobotEntity extends Monster {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!level().isClientSide && player instanceof ServerPlayer serverPlayer
                 && serverPlayer.isSpectator()
-                && !serverPlayer.getPersistentData().getBoolean("evilrobots_possessed")
-                && !serverPlayer.getPersistentData().getBoolean("evilrobots_player_form")) {
+                && !serverPlayer.getPersistentData().getBoolean("evilrobots_possessed")) {
             com.springcell.evilrobots.RobotCommands.transformIntoRobot(serverPlayer, this);
             serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "§a" + getRobotName() + " robot formuna dönüştün! Çıkmak için /unpossess."));
