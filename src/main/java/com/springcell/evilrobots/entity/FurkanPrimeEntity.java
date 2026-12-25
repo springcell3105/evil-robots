@@ -230,7 +230,6 @@ public class FurkanPrimeEntity extends Monster {
         var data = player.getPersistentData();
         return player.isAlive() && !player.isSpectator()
                 && !data.getBoolean("evilrobots_possessed")
-                && !data.getBoolean("evilrobots_player_form")
                 && !data.getBoolean("evilrobots_safe_mode");
     }
 
