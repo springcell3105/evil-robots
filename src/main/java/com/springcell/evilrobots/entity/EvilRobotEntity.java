@@ -53,6 +53,14 @@ public class EvilRobotEntity extends Monster {
         setNoGravity(false);
     }
 
+    public void storeInitialPosition() {
+        if (level().isClientSide || initialPositionStored) return;
+        initialX = getX(); initialY = getY(); initialZ = getZ();
+        initialYaw = getYRot(); initialPitch = getXRot();
+        initialDimension = level().dimension().location().toString();
+        initialPositionStored = true;
+    }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
