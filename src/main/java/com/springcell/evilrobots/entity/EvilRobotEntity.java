@@ -24,6 +24,10 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -41,6 +45,7 @@ public class EvilRobotEntity extends Monster {
     private int empDisabledTicks;
     private int flightTicks;
     private int fireballCooldown;
+    private int terrainActionCooldown;
     private boolean usingFlightNavigation;
     private boolean initialPositionStored;
     private double initialX, initialY, initialZ;
@@ -211,6 +216,13 @@ public class EvilRobotEntity extends Monster {
             return;
         }
 
+        // Robots can physically clear or build a short step toward their target.
+        if (terrainActionCooldown > 0) terrainActionCooldown--;
+        if (terrainActionCooldown == 0 && getTarget() instanceof Player terrainTarget
+                && isEligibleTarget(terrainTarget)) {
+            performTerrainActions(terrainTarget);
+        }
+
         // Hedef taramasını saniyede bir yap; hedef geçerliyse her tick yeniden arama.
         if (tickCount % 20 != 0) {
             updateFlightMode();
@@ -352,20 +364,29 @@ public class EvilRobotEntity extends Monster {
         }
         Player preferred = null;
         Player nearest = null;
+        Player remoteOnline = null;
         double nearestDistance = Double.MAX_VALUE;
 
-        for (Player candidate : level().players()) {
-            if (!isEligibleTarget(candidate)) continue;
-            double distance = distanceToSqr(candidate);
-            if (!preferredName.isBlank() && preferredName.equals(candidate.getGameProfile().getName())) {
-                preferred = candidate;
-            }
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearest = candidate;
+        if (level() instanceof ServerLevel serverLevel) {
+            // Search the complete server player list, including players in other dimensions.
+            // A same-dimension player is preferred for direct pathfinding; otherwise the robot
+            // keeps a remote target and the dimension-follow system transfers it.
+            for (ServerPlayer candidate : serverLevel.getServer().getPlayerList().getPlayers()) {
+                if (!isEligibleTarget(candidate)) continue;
+                if (remoteOnline == null) remoteOnline = candidate;
+                if (level() != candidate.level()) continue;
+                double distance = distanceToSqr(candidate);
+                if (!preferredName.isBlank() && preferredName.equalsIgnoreCase(candidate.getGameProfile().getName())) {
+                    preferred = candidate;
+                }
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearest = candidate;
+                }
             }
         }
-        // The assigned preferred player always outranks opportunistic targets.
+        // Assigned player always outranks opportunistic targets; if nobody is nearby in this
+        // dimension, pursue an online player in another dimension instead of standing idle.
         if (preferred != null) return preferred;
 
         // Öncelikli hedef yoksa, yakında düşerek ölecek oyuncuya son darbeyi vurup kill almaya çalış.
@@ -410,7 +431,56 @@ public class EvilRobotEntity extends Monster {
                 fallingKillOpportunity = candidate;
             }
         }
-        return fallingKillOpportunity != null ? fallingKillOpportunity : nearest;
+        if (fallingKillOpportunity != null) return fallingKillOpportunity;
+        return nearest != null ? nearest : remoteOnline;
+    }
+
+    private void performTerrainActions(Player target) {
+        if (!(level() instanceof ServerLevel serverLevel) || target.level() != level()) return;
+        Vec3 toward = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+        if (toward.lengthSqr() < 0.01D) return;
+        Vec3 direction = toward.normalize();
+        BlockPos front = BlockPos.containing(getX() + direction.x * 1.15D,
+                getY() + 0.05D, getZ() + direction.z * 1.15D);
+        BlockPos[] obstruction = {front, front.above()};
+        boolean brokeBlock = false;
+
+        // Break only ordinary solid blocks directly in front of the robot. Never destroy
+        // block entities (chests, machines, etc.) or unbreakable blocks.
+        for (BlockPos pos : obstruction) {
+            BlockState state = serverLevel.getBlockState(pos);
+            if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F
+                    || serverLevel.getBlockEntity(pos) != null || !state.getFluidState().isEmpty()) {
+                continue;
+            }
+            if (serverLevel.destroyBlock(pos, true, this)) {
+                brokeBlock = true;
+                break;
+            }
+        }
+        if (brokeBlock) {
+            terrainActionCooldown = 8;
+            return;
+        }
+
+        // If the target is above and the next step has no floor, place one cobblestone step.
+        // This is deliberately limited to a single block immediately ahead to avoid terrain spam.
+        if (target.getY() > getY() + 1.6D) {
+            BlockPos step = front;
+            BlockPos support = step.below();
+            BlockState stepState = serverLevel.getBlockState(step);
+            if (stepState.canBeReplaced() && serverLevel.getBlockState(support).isSolid()
+                    && !stepState.liquid()) {
+                AABB placedBlock = new AABB(step);
+                if (!getBoundingBox().intersects(placedBlock)
+                        && serverLevel.getWorldBorder().isWithinBounds(step)) {
+                    serverLevel.setBlock(step, Blocks.COBBLESTONE.defaultBlockState(), 3);
+                    terrainActionCooldown = 30;
+                    return;
+                }
+            }
+        }
+        terrainActionCooldown = 10;
     }
 
     public boolean canFollowTarget(Player player) {
