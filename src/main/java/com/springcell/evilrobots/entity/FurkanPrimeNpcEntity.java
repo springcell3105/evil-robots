@@ -84,9 +84,9 @@ public class FurkanPrimeNpcEntity extends Monster {
             double angle = Math.PI * 2.0D * i / 20.0D;
             double x = centerX + Math.cos(angle) * 0.72D;
             double y = centerY + Math.sin(angle) * 1.28D;
-            server.sendParticles(ParticleTypes.WARPED_SPORE, x, y, centerZ,
+            server.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, centerZ,
                     2, 0.04D, 0.06D, 0.04D, 0.01D);
-            server.sendParticles(ParticleTypes.REVERSE_PORTAL, x, y, centerZ,
+            server.sendParticles(ParticleTypes.WAX_ON, x, y, centerZ,
                     1, 0.02D, 0.03D, 0.02D, 0.01D);
         }
         server.sendParticles(ParticleTypes.WARPED_SPORE, centerX, centerY, centerZ,
@@ -156,7 +156,7 @@ public class FurkanPrimeNpcEntity extends Monster {
                 sayNearbyOnce(server, "§2Furkan Prime: Bu dünyada büyük şeyler olacak. Hazırlıklı ol.", 16);
                 deliverGifts(server, player);
                 swing(InteractionHand.MAIN_HAND);
-                server.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D,
+                server.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0D,
                         player.getZ(), 28, 0.65D, 0.8D, 0.65D, 0.04D);
                 server.sendParticles(ParticleTypes.WARPED_SPORE, player.getX(), player.getY() + 1.0D,
                         player.getZ(), 35, 0.8D, 0.9D, 0.8D, 0.03D);
@@ -204,7 +204,7 @@ public class FurkanPrimeNpcEntity extends Monster {
         server.sendParticles(ParticleTypes.REVERSE_PORTAL, exit.getX() + 0.5D,
                 exit.getY() + 1.0D, exit.getZ() + 0.5D, 100,
                 0.8D, 1.1D, 0.8D, 0.15D);
-        server.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1.0D, getZ(),
+        server.sendParticles(ParticleTypes.WAX_ON, getX(), getY() + 1.0D, getZ(),
                 1, 0.0D, 0.0D, 0.0D, 0.0D);
         server.playSound(null, exit, net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
                 net.minecraft.sounds.SoundSource.HOSTILE, 1.8F, 0.65F);
