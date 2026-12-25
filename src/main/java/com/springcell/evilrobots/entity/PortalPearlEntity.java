@@ -2,7 +2,7 @@ package com.springcell.evilrobots.entity;
 
 import com.springcell.evilrobots.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.network.NetworkHooks;
+
 
 public class PortalPearlEntity extends ThrowableProjectile implements ItemSupplier {
     public PortalPearlEntity(EntityType<? extends PortalPearlEntity> type, Level level) {
@@ -21,6 +21,10 @@ public class PortalPearlEntity extends ThrowableProjectile implements ItemSuppli
 
     public PortalPearlEntity(Level level, LivingEntity owner) {
         super(com.springcell.evilrobots.registry.ModEntities.PORTAL_PEARL.get(), owner, level);
+    }
+
+    @Override
+    protected void defineSynchedData() {
     }
 
     @Override
@@ -47,8 +51,4 @@ public class PortalPearlEntity extends ThrowableProjectile implements ItemSuppli
         discard();
     }
 
-    @Override
-    public Packet<?> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
-    }
 }
