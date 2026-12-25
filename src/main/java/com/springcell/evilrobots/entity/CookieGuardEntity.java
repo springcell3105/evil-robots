@@ -83,7 +83,7 @@ public class CookieGuardEntity extends Monster {
 
     private boolean isEnemy(Monster mob) {
         if (mob instanceof EvilRobotEntity robot) {
-            return robot.isAlive() && robot.isActivated() && robot.hasMalfunctioned();
+            return robot.isAlive();
         }
         // Only the actual boss is hostile; Furkan Prime's NPC is a separate entity.
         return mob instanceof FurkanPrimeEntity;
