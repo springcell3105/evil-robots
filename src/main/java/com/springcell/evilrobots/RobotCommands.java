@@ -1,6 +1,5 @@
 package com.springcell.evilrobots;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.springcell.evilrobots.entity.EvilRobotEntity;
 import com.springcell.evilrobots.event.FurkanPrimeArrival;
 import com.springcell.evilrobots.registry.ModEntities;
@@ -15,13 +14,11 @@ import net.minecraft.world.scores.Team;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.world.level.GameType;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraft.world.InteractionResult;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import java.util.HashSet;
@@ -217,10 +214,7 @@ public class RobotCommands {
                         }
                     }
                     for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                        if (player.getPersistentData().getBoolean("evilrobots_player_form")) releasePlayerPossession(player);
-                        else if (player.getPersistentData().getBoolean(POSSESSED)) releaseRobot(player);
-                        restoreControlledPlayer(player);
-                        restorePossessedTarget(player);
+                        if (player.getPersistentData().getBoolean(POSSESSED)) releaseRobot(player);
                         TraitorSystem.clearTraitorState(player);
                         if (player.getPersistentData().getBoolean(DEATH_SPECTATOR_TAG)) {
                             player.getPersistentData().remove(DEATH_SPECTATOR_TAG);
@@ -231,252 +225,11 @@ public class RobotCommands {
                     return count;
                 }));
 
-        event.getDispatcher().register(Commands.literal("possess")
-                .requires(source -> source.getEntity() instanceof ServerPlayer)
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                                context.getSource().getServer().getPlayerList().getPlayers().stream()
-                                        .map(ServerPlayer::getGameProfile).map(com.mojang.authlib.GameProfile::getName),
-                                builder))
-                        .executes(context -> {
-                            ServerPlayer controller = context.getSource().getPlayerOrException();
-                            String name = StringArgumentType.getString(context, "player");
-                            ServerPlayer target = controller.server.getPlayerList().getPlayerByName(name);
-                            if (target == null) {
-                                context.getSource().sendFailure(Component.literal("Bu oyuncu çevrimiçi değil."));
-                                return 0;
-                            }
-                            if (!possessPlayer(controller, target)) {
-                                context.getSource().sendFailure(Component.literal("Bu oyuncuya dönüşemezsin. Sen Spectator olmalısın ve hedef başka bir dönüşüm oturumunda olmamalı."));
-                                return 0;
-                            }
-                            context.getSource().sendSuccess(() -> Component.literal("§a" + target.getGameProfile().getName()
-                                    + " görünümünü, özelliklerini ve envanterini aldın. Çıkmak için /unpossess."), false);
-                            return 1;
-                        })));
 
-        event.getDispatcher().register(Commands.literal("unpossess")
-                .requires(source -> source.getEntity() instanceof ServerPlayer)
-                .executes(context -> {
-                    ServerPlayer player = context.getSource().getPlayerOrException();
-                    if (player.getPersistentData().getBoolean("evilrobots_player_form")) {
-                        releasePlayerPossession(player);
-                        context.getSource().sendSuccess(() -> Component.literal("§aOyuncu formundan çıktın; envanterler ve özellikler geri yüklendi."), false);
-                        return 1;
-                    }
-                    if (player.getPersistentData().getBoolean(POSSESSED)) {
-                        releaseRobot(player);
-                        context.getSource().sendSuccess(() -> Component.literal("§aRobot formundan çıktın."), false);
-                        return 1;
-                    }
-                    context.getSource().sendFailure(Component.literal("Şu anda bir dönüşüm formunda değilsin."));
-                    return 0;
-                }));
 
 
     }
 
-
-    @SubscribeEvent
-    public static void onSpectatorRightClickPlayer(PlayerInteractEvent.EntityInteract event) {
-        // EntityInteract is fired for both hands and on both logical sides.
-        // Handle only the server-side main-hand interaction to prevent duplicate attempts.
-        if (event.getLevel().isClientSide || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
-        if (!(event.getEntity() instanceof ServerPlayer controller) || !controller.isSpectator()) return;
-        if (!(event.getTarget() instanceof ServerPlayer target)) return;
-        if (controller.getPersistentData().getBoolean(POSSESSED)
-                || controller.getPersistentData().getBoolean("evilrobots_player_form")) return;
-
-        if (!possessPlayer(controller, target)) return;
-        event.setCancellationResult(InteractionResult.SUCCESS);
-        event.setCanceled(true);
-        controller.sendSystemMessage(Component.literal("§a" + target.getGameProfile().getName()
-                + " görünümünü, özelliklerini ve envanterini aldın. Çıkmak için /unpossess."));
-    }
-
-    private static boolean possessPlayer(ServerPlayer controller, ServerPlayer target) {
-        if (controller == target || !controller.isSpectator() || !target.isAlive()) return false;
-        var controllerData = controller.getPersistentData();
-        var targetData = target.getPersistentData();
-        if (controllerData.getBoolean(POSSESSED)
-                || !controllerData.getString("evilrobots_possessed_player").isEmpty()
-                || targetData.getBoolean(POSSESSED)
-                || targetData.getBoolean("evilrobots_player_form")
-                || targetData.getBoolean("evilrobots_possession_spectator")
-                || !targetData.getString("evilrobots_controlled_by").isEmpty()) return false;
-
-        CompoundTag snapshot = capturePlayerState(controller);
-        snapshot.putString("targetId", target.getUUID().toString());
-        controllerData.put(POSSESSION_DATA, snapshot);
-        controllerData.putString("evilrobots_possessed_player", target.getUUID().toString());
-
-        CompoundTag targetSnapshot = capturePlayerState(target);
-        targetSnapshot.putInt("originalGameMode", target.gameMode.getGameModeForPlayer().getId());
-        targetData.put("evilrobots_possession_target_snapshot", targetSnapshot);
-        targetData.putBoolean("evilrobots_possession_spectator", true);
-        targetData.putString("evilrobots_controlled_by", controller.getUUID().toString());
-
-        // Controller receives the target's inventory and combat/movement attributes.
-        copyInventory(target, controller);
-        copyAttributes(target, controller);
-        controller.setHealth(Math.min(target.getHealth(), controller.getMaxHealth()));
-        controller.getAbilities().mayfly = target.getAbilities().mayfly;
-        controller.getAbilities().flying = target.getAbilities().flying;
-        controller.getAbilities().instabuild = target.getAbilities().instabuild;
-        controller.onUpdateAbilities();
-
-        // Use the target's skin texture properties for the controller's player profile.
-        controller.getGameProfile().getProperties().removeAll("textures");
-        for (var property : target.getGameProfile().getProperties().get("textures")) {
-            controller.getGameProfile().getProperties().put("textures", property);
-        }
-        controller.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(java.util.List.of(controller.getUUID())));
-        controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
-                ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
-
-        // Mark the controller's own player body as a possessed-player form for the HUD.
-        var scoreboard = controller.serverLevel().getScoreboard();
-        PlayerTeam formTeam = scoreboard.getPlayerTeam("er_playerform");
-        if (formTeam == null) {
-            formTeam = scoreboard.addPlayerTeam("er_playerform");
-            formTeam.setNameTagVisibility(Team.Visibility.NEVER);
-            formTeam.setDeathMessageVisibility(Team.Visibility.NEVER);
-        }
-        scoreboard.addPlayerToTeam(controller.getScoreboardName(), formTeam);
-
-        target.getInventory().clearContent();
-        target.setGameMode(GameType.SPECTATOR);
-        target.sendSystemMessage(Component.literal("§7Görünümün ve envanterin geçici olarak başka oyuncuya aktarıldı; Spectator modundasın."));
-        // Move the controller's actual player body to the target's exact position and dimension.
-        controller.teleportTo(target.serverLevel(), target.getX(), target.getY(), target.getZ(),
-                Set.of(), target.getYRot(), target.getXRot());
-        controller.setGameMode(GameType.SURVIVAL);
-        controllerData.putBoolean(POSSESSED, true);
-        controllerData.putBoolean("evilrobots_player_form", true);
-        return true;
-    }
-
-    private static CompoundTag capturePlayerState(ServerPlayer player) {
-        CompoundTag snapshot = new CompoundTag();
-        snapshot.putDouble("maxHealth", base(player, Attributes.MAX_HEALTH));
-        snapshot.putDouble("health", player.getHealth());
-        snapshot.putDouble("attackDamage", base(player, Attributes.ATTACK_DAMAGE));
-        snapshot.putDouble("armor", base(player, Attributes.ARMOR));
-        snapshot.putDouble("toughness", base(player, Attributes.ARMOR_TOUGHNESS));
-        snapshot.putDouble("speed", base(player, Attributes.MOVEMENT_SPEED));
-        snapshot.putDouble("flyingSpeed", base(player, Attributes.FLYING_SPEED));
-        snapshot.putDouble("knockbackResistance", base(player, Attributes.KNOCKBACK_RESISTANCE));
-        snapshot.putBoolean("mayfly", player.getAbilities().mayfly);
-        snapshot.putBoolean("flying", player.getAbilities().flying);
-        snapshot.putBoolean("instabuild", player.getAbilities().instabuild);
-        snapshot.putString("team", player.getTeam() == null ? "" : player.getTeam().getName());
-        snapshot.putInt("originalGameMode", player.gameMode.getGameModeForPlayer().getId());
-        snapshot.putString("originalDimension", player.serverLevel().dimension().location().toString());
-        snapshot.putDouble("originalX", player.getX());
-        snapshot.putDouble("originalY", player.getY());
-        snapshot.putDouble("originalZ", player.getZ());
-        snapshot.putFloat("originalYaw", player.getYRot());
-        snapshot.putFloat("originalPitch", player.getXRot());
-        snapshot.put("inventory", player.getInventory().save(new ListTag()));
-        snapshot.putInt("selectedSlot", player.getInventory().selected);
-        ListTag skinTextures = new ListTag();
-        for (var property : player.getGameProfile().getProperties().get("textures")) {
-            CompoundTag texture = new CompoundTag();
-            texture.putString("value", property.getValue());
-            texture.putBoolean("signed", property.hasSignature());
-            if (property.hasSignature()) texture.putString("signature", property.getSignature());
-            skinTextures.add(texture);
-        }
-        snapshot.put("skinTextures", skinTextures);
-        return snapshot;
-    }
-
-    private static void copyInventory(ServerPlayer from, ServerPlayer to) {
-        to.getInventory().clearContent();
-        ListTag items = from.getInventory().save(new ListTag());
-        to.getInventory().load(items);
-        to.getInventory().selected = from.getInventory().selected;
-        to.getInventory().setChanged();
-    }
-
-    private static void restoreInventory(ServerPlayer player, CompoundTag snapshot) {
-        player.getInventory().clearContent();
-        if (snapshot.contains("inventory", 9)) {
-            player.getInventory().load(snapshot.getList("inventory", 10));
-        }
-        if (snapshot.contains("selectedSlot")) {
-            player.getInventory().selected = net.minecraft.util.Mth.clamp(snapshot.getInt("selectedSlot"), 0, 8);
-        }
-        player.getInventory().setChanged();
-    }
-
-    private static void copyAttributes(ServerPlayer from, ServerPlayer to) {
-        setBase(to, Attributes.MAX_HEALTH, base(from, Attributes.MAX_HEALTH));
-        setBase(to, Attributes.ATTACK_DAMAGE, base(from, Attributes.ATTACK_DAMAGE));
-        setBase(to, Attributes.ARMOR, base(from, Attributes.ARMOR));
-        setBase(to, Attributes.ARMOR_TOUGHNESS, base(from, Attributes.ARMOR_TOUGHNESS));
-        setBase(to, Attributes.MOVEMENT_SPEED, base(from, Attributes.MOVEMENT_SPEED));
-        setBase(to, Attributes.FLYING_SPEED, base(from, Attributes.FLYING_SPEED));
-        setBase(to, Attributes.KNOCKBACK_RESISTANCE, base(from, Attributes.KNOCKBACK_RESISTANCE));
-    }
-
-    private static void restorePlayerAttributes(ServerPlayer player, CompoundTag snapshot) {
-        setBase(player, Attributes.MAX_HEALTH, snapshot.getDouble("maxHealth"));
-        setBase(player, Attributes.ATTACK_DAMAGE, snapshot.getDouble("attackDamage"));
-        setBase(player, Attributes.ARMOR, snapshot.getDouble("armor"));
-        setBase(player, Attributes.ARMOR_TOUGHNESS, snapshot.getDouble("toughness"));
-        setBase(player, Attributes.MOVEMENT_SPEED, snapshot.getDouble("speed"));
-        setBase(player, Attributes.FLYING_SPEED, snapshot.getDouble("flyingSpeed"));
-        setBase(player, Attributes.KNOCKBACK_RESISTANCE, snapshot.getDouble("knockbackResistance"));
-    }
-
-    private static void releasePlayerPossession(ServerPlayer controller) {
-        var data = controller.getPersistentData();
-        String targetId = data.getString("evilrobots_possessed_player");
-        if (targetId.isEmpty()) return;
-        CompoundTag snapshot = data.getCompound(POSSESSION_DATA);
-        restorePlayerAttributes(controller, snapshot);
-        controller.setHealth(Math.max(1.0F, Math.min((float) snapshot.getDouble("health"), controller.getMaxHealth())));
-        restoreInventory(controller, snapshot);
-        controller.getAbilities().mayfly = snapshot.getBoolean("mayfly");
-        controller.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
-        controller.getAbilities().instabuild = snapshot.getBoolean("instabuild");
-        controller.onUpdateAbilities();
-        restorePlayerPosition(controller, snapshot);
-        controller.getGameProfile().getProperties().removeAll("textures");
-        ListTag originalTextures = snapshot.getList("skinTextures", 10);
-        for (int i = 0; i < originalTextures.size(); i++) {
-            CompoundTag texture = originalTextures.getCompound(i);
-            var property = texture.getBoolean("signed")
-                    ? new com.mojang.authlib.properties.Property("textures", texture.getString("value"), texture.getString("signature"))
-                    : new com.mojang.authlib.properties.Property("textures", texture.getString("value"));
-            controller.getGameProfile().getProperties().put("textures", property);
-        }
-        controller.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(java.util.List.of(controller.getUUID())));
-        controller.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
-                ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, controller));
-
-        var scoreboard = controller.serverLevel().getScoreboard();
-        PlayerTeam formTeam = scoreboard.getPlayerTeam("er_playerform");
-        if (formTeam != null) scoreboard.removePlayerFromTeam(controller.getScoreboardName(), formTeam);
-        String originalTeam = snapshot.getString("team");
-        PlayerTeam previousTeam = originalTeam.isEmpty() ? null : scoreboard.getPlayerTeam(originalTeam);
-        if (previousTeam != null) scoreboard.addPlayerToTeam(controller.getScoreboardName(), previousTeam);
-
-        try {
-            ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
-            if (target != null) restorePossessedTarget(target);
-        } catch (IllegalArgumentException ignored) {
-            // A malformed or stale target UUID must not prevent the controller from being released.
-        }
-
-        data.remove(POSSESSED);
-        data.remove(POSSESSION_DATA);
-        data.remove("evilrobots_possessed_player");
-        data.remove("evilrobots_player_form");
-        GameType originalMode = GameType.byId(snapshot.getInt("originalGameMode"));
-        controller.setGameMode(originalMode == null ? GameType.SPECTATOR : originalMode);
-    }
 
     @SubscribeEvent
     public static void onSpectatorRightClickRobot(PlayerInteractEvent.EntityInteract event) {
@@ -501,8 +254,7 @@ public class RobotCommands {
         if (event.getLevel().isClientSide || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSpectator()) return;
         if (!(event.getTarget() instanceof EvilRobotEntity robot)) return;
-        if (player.getPersistentData().getBoolean(POSSESSED)
-                || player.getPersistentData().getBoolean("evilrobots_player_form")) return;
+        if (player.getPersistentData().getBoolean(POSSESSED)) return;
 
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
@@ -585,6 +337,17 @@ public class RobotCommands {
         if (instance != null) instance.setBaseValue(value);
     }
 
+    private static void restoreInventory(ServerPlayer player, CompoundTag snapshot) {
+        player.getInventory().clearContent();
+        if (snapshot.contains("inventory", net.minecraft.nbt.Tag.TAG_LIST)) {
+            player.getInventory().load(snapshot.getList("inventory", net.minecraft.nbt.Tag.TAG_COMPOUND));
+        }
+        if (snapshot.contains("selectedSlot")) {
+            player.getInventory().selected = net.minecraft.util.Mth.clamp(snapshot.getInt("selectedSlot"), 0, 8);
+        }
+        player.getInventory().setChanged();
+    }
+
     private static void releaseRobot(ServerPlayer player) {
         var data = player.getPersistentData();
         if (!data.getBoolean(POSSESSED)) return;
@@ -643,108 +406,23 @@ public class RobotCommands {
         if (oldData.getBoolean(SAFE_MODE_TAG)) {
             newData.putBoolean(SAFE_MODE_TAG, true);
         }
-        if (!oldData.getBoolean("evilrobots_player_form") && !oldData.getBoolean(POSSESSED)) return;
+        if (!oldData.getBoolean(POSSESSED)) return;
 
-        newData.putBoolean(POSSESSED, oldData.getBoolean(POSSESSED));
-        newData.putBoolean("evilrobots_player_form", oldData.getBoolean("evilrobots_player_form"));
-        newData.putString("evilrobots_possessed_player", oldData.getString("evilrobots_possessed_player"));
+        newData.putBoolean(POSSESSED, true);
         newData.putString("evilrobots_robot_variant", oldData.getString("evilrobots_robot_variant"));
         if (oldData.contains(POSSESSION_DATA, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             newData.put(POSSESSION_DATA, oldData.getCompound(POSSESSION_DATA).copy());
         }
 
-        // If the controller dies, never leave the borrowed player trapped in Spectator.
-        if (oldData.getBoolean("evilrobots_player_form")) {
-            String targetId = oldData.getString("evilrobots_possessed_player");
-            try {
-                ServerPlayer target = original.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
-                if (target != null) restorePossessedTarget(target);
-            } catch (IllegalArgumentException ignored) {
-                // The target may be offline; its saved snapshot is restored on its next login.
-            }
-        }
+
     }
 
     @SubscribeEvent
-    public static void restorePossessedPlayerOnControllerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer controller)) return;
-        if (controller.getPersistentData().getBoolean("evilrobots_player_form")) {
-            releasePlayerPossession(controller);
-            return;
+    public static void restoreRobotFormOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && player.getPersistentData().getBoolean(POSSESSED)) {
+            releaseRobot(player);
         }
-        if (controller.getPersistentData().getBoolean(POSSESSED)) {
-            releaseRobot(controller);
-            return;
-        }
-        String targetId = controller.getPersistentData().getString("evilrobots_possessed_player");
-        if (targetId.isEmpty()) return;
-        try {
-            ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
-            if (target != null) restorePossessedTarget(target);
-        } catch (IllegalArgumentException ignored) {}
-    }
-
-    @SubscribeEvent
-    public static void restoreAfterTargetLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer target)) return;
-        var data = target.getPersistentData();
-        if (!data.getBoolean("evilrobots_possession_spectator")) return;
-
-        // Keep the target in Spectator while the controlling player is still online.
-        try {
-            java.util.UUID controllerId = java.util.UUID.fromString(data.getString("evilrobots_controlled_by"));
-            ServerPlayer controller = target.server.getPlayerList().getPlayer(controllerId);
-            if (controller != null
-                    && target.getUUID().toString().equals(controller.getPersistentData().getString("evilrobots_possessed_player"))) {
-                target.setGameMode(GameType.SPECTATOR);
-                return;
-            }
-        } catch (IllegalArgumentException ignored) {
-            // Invalid controller data is stale; restore the target below.
-        }
-        restorePossessedTarget(target);
-    }
-
-    private static void restoreControlledPlayer(ServerPlayer controller) {
-        String targetId = controller.getPersistentData().getString("evilrobots_possessed_player");
-        if (targetId.isEmpty()) return;
-        try {
-            ServerPlayer target = controller.server.getPlayerList().getPlayer(java.util.UUID.fromString(targetId));
-            if (target != null) restorePossessedTarget(target);
-        } catch (IllegalArgumentException ignored) {
-            // Clear stale controller references without interrupting server shutdown or restart.
-        }
-        if (!controller.getPersistentData().getString("evilrobots_possessed_player").isEmpty()) {
-            releasePlayerPossession(controller);
-        }
-        controller.getPersistentData().remove("evilrobots_possessed_player");
-        controller.getPersistentData().remove("evilrobots_target_was_creative");
-    }
-
-    private static void restorePossessedTarget(ServerPlayer target) {
-        var data = target.getPersistentData();
-        if (!data.getBoolean("evilrobots_possession_spectator")) return;
-        CompoundTag snapshot = data.getCompound("evilrobots_possession_target_snapshot");
-        if (!snapshot.isEmpty()) {
-            restorePlayerAttributes(target, snapshot);
-            target.setHealth(Math.max(1.0F, Math.min((float) snapshot.getDouble("health"), target.getMaxHealth())));
-            restoreInventory(target, snapshot);
-            target.getAbilities().mayfly = snapshot.getBoolean("mayfly");
-            target.getAbilities().flying = snapshot.getBoolean("flying") && snapshot.getBoolean("mayfly");
-            target.getAbilities().instabuild = snapshot.getBoolean("instabuild");
-            target.onUpdateAbilities();
-            restorePlayerPosition(target, snapshot);
-        }
-        int gameModeId = snapshot.contains("originalGameMode") ? snapshot.getInt("originalGameMode")
-                : (data.contains("evilrobots_original_gamemode") ? data.getInt("evilrobots_original_gamemode")
-                : (data.getBoolean("evilrobots_original_creative") ? GameType.CREATIVE.getId() : GameType.SURVIVAL.getId()));
-        GameType originalMode = GameType.byId(gameModeId);
-        target.setGameMode(originalMode == null ? GameType.SURVIVAL : originalMode);
-        data.remove("evilrobots_possession_spectator");
-        data.remove("evilrobots_original_creative");
-        data.remove("evilrobots_original_gamemode");
-        data.remove("evilrobots_controlled_by");
-        data.remove("evilrobots_possession_target_snapshot");
     }
 
     @SubscribeEvent
@@ -772,10 +450,7 @@ public class RobotCommands {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
-        if (player.getPersistentData().getBoolean("evilrobots_player_form")) {
-            releasePlayerPossession(player);
-            player.sendSystemMessage(Component.literal("§7Dönüşüm ölüm nedeniyle sona erdi; önceki envanterin ve özelliklerin geri yüklendi."));
-        } else if (player.getPersistentData().getBoolean(POSSESSED)) {
+        if (player.getPersistentData().getBoolean(POSSESSED)) {
             releaseRobot(player);
             player.sendSystemMessage(Component.literal("§7Robot formu ölüm nedeniyle sona erdi."));
         }
