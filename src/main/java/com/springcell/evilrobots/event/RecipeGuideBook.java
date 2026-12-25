@@ -15,8 +15,8 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RecipeGuideBook {
@@ -31,11 +31,10 @@ public final class RecipeGuideBook {
         if (persistent.getBoolean(RECEIVED_TAG)) return;
 
         var recipeManager = player.server.getRecipeManager();
-        List<Recipe<?>> modRecipes = recipeManager.getRecipeIds()
+        List<Recipe<?>> modRecipes = new ArrayList<>();
+        recipeManager.getRecipeIds()
                 .filter(id -> EvilRobots.MOD_ID.equals(id.getNamespace()))
-                .map(id -> recipeManager.byKey(id).orElse(null))
-                .filter(Objects::nonNull)
-                .toList();
+                .forEach(id -> recipeManager.byKey(id).ifPresent(modRecipes::add));
         player.awardRecipes(modRecipes);
 
         ItemStack book = createGuideBook();
