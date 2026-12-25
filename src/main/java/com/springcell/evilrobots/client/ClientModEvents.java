@@ -30,6 +30,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(EvilRobotRenderer.LAYER, EvilRobotRenderer::createLayer);
+        event.registerLayerDefinition(EvilRobotRenderer.SLIM_LAYER, EvilRobotRenderer::createSlimLayer);
         event.registerLayerDefinition(CookieGuardRenderer.LAYER, CookieGuardRenderer::createLayer);
         event.registerLayerDefinition(FurkanPrimeRenderer.LAYER, FurkanPrimeRenderer::createLayer);
         event.registerLayerDefinition(FurkanPrimeNpcRenderer.LAYER, FurkanPrimeNpcRenderer::createLayer);
