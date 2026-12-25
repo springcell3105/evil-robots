@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "evilrobots:item/robot_heads/springcell4216_head",
-    "skin": "evilrobots:item/robot_heads/springcell4216_head"
+    "particle": "evilrobots:entity/robots/springcell4216",
+    "skin": "evilrobots:entity/robots/springcell4216"
   },
   "elements": [
     {
