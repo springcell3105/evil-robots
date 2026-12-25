@@ -34,11 +34,10 @@ public final class PossessionPowersOverlay {
         if (team == null) return;
 
         String teamName = team.getName();
-        boolean playerForm = "er_playerform".equals(teamName);
-        if (!playerForm && !teamName.startsWith("er_")) return;
+        if (!teamName.startsWith("er_")) return;
 
-        String variant = playerForm ? "" : teamName.substring(3);
-        if (!playerForm && !ROBOT_VARIANTS.contains(variant)) return;
+        String variant = teamName.substring(3);
+        if (!ROBOT_VARIANTS.contains(variant)) return;
 
         var player = minecraft.player;
         boolean canFly = player.getAbilities().mayfly;
@@ -63,7 +62,7 @@ public final class PossessionPowersOverlay {
         graphics.fill(x, y, x + width, y + height, 0xB8101724);
         graphics.fill(x, y, x + width, y + 2, 0xFF36C5E8);
         graphics.drawString(minecraft.font,
-                playerForm ? "OYUNCU FORMU" : "ROBOT FORMU",
+                "ROBOT FORMU",
                 x + 6, y + 6, 0xFF70DDF5, false);
 
         int lineY = y + 19;

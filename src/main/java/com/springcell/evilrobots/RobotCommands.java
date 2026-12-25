@@ -484,8 +484,7 @@ public class RobotCommands {
         if (event.getLevel().isClientSide || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSpectator()) return;
         if (!(event.getTarget() instanceof EvilRobotEntity robot)) return;
-        if (player.getPersistentData().getBoolean(POSSESSED)
-                || player.getPersistentData().getBoolean("evilrobots_player_form")) return;
+        if (player.getPersistentData().getBoolean(POSSESSED)) return;
         // Spectator dönüşümü robot etkinleştirilmemiş olsa da çalışır.
         // Consume the interaction before removing the target entity.
         event.setCancellationResult(InteractionResult.SUCCESS);
