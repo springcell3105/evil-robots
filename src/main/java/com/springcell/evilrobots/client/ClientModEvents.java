@@ -23,6 +23,7 @@ public class ClientModEvents {
                 context -> new EvilRobotRenderer(context, "buyukpopeyes"));
         event.registerEntityRenderer(ModEntities.COOKIE_GUARD.get(), CookieGuardRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_BOMB.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.PORTAL_PEARL.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.FURKAN_PRIME.get(), FurkanPrimeRenderer::new);
         event.registerEntityRenderer(ModEntities.FURKAN_PRIME_NPC.get(), FurkanPrimeNpcRenderer::new);
     }
