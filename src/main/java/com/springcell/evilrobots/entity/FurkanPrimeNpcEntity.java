@@ -141,7 +141,7 @@ public class FurkanPrimeNpcEntity extends Monster {
             case 80 -> sayNearby(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.");
             case 160 -> {
                 sayNearby(server, "§2Furkan Prime: Bana katıl. Bu robot kafalarını ve çekirdeği senin için getirdim.");
-                sayNearby(server, "§eBu teklifi kabul edemezsin. Reddetmek için /decline yaz.");
+                sayNearby(server, "§eBu teklifi kabul edemezsin. Konuşmayı durdurmak için /declineprime yaz.");
                 com.springcell.evilrobots.TraitorSystem.beginFurkanOffer(player);
                 swing(InteractionHand.MAIN_HAND);
             }
