@@ -128,15 +128,7 @@ public class FurkanPrimeNpcEntity extends Monster {
 
         ServerPlayer player = server.getServer().getPlayerList().getPlayer(storyPlayer);
         if (player == null || !player.isAlive()) { discard(); return; }
-        if (com.springcell.evilrobots.TraitorSystem.hasDeclinedFurkanOffer(player)) {
-            discard();
-            return;
-        }
-
         String storyName = getStoryPlayerName(player);
-        if (dialogueTick == 239) {
-            com.springcell.evilrobots.TraitorSystem.clearFurkanOffer(player);
-        }
         dialogueTick++;
         if (dialogueTick == 1 || dialogueTick % 5 == 0) {
             entityData.set(DIALOGUE_PROGRESS, dialogueTick);
@@ -148,8 +140,7 @@ public class FurkanPrimeNpcEntity extends Monster {
             case 80 -> sayNearbyOnce(server, "§2Furkan Prime: Sana önemli bir teklifle geldim.", 2);
             case 160 -> {
                 sayNearbyOnce(server, "§2Furkan Prime: Bana katıl. Bu robot kafalarını ve çekirdeği senin için getirdim.", 4);
-                sayNearbyOnce(server, "§eBu teklifi kabul edemezsin. Konuşmayı durdurmak için /declineprime yaz.", 8);
-                com.springcell.evilrobots.TraitorSystem.beginFurkanOffer(player);
+                sayNearbyOnce(server, "§eKarar senin. Hediyelerimi kabul et ve hazırlan.", 8);
                 swing(InteractionHand.MAIN_HAND);
             }
             case 240 -> {
