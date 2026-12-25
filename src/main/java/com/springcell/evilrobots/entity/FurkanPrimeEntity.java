@@ -53,10 +53,10 @@ public class FurkanPrimeEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 1500.0D)
+                .add(Attributes.MAX_HEALTH, 3000.0D)
                 .add(Attributes.ATTACK_DAMAGE, 28.0D)
-                .add(Attributes.ARMOR, 40.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 20.0D)
+                .add(Attributes.ARMOR, 55.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 30.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.85D)
                 .add(Attributes.MOVEMENT_SPEED, 0.32D)
                 .add(Attributes.FLYING_SPEED, 0.55D)
@@ -210,7 +210,10 @@ public class FurkanPrimeEntity extends Monster {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        boolean damaged = super.hurt(source, amount);
+        // Cookie Explosive/TNT chains should pressure the boss, not delete him in a few hits.
+        float adjustedDamage = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
+                ? amount * 0.15F : amount;
+        boolean damaged = super.hurt(source, adjustedDamage);
         if (damaged && !level().isClientSide) {
             attacked = true;
             net.minecraft.world.entity.Entity attacker = source.getEntity();
@@ -229,8 +232,7 @@ public class FurkanPrimeEntity extends Monster {
     private boolean isEligibleBossPlayer(Player player) {
         var data = player.getPersistentData();
         return player.isAlive() && !player.isSpectator()
-                && !data.getBoolean("evilrobots_possessed")
-                && !data.getBoolean("evilrobots_safe_mode");
+                ;
     }
 
     private boolean isEligibleBossTarget(net.minecraft.world.entity.LivingEntity entity) {
