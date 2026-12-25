@@ -17,7 +17,7 @@ public class FurkanPrimeNpcRenderer extends HumanoidMobRenderer<FurkanPrimeNpcEn
             new ResourceLocation(EvilRobots.MOD_ID, "furkan_prime_npc"), "main");
 
     public FurkanPrimeNpcRenderer(EntityRendererProvider.Context context) {
-        super(context, new NpcModel(context.bakeLayer(LAYER)), 0.5F);
+        super(context, new PlayerModel<>(context.bakeLayer(LAYER), false), 0.5F);
     }
 
     public static class NpcModel extends PlayerModel<FurkanPrimeNpcEntity> {
