@@ -66,9 +66,9 @@ public final class FurkanPrimeArrival {
         double z = chosen.getZ() + Math.sin(angle) * distance;
         double y = chosen.getY() + 2.0D;
 
-        level.sendParticles(ParticleTypes.WARPED_SPORE, x, y + 1.0D, z, 120,
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y + 1.0D, z, 120,
                 1.1D, 1.5D, 1.1D, 0.18D);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y + 1.0D, z, 45,
+        level.sendParticles(ParticleTypes.WAX_ON, x, y + 1.0D, z, 45,
                 0.8D, 1.0D, 0.8D, 0.08D);
         FurkanPrimeNpcEntity npc = ModEntities.FURKAN_PRIME_NPC.get().create(level);
         if (npc == null) return;
