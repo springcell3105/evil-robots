@@ -34,9 +34,18 @@ public class RobotCommands {
                 .requires(source -> source.hasPermission(2) && source.getEntity() instanceof ServerPlayer)
                 .executes(context -> {
                     var source = context.getSource();
-                    ServerPlayer player = source.getPlayerOrException();
-                    var level = source.getLevel();
-                    if (FurkanPrimeArrival.hasSpawned(player.server)) {
+                    ServerPlayer commandPlayer = source.getPlayerOrException();
+                    var server = commandPlayer.server;
+                    var onlinePlayers = new java.util.ArrayList<>(server.getPlayerList().getPlayers());
+                    if (onlinePlayers.isEmpty()) {
+                        source.sendFailure(Component.literal("Çevrimiçi oyuncu bulunamadı."));
+                        return 0;
+                    }
+                    var candidates = new java.util.ArrayList<>(onlinePlayers);
+                    if (candidates.size() > 1) candidates.remove(commandPlayer);
+                    ServerPlayer player = candidates.get(server.getRandom().nextInt(candidates.size()));
+                    var level = (net.minecraft.server.level.ServerLevel) player.serverLevel();
+                    if (FurkanPrimeArrival.hasSpawned(server)) {
                         source.sendFailure(Component.literal("Furkan Prime NPC hikâyesi bu dünyada zaten bir kez başladı."));
                         return 0;
                     }
@@ -58,7 +67,7 @@ public class RobotCommands {
                         return 0;
                     }
                     FurkanPrimeArrival.markSpawned(player.server);
-                    source.sendSuccess(() -> Component.literal("§aFurkan Prime NPC çağrıldı! Hikâye başladı."), true);
+                    source.sendSuccess(() -> Component.literal("§aFurkan Prime NPC, " + player.getGameProfile().getName() + " adlı oyuncunun yanına çağrıldı! Hikâye başladı."), true);
                     return 1;
                 }));
 
