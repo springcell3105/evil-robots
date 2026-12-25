@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "evilrobots:item/signal_jammer"
-  }
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"evilrobots:item/emp_bomb"}}
