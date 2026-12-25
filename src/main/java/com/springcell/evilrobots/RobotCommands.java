@@ -200,6 +200,19 @@ public class RobotCommands {
                     context.getSource().sendSuccess(() -> Component.literal("§cEvil Robots saldırısı başladı!"), true);
                     return count;
                 }));
+        event.getDispatcher().register(Commands.literal("unpossess")
+                .requires(source -> source.getEntity() instanceof ServerPlayer)
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    if (!player.getPersistentData().getBoolean(POSSESSED)) {
+                        context.getSource().sendFailure(Component.literal("Şu anda robot formunda değilsin."));
+                        return 0;
+                    }
+                    releaseRobot(player);
+                    context.getSource().sendSuccess(() -> Component.literal("§aRobot formundan çıktın."), false);
+                    return 1;
+                }));
+
         event.getDispatcher().register(Commands.literal("restart")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
