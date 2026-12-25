@@ -6,6 +6,7 @@ import com.springcell.evilrobots.entity.EMPBombEntity;
 import com.springcell.evilrobots.entity.CookieGuardEntity;
 import com.springcell.evilrobots.entity.FurkanPrimeEntity;
 import com.springcell.evilrobots.entity.FurkanPrimeNpcEntity;
+import com.springcell.evilrobots.entity.PortalPearlEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -29,6 +30,9 @@ public class ModEntities {
     public static final RegistryObject<EntityType<CookieGuardEntity>> COOKIE_GUARD = ENTITY_TYPES.register("cookie_guard",
             () -> EntityType.Builder.of(CookieGuardEntity::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("cookie_guard"));
+    public static final RegistryObject<EntityType<PortalPearlEntity>> PORTAL_PEARL = ENTITY_TYPES.register("portal_pearl",
+            () -> EntityType.Builder.<PortalPearlEntity>of(PortalPearlEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).build("portal_pearl"));
     public static final RegistryObject<EntityType<EMPBombEntity>> EMP_BOMB = ENTITY_TYPES.register("emp_bomb",
             () -> EntityType.Builder.<EMPBombEntity>of(EMPBombEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).build("emp_bomb"));
