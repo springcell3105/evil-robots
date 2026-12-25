@@ -24,7 +24,7 @@ public class FurkanPrimeNpcRenderer extends HumanoidMobRenderer<FurkanPrimeNpcEn
             super(root, false);
             // Keep the base torso and every vanilla skin overlay visible.
             head.visible = hat.visible = true;
-            body.visible = bodyWear.visible = true;
+            body.visible = jacket.visible = true;
             rightArm.visible = rightSleeve.visible = true;
             leftArm.visible = leftSleeve.visible = true;
             rightLeg.visible = rightPants.visible = true;
@@ -49,7 +49,7 @@ public class FurkanPrimeNpcRenderer extends HumanoidMobRenderer<FurkanPrimeNpcEn
 
             // Explicitly synchronize the second skin layer with the posed base parts.
             hat.copyFrom(head);
-            bodyWear.copyFrom(body);
+            jacket.copyFrom(body);
             rightSleeve.copyFrom(rightArm);
             leftSleeve.copyFrom(leftArm);
             rightPants.copyFrom(rightLeg);
