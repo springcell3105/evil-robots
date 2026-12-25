@@ -10,12 +10,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.WrittenBookItem;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
+import java.util.Objects;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RecipeGuideBook {
@@ -29,8 +30,11 @@ public final class RecipeGuideBook {
         CompoundTag persistent = player.getPersistentData();
         if (persistent.getBoolean(RECEIVED_TAG)) return;
 
-        List<RecipeHolder<?>> modRecipes = player.server.getRecipeManager().getRecipes().stream()
-                .filter(recipe -> EvilRobots.MOD_ID.equals(recipe.id().getNamespace()))
+        var recipeManager = player.server.getRecipeManager();
+        List<Recipe<?>> modRecipes = recipeManager.getRecipeIds().stream()
+                .filter(id -> EvilRobots.MOD_ID.equals(id.getNamespace()))
+                .map(id -> recipeManager.byKey(id).orElse(null))
+                .filter(Objects::nonNull)
                 .toList();
         player.awardRecipes(modRecipes);
 
