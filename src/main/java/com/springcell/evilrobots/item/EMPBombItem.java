@@ -22,14 +22,15 @@ public class EMPBombItem extends Item {
                 bomb.setPos(player.getX(), player.getEyeY() - 0.1D, player.getZ());
                 bomb.setOwner(player);
                 bomb.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.15F, 0.6F);
-                level.addFreshEntity(bomb);
-                level.playSound(null, player.blockPosition(),
-                        net.minecraft.sounds.SoundEvents.SNOWBALL_THROW,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 0.65F);
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
+                if (level.addFreshEntity(bomb)) {
+                    level.playSound(null, player.blockPosition(),
+                            net.minecraft.sounds.SoundEvents.SNOWBALL_THROW,
+                            net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 0.65F);
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    player.getCooldowns().addCooldown(this, 20);
                 }
-                player.getCooldowns().addCooldown(this, 20);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
