@@ -18,17 +18,28 @@ import net.minecraft.resources.ResourceLocation;
 public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, PlayerModel<EvilRobotEntity>> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
             new ResourceLocation(EvilRobots.MOD_ID, "evil_robot"), "main");
+    public static final ModelLayerLocation SLIM_LAYER = new ModelLayerLocation(
+            new ResourceLocation(EvilRobots.MOD_ID, "evil_robot_slim"), "main");
 
     private final ResourceLocation texture;
 
     public EvilRobotRenderer(EntityRendererProvider.Context context, String robotTexture) {
-        super(context, new PlayerModel<>(context.bakeLayer(LAYER), false), 0.5F);
+        super(context, createModel(context, robotTexture), 0.5F);
         this.texture = new ResourceLocation(EvilRobots.MOD_ID,
                 "textures/entity/robots/" + robotTexture + ".png");
     }
 
+    private static PlayerModel<EvilRobotEntity> createModel(EntityRendererProvider.Context context, String id) {
+        boolean slim = "springcell4216".equals(id) || "buyukpopeyes".equals(id);
+        return new PlayerModel<>(context.bakeLayer(slim ? SLIM_LAYER : LAYER), slim);
+    }
+
     public static LayerDefinition createLayer() {
         return LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64);
+    }
+
+    public static LayerDefinition createSlimLayer() {
+        return LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, true), 64, 64);
     }
 
     @Override
