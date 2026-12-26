@@ -30,7 +30,7 @@ public class CookieGuardEntity extends Monster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 900.0D)
-                .add(Attributes.ATTACK_DAMAGE, 100.0D)
+                .add(Attributes.ATTACK_DAMAGE, 40.0D)
                 .add(Attributes.ARMOR, 60.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 30.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
@@ -71,7 +71,7 @@ public class CookieGuardEntity extends Monster {
             // instantly trigger primed TNT within 25 blocks of the blast.
             if (distanceToSqr(target) <= 32.0D * 32.0D && cookieBlastCooldown == 0) {
                 detonateCookieBlast(target);
-                cookieBlastCooldown = 60;
+                cookieBlastCooldown = 100;
             }
 
             if (distanceToSqr(target) <= 3.6D * 3.6D) {
@@ -101,7 +101,7 @@ public class CookieGuardEntity extends Monster {
             if (tnt.isAlive()) tnt.setFuse(0);
         }
         level().explode(this, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                2.5F, Level.ExplosionInteraction.TNT);
+                1.5F, Level.ExplosionInteraction.TNT);
     }
 
     private boolean isEnemy(Monster mob) {
