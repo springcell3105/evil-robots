@@ -207,6 +207,8 @@ public class EvilRobotEntity extends Monster {
             }
         }
 
+        maintainCombatSystems();
+
         // Hunt kapalıyken hedef seçilmesini veya yarım kalmış saldırıların sürmesini engelle.
         if (!huntEnabled || !malfunctioned) {
             flightTicks = 0;
@@ -427,10 +429,41 @@ public class EvilRobotEntity extends Monster {
                 getZ() + direction.z * 0.9D);
         if (level().addFreshEntity(fireball)) {
             // At most one emergency fireball every 20 seconds per robot.
-            fireballCooldown = 400;
+            fireballCooldown = 100;
             blockedProgressTicks = 0;
             playSound(net.minecraft.sounds.SoundEvents.BLAZE_SHOOT, 1.0F,
                     0.75F + random.nextFloat() * 0.2F);
+        }
+    }
+
+    /**
+     * Upgrade robots that were already present in a world before balance changes,
+     * and keep damaged active robots from slowly dying to incidental combat attrition.
+     */
+    private void maintainCombatSystems() {
+        var maxHealth = getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null && maxHealth.getBaseValue() < 500.0D) {
+            maxHealth.setBaseValue(500.0D);
+            setHealth(500.0F);
+        }
+        var attack = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null && attack.getBaseValue() < 30.0D) attack.setBaseValue(30.0D);
+        var armor = getAttribute(Attributes.ARMOR);
+        if (armor != null && armor.getBaseValue() < 24.0D) armor.setBaseValue(24.0D);
+        var toughness = getAttribute(Attributes.ARMOR_TOUGHNESS);
+        if (toughness != null && toughness.getBaseValue() < 16.0D) toughness.setBaseValue(16.0D);
+        var knockback = getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (knockback != null && knockback.getBaseValue() < 0.9D) knockback.setBaseValue(0.9D);
+        var movement = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (movement != null && movement.getBaseValue() < 0.85D) movement.setBaseValue(0.85D);
+        var flying = getAttribute(Attributes.FLYING_SPEED);
+        if (flying != null && flying.getBaseValue() < 1.8D) flying.setBaseValue(1.8D);
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null && follow.getBaseValue() < 1024.0D) follow.setBaseValue(1024.0D);
+
+        // Active robots regenerate 2 HP each second during a hunt.
+        if (malfunctioned && tickCount % 20 == 0 && getHealth() < getMaxHealth()) {
+            heal(2.0F);
         }
     }
 
@@ -522,9 +555,10 @@ public class EvilRobotEntity extends Monster {
             if (getPersistentData().hasUUID("evilrobots_assigned_target")) {
                 ServerPlayer remembered = playerList.getPlayer(
                         getPersistentData().getUUID("evilrobots_assigned_target"));
-                // Never switch to another player just because the assigned target died or logged out.
-                // The same UUID is picked up again when that player respawns/rejoins.
-                return remembered != null && isEligibleTarget(remembered) ? remembered : null;
+                // Keep the assigned player as the first priority while online and alive.
+                // If they are offline/dead, fall through and hunt another eligible online player
+                // instead of standing idle; the assigned UUID is retained for their return.
+                if (remembered != null && isEligibleTarget(remembered)) return remembered;
             }
             ServerPlayer globalPreferred = playerList.getPlayerByName(preferredName);
             if (globalPreferred != null) {
