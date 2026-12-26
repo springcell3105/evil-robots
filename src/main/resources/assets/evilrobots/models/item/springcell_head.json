@@ -18,18 +18,18 @@
       "faces": {
         "north": {
           "uv": [
-            2,
             8,
-            4,
+            8,
+            16,
             16
           ],
           "texture": "#skin"
         },
         "south": {
           "uv": [
-            6,
+            24,
             8,
-            8,
+            32,
             16
           ],
           "texture": "#skin"
@@ -38,34 +38,34 @@
           "uv": [
             0,
             8,
-            2,
+            8,
             16
           ],
           "texture": "#skin"
         },
         "west": {
           "uv": [
-            4,
+            16,
             8,
-            6,
+            24,
             16
           ],
           "texture": "#skin"
         },
         "up": {
           "uv": [
-            2,
+            8,
             0,
-            4,
+            16,
             8
           ],
           "texture": "#skin"
         },
         "down": {
           "uv": [
-            4,
+            16,
             0,
-            6,
+            24,
             8
           ],
           "texture": "#skin"
@@ -86,54 +86,54 @@
       "faces": {
         "north": {
           "uv": [
-            10,
+            40,
             8,
-            12,
+            48,
             16
           ],
           "texture": "#skin"
         },
         "south": {
           "uv": [
-            14,
+            56,
             8,
-            16,
+            64,
             16
           ],
           "texture": "#skin"
         },
         "east": {
           "uv": [
+            32,
             8,
-            8,
-            10,
+            40,
             16
           ],
           "texture": "#skin"
         },
         "west": {
           "uv": [
-            12,
+            48,
             8,
-            14,
+            56,
             16
           ],
           "texture": "#skin"
         },
         "up": {
           "uv": [
-            10,
+            40,
             0,
-            12,
+            48,
             8
           ],
           "texture": "#skin"
         },
         "down": {
           "uv": [
-            12,
+            48,
             0,
-            14,
+            56,
             8
           ],
           "texture": "#skin"
