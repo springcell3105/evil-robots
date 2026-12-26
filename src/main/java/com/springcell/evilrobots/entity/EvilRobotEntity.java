@@ -60,6 +60,7 @@ public class EvilRobotEntity extends Monster {
     private int shieldCooldown;
     private int pearlCooldown;
     private int shieldUseTicks;
+    private int shieldThreatTicks;
     private int terrainActionCooldown;
     private int bridgeBuildCooldown;
     private int blockedProgressTicks;
@@ -117,6 +118,13 @@ public class EvilRobotEntity extends Monster {
         if (attacker == null || attacker == this) return false;
         if (attacker instanceof net.minecraft.world.entity.projectile.Projectile projectile
                 && projectile.getOwner() == this) return false;
+        // Raise the shield only in response to an actual player attack (including
+        // player-fired projectiles), never merely because a player is nearby.
+        Entity playerAttacker = attacker;
+        if (playerAttacker instanceof net.minecraft.world.entity.projectile.Projectile projectile) {
+            playerAttacker = projectile.getOwner();
+        }
+        if (playerAttacker instanceof Player) shieldThreatTicks = 100;
         return super.hurt(source, amount);
     }
 
@@ -164,6 +172,7 @@ public class EvilRobotEntity extends Monster {
         if (bowCooldown > 0) bowCooldown--;
         if (fishingRodCooldown > 0) fishingRodCooldown--;
         if (shieldCooldown > 0) shieldCooldown--;
+        if (shieldThreatTicks > 0) shieldThreatTicks--;
         if (pearlCooldown > 0) pearlCooldown--;
         if (shieldUseTicks > 0 && --shieldUseTicks == 0) stopUsingItem();
         if (empDisabledTicks > 0) {
@@ -455,10 +464,10 @@ public class EvilRobotEntity extends Monster {
         Vec3 toTarget = target.getEyePosition().subtract(getEyePosition());
         boolean clearShot = hasLineOfSight(target);
 
-        // Ender pearls are reserved for a substantial gap or a target far above.
-        // Never throw while already close, across dimensions, or into a nearby void.
-        if (pearlCooldown == 0 && ((distance > 24.0D && distance < 64.0D)
-                || (vertical > 12.0D && distance < 48.0D))
+        // Tactical items are backups: robots normally close the gap and melee.
+        // Ender pearls are an uncommon catch-up option for a very large gap.
+        if (pearlCooldown == 0 && ((distance > 42.0D && distance < 64.0D)
+                || (vertical > 24.0D && distance < 48.0D))
                 && clearShot && onGround()) {
             ThrownEnderpearl pearl = new ThrownEnderpearl(level(), this);
             pearl.setPos(getX(), getY() + getBbHeight() * 0.65D, getZ());
@@ -471,9 +480,9 @@ public class EvilRobotEntity extends Monster {
             }
         }
 
-        // Bow: use only at medium range with a clear line and a moving/retreating target.
-        if (bowCooldown == 0 && distance >= 9.0D && distance <= 30.0D
-                && clearShot && target.getDeltaMovement().horizontalDistanceSqr() > 0.012D) {
+        // Bow is a rare fallback at longer range, only if the player is retreating.
+        if (bowCooldown == 0 && distance >= 18.0D && distance <= 30.0D
+                && clearShot && target.getDeltaMovement().dot(toTarget.normalize()) > 0.12D) {
             Arrow arrow = new Arrow(level(), this);
             arrow.setPos(getX(), getY() + getBbHeight() * 0.72D, getZ());
             Vec3 aim = target.getEyePosition().add(target.getDeltaMovement().scale(5.0D))
@@ -485,10 +494,10 @@ public class EvilRobotEntity extends Monster {
             }
         }
 
-        // Fishing rod: only cast at a nearby player actively moving away.
-        // The bobber is real; a short tug represents the line pulling the target.
-        if (fishingRodCooldown == 0 && distance >= 5.0D && distance <= 14.0D
-                && clearShot && target.getDeltaMovement().dot(toTarget.normalize()) > 0.08D) {
+        // Fishing rod is an occasional escape-prevention tool, not a main attack.
+        // Only use it when a nearby player is clearly retreating.
+        if (fishingRodCooldown == 0 && distance >= 9.0D && distance <= 13.0D
+                && clearShot && target.getDeltaMovement().dot(toTarget.normalize()) > 0.18D) {
             FishingHook hook = EntityType.FISHING_BOBBER.create(level());
             if (hook != null) {
                 hook.setOwner(this);
@@ -504,12 +513,14 @@ public class EvilRobotEntity extends Monster {
             }
         }
 
-        // Shield only when a nearby target is facing the robot; do not waste it while approaching.
-        if (shieldCooldown == 0 && distance <= 5.5D && target.hasLineOfSight(this)
-                && target.getLookAngle().dot(position().subtract(target.position()).normalize()) > 0.55D
-                && !isUsingItem()) {
+        // Shield only after the robot has actually been hit by a player.
+        // It never raises the shield just because a player is approaching.
+        if (shieldCooldown == 0 && shieldThreatTicks > 0
+                && distance <= 7.0D && target.hasLineOfSight(this) && !isUsingItem()) {
             setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            getLookControl().setLookAt(target, 30.0F, 30.0F);
             startUsingItem(InteractionHand.OFF_HAND);
+            shieldThreatTicks = 0;
             shieldUseTicks = 40;
             shieldCooldown = 3600;
         }
