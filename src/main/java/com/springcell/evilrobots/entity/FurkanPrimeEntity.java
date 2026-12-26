@@ -156,7 +156,8 @@ public class FurkanPrimeEntity extends Monster {
             return;
         }
 
-        if (getTarget() instanceof net.minecraft.world.entity.LivingEntity target && target.isAlive()
+        net.minecraft.world.entity.LivingEntity target = getTarget();
+        if (target != null && target.isAlive()
                 && distanceToSqr(target) <= 16.0D * 16.0D && specialAttackCooldown == 0) {
             specialAttackCooldown = getBossPhase() == 3 ? 75 : 110;
             specialAttackCharge = getBossPhase() == 3 ? 12 : 18;
