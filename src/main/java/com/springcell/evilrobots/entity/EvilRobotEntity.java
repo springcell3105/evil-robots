@@ -546,16 +546,21 @@ public class EvilRobotEntity extends Monster {
     private boolean hasWideGapAhead(Player target, Vec3 direction) {
         if (!onGround() || !target.onGround()
                 || Math.abs(target.getY() - getY()) > 3.0D) return false;
+        int consecutiveGapBlocks = 0;
         for (int step = 1; step <= 4; step++) {
             BlockPos foot = BlockPos.containing(getX() + direction.x * step,
                     getY() - 0.1D, getZ() + direction.z * step);
             BlockPos support = foot.below();
             BlockState supportState = level().getBlockState(support);
-            if (!supportState.isAir() && !supportState.getCollisionShape(level(), support).isEmpty()) {
-                return step >= 3;
+            boolean supported = !supportState.isAir()
+                    && !supportState.getCollisionShape(level(), support).isEmpty();
+            if (supported) {
+                if (consecutiveGapBlocks > 0) return consecutiveGapBlocks >= 3;
+            } else {
+                consecutiveGapBlocks++;
             }
         }
-        return true;
+        return consecutiveGapBlocks >= 3;
     }
 
     private void performTerrainActions(Player target) {
@@ -595,7 +600,7 @@ public class EvilRobotEntity extends Monster {
                         getY() - 0.1D, getZ() + direction.z * step);
                 BlockPos support = foot.below();
                 BlockState supportState = serverLevel.getBlockState(support);
-                if (!supportState.isAir() && !supportState.canBeReplaced()) continue;
+                if (!supportState.isAir()) continue;
                 if (!supportState.getFluidState().isEmpty()
                         || serverLevel.getBlockEntity(support) != null
                         || !serverLevel.getWorldBorder().isWithinBounds(support)
