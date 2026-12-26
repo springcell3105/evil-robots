@@ -7,6 +7,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -22,11 +23,12 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
 
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class PortalManager {
-    private static final DustParticleOptions GREEN_PORTAL = new DustParticleOptions(0.05F, 1.0F, 0.12F, 1.35F);
+    private static final DustParticleOptions GREEN_PORTAL = new DustParticleOptions(new Vector3f(0.05F, 1.0F, 0.12F), 1.35F);
     private static final String DATA_NAME = "evilrobots_portals";
 
     private PortalManager() {}
@@ -129,12 +131,12 @@ public final class PortalManager {
         for (int i = 0; i <= endpoint.height * 4; i++) {
             double yy = y - endpoint.height / 2.0D + i * 0.25D;
             level.sendParticles(GREEN_PORTAL, x - endpoint.width / 2.0D, yy, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
-            level.sendParticles(ParticleTypes.PORTAL, x + endpoint.width / 2.0D, yy, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
+            level.sendParticles(GREEN_PORTAL, x + endpoint.width / 2.0D, yy, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
         }
         for (int i = 0; i <= endpoint.width * 4; i++) {
             double xx = x - endpoint.width / 2.0D + i * 0.25D;
-            level.sendParticles(ParticleTypes.PORTAL, xx, y - endpoint.height / 2.0D, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
-            level.sendParticles(ParticleTypes.PORTAL, xx, y + endpoint.height / 2.0D, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
+            level.sendParticles(GREEN_PORTAL, xx, y - endpoint.height / 2.0D, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
+            level.sendParticles(GREEN_PORTAL, xx, y + endpoint.height / 2.0D, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
         }
     }
 
