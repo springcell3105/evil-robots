@@ -32,7 +32,7 @@ public final class FurkanRandomChatReaction {
 
                 level.getServer().getPlayerList().broadcastSystemMessage(
                         net.minecraft.network.chat.Component.literal(
-                                "<" + robot.getRobotNameForDialogue() + "> ne gülüyon koreli tahtani sikerim"),
+                                "<Furkan2460> ne gülüyon koreli tahtani sikerim"),
                         false);
                 return;
             }
