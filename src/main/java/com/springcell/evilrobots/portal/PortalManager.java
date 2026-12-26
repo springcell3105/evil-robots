@@ -6,7 +6,7 @@ import com.springcell.evilrobots.EvilRobots;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = EvilRobots.MOD_ID)
 public final class PortalManager {
+    private static final DustParticleOptions GREEN_PORTAL = new DustParticleOptions(0.05F, 1.0F, 0.12F, 1.35F);
     private static final String DATA_NAME = "evilrobots_portals";
 
     private PortalManager() {}
@@ -127,7 +128,7 @@ public final class PortalManager {
         double z = endpoint.pos.getZ() + 0.5D;
         for (int i = 0; i <= endpoint.height * 4; i++) {
             double yy = y - endpoint.height / 2.0D + i * 0.25D;
-            level.sendParticles(ParticleTypes.PORTAL, x - endpoint.width / 2.0D, yy, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
+            level.sendParticles(GREEN_PORTAL, x - endpoint.width / 2.0D, yy, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
             level.sendParticles(ParticleTypes.PORTAL, x + endpoint.width / 2.0D, yy, z, 2, 0.05D, 0.05D, 0.05D, 0.02D);
         }
         for (int i = 0; i <= endpoint.width * 4; i++) {
