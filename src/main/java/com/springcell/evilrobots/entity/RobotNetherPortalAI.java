@@ -68,7 +68,13 @@ public final class RobotNetherPortalAI {
         } else {
             collectFromNearbyContainers(robot, level, data);
             data.putInt("evilrobots_portal_scan_cooldown", 100);
-            if (data.getInt(OBSIDIAN) < 10) mineNearbyObsidian(robot, level, data);
+            if (data.getInt(OBSIDIAN) < 10 && !data.getBoolean("evilrobots_portal_mining")) {
+                mineNearbyObsidian(robot, level, data);
+            }
+        }
+        // Mining progress advances every tick, not just on the slower chest-scan interval.
+        if (data.getInt(OBSIDIAN) < 10 && data.getBoolean("evilrobots_portal_mining")) {
+            mineNearbyObsidian(robot, level, data);
         }
 
         if (data.getInt(OBSIDIAN) >= 10 && data.getBoolean(FLINT)) {
@@ -246,7 +252,7 @@ public final class RobotNetherPortalAI {
                 .setValue(NetherPortalBlock.AXIS, Direction.Axis.X);
         for (int x = 0; x <= 1; x++) {
             for (int y = 1; y <= 3; y++) {
-                level.setBlock(base.offset(x, y, 0), portal, 3);
+                level.setBlock(base.offset(x, y, 0), portal, 18);
             }
         }
         return true;
