@@ -45,6 +45,7 @@ public class EvilRobotEntity extends Monster {
     private boolean nadakhanFearActive;
     private int empDisabledTicks;
     private int flightTicks;
+    private int flightCooldownTicks;
     private int fireballCooldown;
     private int terrainActionCooldown;
     private int robotDialogueCooldownTicks = -1;
@@ -264,40 +265,67 @@ public class EvilRobotEntity extends Monster {
         usingFlightNavigation = flying;
     }
 
-    // Robotlar normalde yürür; yalnızca hedefe yetişirken veya düşüşten kaçarken uçar.
+    // Robotlar çoğunlukla yürür; uçuş kısa süreli ve yalnızca gerçekten gerektiğinde kullanılır.
     private void updateFlightMode() {
-        // Acil düşüş kontrolü her tick çalışır; diğer uçuş kararları 5 tick'te bir alınır.
+        if (flightCooldownTicks > 0) flightCooldownTicks--;
+
+        // Düşerken yere çakılma tehlikesi varsa bekleme süresini yok say.
         boolean fallingDangerously = !onGround()
                 && getDeltaMovement().y < -0.35D
                 && fallDistance >= 3.0F;
         if (fallingDangerously) {
-            flightTicks = Math.max(flightTicks, 40);
+            flightTicks = Math.max(flightTicks, 30);
             setNoGravity(true);
             setFlightNavigation(true);
             return;
         }
 
-        // Uçuş süresini her tick azaltarak karar aralığının uçuşu uzatmasını önle.
-        if (tickCount % 5 != 0) {
-            if (flightTicks > 0) flightTicks--;
-            setNoGravity(flightTicks > 0);
-            setFlightNavigation(flightTicks > 0);
+        if (flightTicks > 0) {
+            flightTicks--;
+            setNoGravity(true);
+            setFlightNavigation(true);
+            if (flightTicks == 0) {
+                flightCooldownTicks = Math.max(flightCooldownTicks, 100);
+                setNoGravity(false);
+                setFlightNavigation(false);
+            }
             return;
         }
 
-        Player target = getTarget() instanceof Player player && isEligibleTarget(player) ? player : null;
-        boolean needsToReachTarget = target != null
-                && (distanceToSqr(target) > 14.0D * 14.0D
-                    || target.getY() > getY() + 3.5D);
+        setNoGravity(false);
+        setFlightNavigation(false);
+        if (tickCount % 10 != 0 || flightCooldownTicks > 0) return;
 
-        if (needsToReachTarget) {
-            flightTicks = 20;
-        } else if (flightTicks > 0) {
-            flightTicks--;
+        Player target = getTarget() instanceof Player player && isEligibleTarget(player) ? player : null;
+        if (target == null) return;
+
+        double horizontalDistance = Math.sqrt(distanceToSqr(target)
+                - Math.pow(target.getY() - getY(), 2.0D));
+        double verticalDifference = target.getY() - getY();
+
+        // Kısa mesafede yürümeyi ve boşlukları blokla geçmeyi tercih et.
+        // Uçuşu yalnızca uzun mesafe, belirgin yükseklik farkı veya önündeki yüksek engel için başlat.
+        Vec3 toward = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+        boolean tallObstacle = false;
+        if (toward.lengthSqr() > 0.01D) {
+            Vec3 direction = toward.normalize();
+            BlockPos ahead = BlockPos.containing(getX() + direction.x * 1.6D,
+                    getY() + 0.1D, getZ() + direction.z * 1.6D);
+            BlockState feetBlock = level().getBlockState(ahead);
+            BlockState headBlock = level().getBlockState(ahead.above());
+            tallObstacle = !feetBlock.isAir() && !feetBlock.getCollisionShape(level(), ahead).isEmpty()
+                    && !headBlock.isAir() && !headBlock.getCollisionShape(level(), ahead.above()).isEmpty();
         }
 
-        setNoGravity(flightTicks > 0);
-        setFlightNavigation(flightTicks > 0);
+        boolean needsFlight = horizontalDistance > 30.0D
+                || verticalDifference > 5.0D
+                || verticalDifference < -8.0D
+                || tallObstacle;
+        if (needsFlight) {
+            flightTicks = 30;
+            setNoGravity(true);
+            setFlightNavigation(true);
+        }
     }
 
     private void tryFireballAttack() {
