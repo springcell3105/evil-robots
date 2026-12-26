@@ -108,12 +108,8 @@ public class FurkanPrimeEntity extends Monster {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
-        if (!EvilRobotEntity.isHuntEnabled()) {
-            setTarget(null);
-            getNavigation().stop();
-            setDeltaMovement(Vec3.ZERO);
-            return;
-        }
+        // Furkan Prime is an independent boss: robot /start and /stop commands
+        // must not disable his target selection or combat AI.
 
         updateBossPhase();
         if (getTarget() != null) attacked = true;
@@ -218,7 +214,7 @@ public class FurkanPrimeEntity extends Monster {
             net.minecraft.world.entity.Entity attacker = source.getEntity();
             if (!(attacker instanceof Player)) attacker = source.getDirectEntity();
             if (attacker instanceof net.minecraft.world.entity.LivingEntity living
-                    && isEligibleBossTarget(living) && EvilRobotEntity.isHuntEnabled()) {
+                    && isEligibleBossTarget(living)) {
                 setTarget(living);
                 setLastHurtByMob(living);
             }
