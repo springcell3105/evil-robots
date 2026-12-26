@@ -95,7 +95,13 @@ public class FurkanPrimeEntity extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3D, false) {
+            @Override
+            protected int getAttackInterval() {
+                // Faster, decisive punches instead of the default slow mob cadence.
+                return 8;
+            }
+        });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         // Hunt every living creature except the Evil Robots faction.
@@ -172,7 +178,7 @@ public class FurkanPrimeEntity extends Monster {
 
             // Shockwave is a situational area attack, not the boss's default attack.
             // Let melee handle close combat and reserve the blast for mid-range.
-            if (distance <= 9.0D * 9.0D && distance > 3.5D * 3.5D
+            if (distance <= 9.0D * 9.0D && distance > 4.5D * 4.5D
                     && specialAttackCooldown == 0) {
                 specialAttackCooldown = getBossPhase() == 3 ? 100 : getBossPhase() == 2 ? 150 : 200;
                 specialAttackCharge = getBossPhase() == 3 ? 8 : 12;
