@@ -57,6 +57,13 @@ public class FurkanPrimeRenderer extends HumanoidMobRenderer<FurkanPrimeEntity, 
             rightArm.xRot += charge * 0.95F;
             leftArm.xRot += charge * 0.95F;
             head.xRot += Mth.sin(phase * 0.5F) * 0.025F;
+
+            // PlayerModel copies its outer layers during super.setupAnim(),
+            // before the boss-specific pose above. Sync them after all pose edits.
+            rightSleeve.copyFrom(rightArm);
+            leftSleeve.copyFrom(leftArm);
+            rightPants.copyFrom(rightLeg);
+            leftPants.copyFrom(leftLeg);
         }
     }
 
