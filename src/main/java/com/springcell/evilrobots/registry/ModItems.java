@@ -29,6 +29,8 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> ROBOT_CORE = ITEMS.register("robot_core",
             () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> GREEN_CORE = ITEMS.register("green_core",
+            () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> ENERGY_BLASTER = ITEMS.register("energy_blaster",
             () -> new com.springcell.evilrobots.item.EnergyBlasterItem(new Item.Properties()));
     public static final RegistryObject<Item> SHOCK_BLADE = ITEMS.register("shock_blade",

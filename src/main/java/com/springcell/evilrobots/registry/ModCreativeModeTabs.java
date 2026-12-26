@@ -43,6 +43,7 @@ public class ModCreativeModeTabs {
                     .icon(() -> new ItemStack(ModItems.ROBOT_CORE.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.ROBOT_CORE.get());
+                        output.accept(ModItems.GREEN_CORE.get());
                         output.accept(ModItems.COOKIE_GUARD.get());
                         output.accept(ModItems.ROBOT_PARTS.get());
                         output.accept(ModItems.SPRINGCELL_ROBOT.get());

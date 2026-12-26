@@ -1,10 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" R ", "PCP", " R "],
+  "pattern": [
+    " G ",
+    "PCP",
+    " G "
+  ],
   "key": {
-    "R": { "item": "evilrobots:robot_core" },
-    "P": { "item": "evilrobots:robot_parts" },
-    "C": { "item": "evilrobots:cookie_explosive" }
+    "G": {
+      "item": "evilrobots:green_core"
+    },
+    "P": {
+      "item": "evilrobots:robot_parts"
+    },
+    "C": {
+      "item": "evilrobots:cookie_explosive"
+    }
   },
-  "result": { "item": "evilrobots:cookie_guard", "count": 1 }
+  "result": {
+    "item": "evilrobots:cookie_guard",
+    "count": 1
+  }
 }
