@@ -1,11 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["EPE", "OCO", "EPE"],
+  "pattern": ["AOA", "OEO", "AOA"],
   "key": {
-    "E": {"item": "minecraft:ender_pearl"},
-    "P": {"item": "minecraft:ender_eye"},
+    "A": {"item": "minecraft:amethyst_block"},
     "O": {"item": "minecraft:obsidian"},
-    "C": {"item": "evilrobots:robot_core"}
+    "E": {"item": "minecraft:ender_pearl"}
   },
   "result": {"item": "evilrobots:prime_portal_key", "count": 1}
 }
