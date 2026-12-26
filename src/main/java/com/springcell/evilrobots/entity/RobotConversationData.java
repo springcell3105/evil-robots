@@ -29,6 +29,8 @@ public class RobotConversationData extends SavedData {
     private long itsseloRejoinGameTime;
     private long itsseloSecondEventGameTime;
     private long lastItsseloRollGameTime = Long.MIN_VALUE;
+    private boolean furkanRandomReplyPending;
+    private long furkanRandomReplyGameTime;
 
     public static RobotConversationData load(CompoundTag tag) {
         RobotConversationData data = new RobotConversationData();
@@ -43,6 +45,8 @@ public class RobotConversationData extends SavedData {
         data.itsseloRejoinGameTime = tag.getLong("ItsseloRejoinGameTime");
         data.itsseloSecondEventGameTime = tag.getLong("ItsseloSecondEventGameTime");
         data.lastItsseloRollGameTime = tag.getLong("LastItsseloRollGameTime");
+        data.furkanRandomReplyPending = tag.getBoolean("FurkanRandomReplyPending");
+        data.furkanRandomReplyGameTime = tag.getLong("FurkanRandomReplyGameTime");
         return data;
     }
 
@@ -59,11 +63,14 @@ public class RobotConversationData extends SavedData {
         tag.putLong("ItsseloRejoinGameTime", itsseloRejoinGameTime);
         tag.putLong("ItsseloSecondEventGameTime", itsseloSecondEventGameTime);
         tag.putLong("LastItsseloRollGameTime", lastItsseloRollGameTime);
+        tag.putBoolean("FurkanRandomReplyPending", furkanRandomReplyPending);
+        tag.putLong("FurkanRandomReplyGameTime", furkanRandomReplyGameTime);
         return tag;
     }
 
     public boolean tick(ServerLevel overworld) {
         long gameTime = overworld.getGameTime();
+        tickFurkanRandomReply(overworld, gameTime);
         tickItsseloReconnect(overworld, gameTime);
         if (finished) return gameTime == lastLineGameTime;
 
@@ -96,11 +103,33 @@ public class RobotConversationData extends SavedData {
         return !finished;
     }
 
+    public void scheduleFurkanRandomReply(ServerLevel level) {
+        furkanRandomReplyPending = true;
+        furkanRandomReplyGameTime = level.getServer().overworld().getGameTime() + 1L;
+        setDirty();
+    }
+
+    private void tickFurkanRandomReply(ServerLevel overworld, long gameTime) {
+        if (!furkanRandomReplyPending || gameTime < furkanRandomReplyGameTime) return;
+        overworld.getServer().getPlayerList().broadcastSystemMessage(
+                net.minecraft.network.chat.Component.literal(
+                        "<Furkan2460> ne gülüyon koreli tahtani sikerim"),
+                false);
+        furkanRandomReplyPending = false;
+        setDirty();
+    }
+
     private void tickItsseloReconnect(ServerLevel overworld, long gameTime) {
         var players = overworld.getServer().getPlayerList();
 
         if (itsseloWaitingToRejoin) {
             if (gameTime >= itsseloRejoinGameTime) {
+                players.broadcastSystemMessage(
+                        net.minecraft.network.chat.Component.translatable(
+                                "multiplayer.player.joined",
+                                net.minecraft.network.chat.Component.literal("itsselo2"))
+                                .withStyle(net.minecraft.ChatFormatting.YELLOW),
+                        false);
                 players.broadcastSystemMessage(
                         net.minecraft.network.chat.Component.literal(
                                 "<itsselo2> internet gitti beyler geldim"),
@@ -126,7 +155,10 @@ public class RobotConversationData extends SavedData {
                 && gameTime >= itsseloSecondEventGameTime;
         if ((firstEvent && overworld.getRandom().nextInt(36000) == 0) || rareSecondEvent) {
             players.broadcastSystemMessage(
-                    net.minecraft.network.chat.Component.literal("itsselo2 left the game"),
+                    net.minecraft.network.chat.Component.translatable(
+                            "multiplayer.player.left",
+                            net.minecraft.network.chat.Component.literal("itsselo2"))
+                            .withStyle(net.minecraft.ChatFormatting.YELLOW),
                     false);
             itsseloWaitingToRejoin = true;
             itsseloRejoinGameTime = gameTime + 40L;
