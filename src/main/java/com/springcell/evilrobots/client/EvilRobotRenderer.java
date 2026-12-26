@@ -25,8 +25,12 @@ public class EvilRobotRenderer extends HumanoidMobRenderer<EvilRobotEntity, Play
 
     public EvilRobotRenderer(EntityRendererProvider.Context context, String robotTexture) {
         super(context, createModel(context, robotTexture), 0.5F);
-        this.texture = new ResourceLocation(EvilRobots.MOD_ID,
-                "textures/entity/robots/" + robotTexture + ".png");
+        // Springcell's entity skin uses the exact same 64x64 player-skin texture as
+        // its dropped head item, keeping the face and outer head layer identical.
+        String texturePath = "springcell4216".equals(robotTexture)
+                ? "textures/item/robot_heads/springcell4216_head.png"
+                : "textures/entity/robots/" + robotTexture + ".png";
+        this.texture = new ResourceLocation(EvilRobots.MOD_ID, texturePath);
     }
 
     private static PlayerModel<EvilRobotEntity> createModel(EntityRendererProvider.Context context, String id) {
