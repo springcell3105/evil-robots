@@ -143,6 +143,8 @@ public class FurkanPrimeNpcEntity extends Monster {
                 sayNearbyOnce(server, "§eKarar senin. Hediyelerimi kabul et ve hazırlan.", 8);
                 swing(InteractionHand.MAIN_HAND);
             }
+            case 200 -> sayNearbyOnce(server,
+                    "§f" + storyName + ": Hayır. Senin teklifini kabul etmiyorum.", 128);
             case 240 -> {
                 sayNearbyOnce(server, "§2Furkan Prime: Bu dünyada büyük şeyler olacak. Hazırlıklı ol.", 16);
                 deliverGifts(server);
