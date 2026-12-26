@@ -6,6 +6,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -48,6 +55,11 @@ public class EvilRobotEntity extends Monster {
     private int flightTicks;
     private int flightCooldownTicks;
     private int fireballCooldown;
+    private int bowCooldown;
+    private int fishingRodCooldown;
+    private int shieldCooldown;
+    private int pearlCooldown;
+    private int shieldUseTicks;
     private int terrainActionCooldown;
     private int bridgeBuildCooldown;
     private int blockedProgressTicks;
@@ -149,6 +161,11 @@ public class EvilRobotEntity extends Monster {
 
         tickVisualEffects();
         if (fireballCooldown > 0) fireballCooldown--;
+        if (bowCooldown > 0) bowCooldown--;
+        if (fishingRodCooldown > 0) fishingRodCooldown--;
+        if (shieldCooldown > 0) shieldCooldown--;
+        if (pearlCooldown > 0) pearlCooldown--;
+        if (shieldUseTicks > 0 && --shieldUseTicks == 0) stopUsingItem();
         if (empDisabledTicks > 0) {
             empDisabledTicks--;
             setTarget(null);
@@ -323,6 +340,7 @@ public class EvilRobotEntity extends Monster {
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
         updateFlightMode();
         tryFireballAttack();
+        useCombatItems();
     }
 
     private void setFlightNavigation(boolean flying) {
@@ -422,6 +440,79 @@ public class EvilRobotEntity extends Monster {
 
         // Normal takipte yürüyüş tercih edilir; uçuş yalnızca uzun yatay mesafede açılır.
         getNavigation().moveTo(target, 2.8D);
+    }
+
+    /**
+     * Uses combat items only when their tactical conditions are worthwhile.
+     * Long cooldowns are deliberately spent on clear opportunities, not randomly.
+     */
+    private void useCombatItems() {
+        if (!(getTarget() instanceof Player target) || !isEligibleTarget(target)
+                || !target.isAlive() || target.level() != level()) return;
+
+        double distance = distanceTo(target);
+        double vertical = target.getY() - getY();
+        Vec3 toTarget = target.getEyePosition().subtract(getEyePosition());
+        boolean clearShot = hasLineOfSight(target);
+
+        // Ender pearls are reserved for a substantial gap or a target far above.
+        // Never throw while already close, across dimensions, or into a nearby void.
+        if (pearlCooldown == 0 && ((distance > 24.0D && distance < 64.0D)
+                || (vertical > 12.0D && distance < 48.0D))
+                && clearShot && onGround()) {
+            ThrownEnderpearl pearl = new ThrownEnderpearl(level(), this);
+            pearl.setPos(getX(), getY() + getBbHeight() * 0.65D, getZ());
+            Vec3 aim = target.getEyePosition().add(target.getDeltaMovement().scale(6.0D))
+                    .subtract(pearl.position());
+            if (aim.lengthSqr() > 1.0E-4D) {
+                pearl.shoot(aim.x, aim.y + Math.min(0.35D, aim.horizontalDistance() * 0.012D),
+                        aim.z, 1.45F, 1.0F);
+                if (level().addFreshEntity(pearl)) pearlCooldown = 600;
+            }
+        }
+
+        // Bow: use only at medium range with a clear line and a moving/retreating target.
+        if (bowCooldown == 0 && distance >= 9.0D && distance <= 30.0D
+                && clearShot && target.getDeltaMovement().horizontalDistanceSqr() > 0.012D) {
+            Arrow arrow = new Arrow(level(), this);
+            arrow.setPos(getX(), getY() + getBbHeight() * 0.72D, getZ());
+            Vec3 aim = target.getEyePosition().add(target.getDeltaMovement().scale(5.0D))
+                    .subtract(arrow.position());
+            if (aim.lengthSqr() > 1.0E-4D) {
+                arrow.shoot(aim.x, aim.y + aim.horizontalDistance() * 0.035D,
+                        aim.z, 2.4F, 1.0F);
+                if (level().addFreshEntity(arrow)) bowCooldown = 100;
+            }
+        }
+
+        // Fishing rod: only cast at a nearby player actively moving away.
+        // The bobber is real; a short tug represents the line pulling the target.
+        if (fishingRodCooldown == 0 && distance >= 5.0D && distance <= 14.0D
+                && clearShot && target.getDeltaMovement().dot(toTarget.normalize()) > 0.08D) {
+            FishingHook hook = EntityType.FISHING_BOBBER.create(level());
+            if (hook != null) {
+                hook.setOwner(this);
+                hook.setPos(getX(), getY() + getBbHeight() * 0.68D, getZ());
+                Vec3 aim = target.getEyePosition().subtract(hook.position());
+                hook.shoot(aim.x, aim.y, aim.z, 1.8F, 2.0F);
+                if (level().addFreshEntity(hook)) {
+                    Vec3 pull = position().subtract(target.position()).normalize().scale(0.42D);
+                    target.setDeltaMovement(target.getDeltaMovement().add(pull.x, 0.12D, pull.z));
+                    target.hurtMarked = true;
+                    fishingRodCooldown = 400;
+                }
+            }
+        }
+
+        // Shield only when a nearby target is facing the robot; do not waste it while approaching.
+        if (shieldCooldown == 0 && distance <= 5.5D && target.hasLineOfSight(this)
+                && target.getLookAngle().dot(position().subtract(target.position()).normalize()) > 0.55D
+                && !isUsingItem()) {
+            setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            startUsingItem(InteractionHand.OFF_HAND);
+            shieldUseTicks = 40;
+            shieldCooldown = 200;
+        }
     }
 
     private void tryFireballAttack() {
@@ -808,6 +899,10 @@ public class EvilRobotEntity extends Monster {
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
         tag.putInt("EMPDisabledTicks", empDisabledTicks);
         tag.putInt("FireballCooldown", fireballCooldown);
+        tag.putInt("BowCooldown", bowCooldown);
+        tag.putInt("FishingRodCooldown", fishingRodCooldown);
+        tag.putInt("ShieldCooldown", shieldCooldown);
+        tag.putInt("PearlCooldown", pearlCooldown);
         tag.putInt("RobotDialogueCooldownTicks", robotDialogueCooldownTicks);
         tag.putBoolean("InitialPositionStored", initialPositionStored);
         if (initialPositionStored) {
@@ -826,6 +921,10 @@ public class EvilRobotEntity extends Monster {
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
         fireballCooldown = tag.getInt("FireballCooldown");
+        bowCooldown = tag.getInt("BowCooldown");
+        fishingRodCooldown = tag.getInt("FishingRodCooldown");
+        shieldCooldown = tag.getInt("ShieldCooldown");
+        pearlCooldown = tag.getInt("PearlCooldown");
         robotDialogueCooldownTicks = tag.getInt("RobotDialogueCooldownTicks");
         initialPositionStored = tag.getBoolean("InitialPositionStored");
         if (initialPositionStored) {
