@@ -36,26 +36,30 @@ public class FurkanPrimeRenderer extends HumanoidMobRenderer<FurkanPrimeEntity, 
             float charge = entity.getAttackCharge() > 0
                     ? 1.0F - (entity.getAttackCharge() / 28.0F) : 0.0F;
 
-            // Sürekli havada süzülme: kolları hafifçe açık tutar, bacakları geriye alır.
-            rightArm.xRot = -0.72F + Mth.sin(phase + 0.7F) * 0.08F;
-            leftArm.xRot = -0.72F + Mth.sin(phase) * 0.08F;
-            rightArm.zRot = -0.12F + Mth.sin(phase) * 0.06F;
-            leftArm.zRot = 0.12F - Mth.sin(phase) * 0.06F;
-            rightLeg.xRot = 0.18F + hover;
-            leftLeg.xRot = 0.18F - hover;
-            body.xRot = 0.04F + hover;
+            // Keep the normal grounded stance, but never overwrite Minecraft's
+            // built-in melee swing: the previous pose override hid every punch.
+            rightLeg.xRot = Mth.sin(limbSwing) * 0.35F * limbSwingAmount;
+            leftLeg.xRot = Mth.sin(limbSwing + (float)Math.PI) * 0.35F * limbSwingAmount;
+            body.xRot = 0.0F;
 
-            // Hasar aldıkça daha saldırgan bir duruş; özel saldırı öncesi kollarını toplar.
-            if (bossPhase >= 2) {
-                rightArm.xRot -= 0.18F;
-                leftArm.xRot -= 0.18F;
+            if (attackTime <= 0.0F) {
+                rightArm.xRot = -0.12F + Mth.sin(phase + 0.7F) * 0.04F;
+                leftArm.xRot = -0.12F + Mth.sin(phase) * 0.04F;
+                rightArm.zRot = -0.04F;
+                leftArm.zRot = 0.04F;
+
+                // More aggressive stance in later phases; raise both arms while charging.
+                if (bossPhase >= 2) {
+                    rightArm.xRot -= 0.12F;
+                    leftArm.xRot -= 0.12F;
+                }
+                if (bossPhase == 3) {
+                    rightArm.zRot -= 0.08F;
+                    leftArm.zRot += 0.08F;
+                }
+                rightArm.xRot += charge * 0.95F;
+                leftArm.xRot += charge * 0.95F;
             }
-            if (bossPhase == 3) {
-                rightArm.zRot -= 0.12F;
-                leftArm.zRot += 0.12F;
-            }
-            rightArm.xRot += charge * 0.95F;
-            leftArm.xRot += charge * 0.95F;
             head.xRot += Mth.sin(phase * 0.5F) * 0.025F;
 
             // PlayerModel copies its outer layers during super.setupAnim(),
