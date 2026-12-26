@@ -340,7 +340,7 @@ public class EvilRobotEntity extends Monster {
     private void updateFlightMode() {
         if (flightCooldownTicks > 0) flightCooldownTicks--;
 
-        // Düşerken yere çakılma tehlikesi varsa bekleme süresini yok say.
+        // Uçuşun ilk önceliği düşme hasarını engellemektir.
         boolean fallingDangerously = !onGround()
                 && getDeltaMovement().y < -0.35D
                 && fallDistance >= 3.0F;
@@ -353,58 +353,40 @@ public class EvilRobotEntity extends Monster {
 
         Player target = getTarget() instanceof Player player && isEligibleTarget(player) ? player : null;
         if (target != null && target.level() == level()) {
-            // Once a player is acquired, stay airborne and keep renewing flight.
-            // This avoids landing/cooldown loops that let players escape.
-            flightTicks = 40;
+            double horizontalDistance = Math.sqrt(Math.max(0.0D,
+                    distanceToSqr(target) - Math.pow(target.getY() - getY(), 2.0D)));
+            double verticalDifference = target.getY() - getY();
+
+            // Oyuncu çok yukarıdaysa uçmak yerine aşağıdaki tırmanma yapısını kullan.
+            boolean needsBlockClimb = verticalDifference >= 100.0D;
+            // Yalnızca gerçekten uzaktaki oyuncuya daha hızlı yetişmek için uç.
+            boolean needsSpeedFlight = horizontalDistance >= 32.0D
+                    && !needsBlockClimb;
+
+            if (needsSpeedFlight) {
+                flightTicks = 20;
+                setNoGravity(true);
+                setFlightNavigation(true);
+                if (tickCount % 5 == 0) getNavigation().moveTo(target, 6.0D);
+                return;
+            }
+        }
+
+        // Uçuş ihtiyacı bittiğinde kısa süre içinde tekrar yürüyüşe dön.
+        if (flightTicks > 0) flightTicks--;
+        if (flightTicks > 0 && target == null) {
             setNoGravity(true);
             setFlightNavigation(true);
-            if (tickCount % 5 == 0) getNavigation().moveTo(target, 4.5D);
             return;
         }
 
-        if (flightTicks > 0) {
-            flightTicks--;
-            setNoGravity(true);
-            setFlightNavigation(true);
-            return;
-        }
-
+        flightTicks = 0;
         setNoGravity(false);
         setFlightNavigation(false);
-        if (tickCount % 5 != 0 || flightCooldownTicks > 0) return;
+        if (target == null || tickCount % 5 != 0) return;
 
-        if (target == null) return;
-
-        double horizontalDistance = Math.sqrt(distanceToSqr(target)
-                - Math.pow(target.getY() - getY(), 2.0D));
-        double verticalDifference = target.getY() - getY();
-
-        Vec3 toward = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
-        boolean tallObstacle = false;
-        if (toward.lengthSqr() > 0.01D) {
-            Vec3 direction = toward.normalize();
-            BlockPos ahead = BlockPos.containing(getX() + direction.x * 1.6D,
-                    getY() + 0.1D, getZ() + direction.z * 1.6D);
-            BlockState feetBlock = level().getBlockState(ahead);
-            BlockState headBlock = level().getBlockState(ahead.above());
-            tallObstacle = !feetBlock.isAir() && !feetBlock.getCollisionShape(level(), ahead).isEmpty()
-                    && !headBlock.isAir() && !headBlock.getCollisionShape(level(), ahead.above()).isEmpty();
-        }
-
-        // Stay airborne for most pursuits: this prevents terrain from making robots
-        // lose the player's position and lets them close long distances quickly.
-        boolean needsFlight = horizontalDistance > 12.0D
-                || verticalDifference > 2.0D
-                || verticalDifference < -4.0D
-                || tallObstacle
-                || navigationStuckTicks >= 10;
-        if (needsFlight) {
-            // Keep flight available almost continuously while pursuing a distant target.
-            flightTicks = 120;
-            setNoGravity(true);
-            setFlightNavigation(true);
-            getNavigation().moveTo(target, 4.0D);
-        }
+        // Normal takipte yürüyüş tercih edilir; uçuş yalnızca uzun yatay mesafede açılır.
+        getNavigation().moveTo(target, 2.8D);
     }
 
     private void tryFireballAttack() {
@@ -460,7 +442,7 @@ public class EvilRobotEntity extends Monster {
         var movement = getAttribute(Attributes.MOVEMENT_SPEED);
         if (movement != null && movement.getBaseValue() < 0.85D) movement.setBaseValue(0.85D);
         var flying = getAttribute(Attributes.FLYING_SPEED);
-        if (flying != null && flying.getBaseValue() < 1.8D) flying.setBaseValue(1.8D);
+        if (flying != null && flying.getBaseValue() < 2.8D) flying.setBaseValue(2.8D);
         var follow = getAttribute(Attributes.FOLLOW_RANGE);
         if (follow != null && follow.getBaseValue() < 1024.0D) follow.setBaseValue(1024.0D);
 
@@ -649,6 +631,26 @@ public class EvilRobotEntity extends Monster {
         if (toward.lengthSqr() < 0.01D) return;
         Vec3 direction = toward.normalize();
         double distance = Math.sqrt(distanceToSqr(target));
+
+        // Oyuncu en az 100 blok yukarıdaysa robot uçmak yerine önüne basamak koyarak tırmanır.
+        if (target.getY() - getY() >= 100.0D && terrainActionCooldown == 0
+                && toward.lengthSqr() > 0.01D && onGround()) {
+            BlockPos step = BlockPos.containing(getX() + direction.x * 1.35D,
+                    getY(), getZ() + direction.z * 1.35D);
+            BlockState stepState = serverLevel.getBlockState(step);
+            BlockState belowStep = serverLevel.getBlockState(step.below());
+            if (stepState.isAir() && !belowStep.isAir()
+                    && !belowStep.getCollisionShape(serverLevel, step.below()).isEmpty()
+                    && serverLevel.getBlockEntity(step) == null
+                    && serverLevel.getWorldBorder().isWithinBounds(step)
+                    && !getBoundingBox().intersects(new AABB(step))) {
+                serverLevel.setBlock(step, Blocks.COBBLESTONE.defaultBlockState(), 3);
+                getJumpControl().jump();
+                setDeltaMovement(getDeltaMovement().add(0.0D, 0.12D, 0.0D));
+                terrainActionCooldown = 8;
+                return;
+            }
+        }
 
         // Mining is strictly a pursuit/recovery tool: only clear an actual obstruction
         // between the robot and its player target, or escape when navigation is stuck.
