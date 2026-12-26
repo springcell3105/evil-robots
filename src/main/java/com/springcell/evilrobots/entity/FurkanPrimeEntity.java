@@ -228,6 +228,7 @@ public class FurkanPrimeEntity extends Monster {
     private boolean isEligibleBossTarget(net.minecraft.world.entity.LivingEntity entity) {
         return entity != this && entity.isAlive()
                 && !(entity instanceof EvilRobotEntity)
+                && !(entity instanceof FurkanPrimeNpcEntity)
                 && !(entity instanceof net.minecraft.world.entity.player.Player player && player.isSpectator());
     }
 
