@@ -83,7 +83,8 @@ public class RobotConversationData extends SavedData {
     public static RobotConversationData get(ServerLevel level) {
         ServerLevel overworld = level.getServer().overworld();
         return overworld.getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(RobotConversationData::new, RobotConversationData::load),
+                RobotConversationData::load,
+                RobotConversationData::new,
                 DATA_NAME);
     }
 }
