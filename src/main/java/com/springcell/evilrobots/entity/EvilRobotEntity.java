@@ -328,6 +328,10 @@ public class EvilRobotEntity extends Monster {
     private void tickRobotDialogue() {
         if (!(level() instanceof ServerLevel serverLevel)) return;
 
+        // Run the one-time, server-wide scripted conversation before ordinary robot chatter.
+        ServerLevel overworld = serverLevel.getServer().overworld();
+        if (RobotConversationData.get(serverLevel).tick(overworld)) return;
+
         // Each robot has its own five-minute speaking interval.
         if (robotDialogueCooldownTicks < 0) {
             robotDialogueCooldownTicks = 1 + random.nextInt(6000);
