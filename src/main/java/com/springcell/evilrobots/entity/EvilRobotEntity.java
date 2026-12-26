@@ -363,7 +363,8 @@ public class EvilRobotEntity extends Monster {
             case "springcell4216" -> new String[] {
                     "creeper patladı",
                     "bana smp kurallarını vermeyin zaten uymam",
-                    "benim adım cemil savaş"
+                    "benim adım cemil savaş",
+                    "Dr. Emmet Brown,şuanda yanlış zamandasınız."
             };
             default -> new String[0];
         };
