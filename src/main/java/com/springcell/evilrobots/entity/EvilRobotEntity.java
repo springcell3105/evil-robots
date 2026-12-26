@@ -593,8 +593,10 @@ public class EvilRobotEntity extends Monster {
                 && distance >= 3.0D && distance <= 32.0D
                 && Math.abs(target.getY() - getY()) <= 3.0D) {
             for (int step = 1; step <= 4; step++) {
+                // Entity Y is already the feet level. Sample the air block where
+                // the robot would stand; the support block is directly underneath it.
                 BlockPos foot = BlockPos.containing(getX() + direction.x * step,
-                        getY() - 0.1D, getZ() + direction.z * step);
+                        getY() + 0.1D, getZ() + direction.z * step);
                 BlockPos support = foot.below();
                 BlockState footState = serverLevel.getBlockState(foot);
                 BlockState supportState = serverLevel.getBlockState(support);
@@ -603,7 +605,7 @@ public class EvilRobotEntity extends Monster {
                 boolean farSideSupported = false;
                 for (int landing = step + 1; landing <= 10; landing++) {
                     BlockPos landingFoot = BlockPos.containing(getX() + direction.x * landing,
-                            getY() - 0.1D, getZ() + direction.z * landing);
+                            getY() + 0.1D, getZ() + direction.z * landing);
                     BlockPos landingSupport = landingFoot.below();
                     BlockState landingState = serverLevel.getBlockState(landingSupport);
                     if (!landingState.isAir()
