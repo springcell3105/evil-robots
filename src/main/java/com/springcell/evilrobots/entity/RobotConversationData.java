@@ -2,6 +2,7 @@ package com.springcell.evilrobots.entity;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public class RobotConversationData extends SavedData {
@@ -89,7 +90,8 @@ public class RobotConversationData extends SavedData {
         if (gameTime < nextLineGameTime) return true;
 
         overworld.getServer().getPlayerList().broadcastSystemMessage(
-                net.minecraft.network.chat.Component.literal("<" + SPEAKERS[nextLine] + "> " + LINES[nextLine]),
+                net.minecraft.network.chat.Component.literal("<" + SPEAKERS[nextLine] + "> " + LINES[nextLine])
+                        .withStyle(ChatFormatting.RED),
                 false);
         nextLine++;
         lastLineGameTime = gameTime;
@@ -113,7 +115,8 @@ public class RobotConversationData extends SavedData {
         if (!furkanRandomReplyPending || gameTime < furkanRandomReplyGameTime) return;
         overworld.getServer().getPlayerList().broadcastSystemMessage(
                 net.minecraft.network.chat.Component.literal(
-                        "<Furkan2460> ne gülüyon koreli tahtani sikerim"),
+                        "<Furkan2460> ne gülüyon koreli tahtani sikerim")
+                        .withStyle(ChatFormatting.RED),
                 false);
         furkanRandomReplyPending = false;
         setDirty();
@@ -132,7 +135,8 @@ public class RobotConversationData extends SavedData {
                         false);
                 players.broadcastSystemMessage(
                         net.minecraft.network.chat.Component.literal(
-                                "<itsselo2> internet gitti beyler geldim"),
+                                "<itsselo2> internet gitti beyler geldim")
+                                .withStyle(ChatFormatting.RED),
                         false);
                 itsseloWaitingToRejoin = false;
                 itsseloReconnectCount++;
