@@ -36,6 +36,7 @@ public class FurkanPrimeEntity extends Monster {
     private int specialAttackCooldown = 160;
     private int specialAttackCharge;
     private int laserCooldown = 100;
+    private int punchCooldown = 0;
     private java.util.UUID provokedPlayer;
     private static final EntityDataAccessor<Integer> PHASE =
             SynchedEntityData.defineId(FurkanPrimeEntity.class, EntityDataSerializers.INT);
@@ -95,13 +96,6 @@ public class FurkanPrimeEntity extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3D, false) {
-            @Override
-            protected int getAttackInterval() {
-                // Faster, decisive punches instead of the default slow mob cadence.
-                return 8;
-            }
-        });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         // Hunt every living creature except the Evil Robots faction.
@@ -132,6 +126,7 @@ public class FurkanPrimeEntity extends Monster {
 
         if (specialAttackCooldown > 0) specialAttackCooldown--;
         if (laserCooldown > 0) laserCooldown--;
+        if (punchCooldown > 0) punchCooldown--;
         if (specialAttackCharge > 0) {
             specialAttackCharge--;
             entityData.set(ATTACK_CHARGE, specialAttackCharge);
@@ -169,16 +164,25 @@ public class FurkanPrimeEntity extends Monster {
                 getNavigation().stop();
             }
 
-            // Fire a focused laser at medium/long range; retain melee and shockwave up close.
-            if (distance >= 6.0D * 6.0D && distance <= 40.0D * 40.0D
-                    && laserCooldown == 0) {
-                fireLaser(target);
-                laserCooldown = getBossPhase() == 3 ? 60 : getBossPhase() == 2 ? 80 : 100;
+            // Guaranteed close-range punch: do not rely on navigation goal timing.
+            // This direct attack also synchronizes the standard player-model swing animation.
+            if (distance <= 4.5D * 4.5D && punchCooldown == 0) {
+                target.hurt(damageSources().mobAttack(this),
+                        (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
+                swing(InteractionHand.MAIN_HAND);
+                playSound(net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, 1.8F, 0.65F);
+                punchCooldown = getBossPhase() == 3 ? 8 : getBossPhase() == 2 ? 10 : 12;
             }
 
-            // Shockwave is a situational area attack, not the boss's default attack.
-            // Let melee handle close combat and reserve the blast for mid-range.
-            if (distance <= 9.0D * 9.0D && distance > 4.5D * 4.5D
+            // Laser is reserved for long range so it cannot replace close combat.
+            if (distance > 10.0D * 10.0D && distance <= 40.0D * 40.0D
+                    && laserCooldown == 0) {
+                fireLaser(target);
+                laserCooldown = getBossPhase() == 3 ? 80 : getBossPhase() == 2 ? 100 : 120;
+            }
+
+            // Shockwave is reserved for mid-range and cannot interrupt close punches.
+            if (distance <= 9.0D * 9.0D && distance > 5.5D * 5.5D
                     && specialAttackCooldown == 0) {
                 specialAttackCooldown = getBossPhase() == 3 ? 100 : getBossPhase() == 2 ? 150 : 200;
                 specialAttackCharge = getBossPhase() == 3 ? 8 : 12;
@@ -363,6 +367,7 @@ public class FurkanPrimeEntity extends Monster {
         tag.putInt("SpecialAttackCooldown", specialAttackCooldown);
         tag.putInt("SpecialAttackCharge", specialAttackCharge);
         tag.putInt("LaserCooldown", laserCooldown);
+        tag.putInt("PunchCooldown", punchCooldown);
         if (provokedPlayer != null) tag.putUUID("ProvokedPlayer", provokedPlayer);
     }
 
@@ -375,6 +380,7 @@ public class FurkanPrimeEntity extends Monster {
         specialAttackCooldown = tag.getInt("SpecialAttackCooldown");
         specialAttackCharge = tag.getInt("SpecialAttackCharge");
         laserCooldown = tag.contains("LaserCooldown") ? tag.getInt("LaserCooldown") : 100;
+        punchCooldown = tag.getInt("PunchCooldown");
         provokedPlayer = tag.hasUUID("ProvokedPlayer") ? tag.getUUID("ProvokedPlayer") : null;
         entityData.set(ATTACK_CHARGE, specialAttackCharge);
         if (empDisabledTicks > 0) setNoAi(true);
