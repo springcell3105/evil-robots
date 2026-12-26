@@ -53,14 +53,14 @@ public class FurkanPrimeEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 3000.0D)
-                .add(Attributes.ATTACK_DAMAGE, 28.0D)
-                .add(Attributes.ARMOR, 55.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 30.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.85D)
-                .add(Attributes.MOVEMENT_SPEED, 0.32D)
-                .add(Attributes.FLYING_SPEED, 0.55D)
-                .add(Attributes.FOLLOW_RANGE, 64.0D);
+                .add(Attributes.MAX_HEALTH, 6000.0D)
+                .add(Attributes.ATTACK_DAMAGE, 65.0D)
+                .add(Attributes.ARMOR, 80.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 50.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.42D)
+                .add(Attributes.FLYING_SPEED, 0.85D)
+                .add(Attributes.FOLLOW_RANGE, 128.0D);
     }
 
     @Override
@@ -98,10 +98,10 @@ public class FurkanPrimeEntity extends Monster {
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        // Furkan Prime only targets players who have attacked him.
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, CookieGuardEntity.class, true));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                player -> isEligibleBossTarget(player)));
+        // Hunt every living creature except the Evil Robots faction.
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this,
+                net.minecraft.world.entity.LivingEntity.class, 10, true, false,
+                entity -> isEligibleBossTarget(entity)));
     }
 
     @Override
@@ -116,10 +116,6 @@ public class FurkanPrimeEntity extends Monster {
         }
 
         updateBossPhase();
-        if (provokedPlayer != null && getTarget() == null && level() instanceof ServerLevel server) {
-            ServerPlayer provoked = server.getServer().getPlayerList().getPlayer(provokedPlayer);
-            if (provoked != null && isEligibleBossPlayer(provoked)) setTarget(provoked);
-        }
         if (getTarget() != null) attacked = true;
         bossEvent.setProgress(Math.max(0.0F, getHealth() / getMaxHealth()));
 
@@ -160,10 +156,10 @@ public class FurkanPrimeEntity extends Monster {
             return;
         }
 
-        if (getTarget() instanceof Player target && target.isAlive()
-                && distanceToSqr(target) <= 13.0D * 13.0D && specialAttackCooldown == 0) {
-            specialAttackCooldown = getBossPhase() == 3 ? 110 : 160;
-            specialAttackCharge = getBossPhase() == 3 ? 18 : 26;
+        if (getTarget() instanceof net.minecraft.world.entity.LivingEntity target && target.isAlive()
+                && distanceToSqr(target) <= 16.0D * 16.0D && specialAttackCooldown == 0) {
+            specialAttackCooldown = getBossPhase() == 3 ? 75 : 110;
+            specialAttackCharge = getBossPhase() == 3 ? 12 : 18;
             entityData.set(ATTACK_CHARGE, specialAttackCharge);
             playSound(net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.55F);
         }
@@ -194,8 +190,9 @@ public class FurkanPrimeEntity extends Monster {
                 : getHealth() <= getMaxHealth() * 0.65F ? 2 : 1;
         if (next != entityData.get(PHASE)) {
             entityData.set(PHASE, next);
-            getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(next == 3 ? 0.46D : next == 2 ? 0.38D : 0.32D);
-            getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(next == 3 ? 38.0D : next == 2 ? 32.0D : 28.0D);
+            getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(next == 3 ? 0.58D : next == 2 ? 0.50D : 0.42D);
+            getAttribute(Attributes.FLYING_SPEED).setBaseValue(next == 3 ? 1.05D : next == 2 ? 0.95D : 0.85D);
+            getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(next == 3 ? 95.0D : next == 2 ? 80.0D : 65.0D);
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.0D, getZ(),
                         2, 0.8D, 0.8D, 0.8D, 0.0D);
@@ -219,44 +216,38 @@ public class FurkanPrimeEntity extends Monster {
             attacked = true;
             net.minecraft.world.entity.Entity attacker = source.getEntity();
             if (!(attacker instanceof Player)) attacker = source.getDirectEntity();
-            if (attacker instanceof Player player && isEligibleBossPlayer(player)) {
-                provokedPlayer = player.getUUID();
-                if (EvilRobotEntity.isHuntEnabled()) {
-                    setTarget(player);
-                    setLastHurtByMob(player);
-                }
+            if (attacker instanceof net.minecraft.world.entity.LivingEntity living
+                    && isEligibleBossTarget(living) && EvilRobotEntity.isHuntEnabled()) {
+                setTarget(living);
+                setLastHurtByMob(living);
             }
         }
         return damaged;
     }
 
-    private boolean isEligibleBossPlayer(Player player) {
-        var data = player.getPersistentData();
-        return player.isAlive() && !player.isSpectator()
-                ;
-    }
-
     private boolean isEligibleBossTarget(net.minecraft.world.entity.LivingEntity entity) {
-        if (!(entity instanceof Player player) || !isEligibleBossPlayer(player)) return false;
-        return player.getUUID().equals(provokedPlayer);
+        return entity != this && entity.isAlive()
+                && !(entity instanceof EvilRobotEntity)
+                && !(entity instanceof net.minecraft.world.entity.player.Player player && player.isSpectator());
     }
 
     private void unleashShockwave() {
         if (!(level() instanceof ServerLevel server)) return;
-        double radius = getBossPhase() == 3 ? 8.0D : 6.0D;
-        float damage = getBossPhase() == 3 ? 32.0F : 22.0F;
+        double radius = getBossPhase() == 3 ? 12.0D : 9.0D;
+        float damage = getBossPhase() == 3 ? 75.0F : 50.0F;
         server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5D, getZ(),
                 1, 0.0D, 0.0D, 0.0D, 0.0D);
         server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5D, getZ(),
                 90, 1.8D, 0.35D, 1.8D, 0.18D);
         server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
                 net.minecraft.sounds.SoundSource.HOSTILE, 2.5F, 0.65F);
-        for (Player player : server.getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius),
+        for (net.minecraft.world.entity.LivingEntity victim : server.getEntitiesOfClass(
+                net.minecraft.world.entity.LivingEntity.class, getBoundingBox().inflate(radius),
                 this::isEligibleBossTarget)) {
-            if (distanceToSqr(player) > radius * radius) continue;
-            player.hurt(damageSources().mobAttack(this), damage);
-            Vec3 push = player.position().subtract(position()).normalize().scale(1.25D);
-            player.push(push.x, 0.65D, push.z);
+            if (distanceToSqr(victim) > radius * radius) continue;
+            victim.hurt(damageSources().mobAttack(this), damage);
+            Vec3 push = victim.position().subtract(position()).normalize().scale(1.8D);
+            victim.push(push.x, 0.9D, push.z);
         }
     }
 
