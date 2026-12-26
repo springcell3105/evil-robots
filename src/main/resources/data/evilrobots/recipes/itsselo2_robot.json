@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "RIR",
-    "ICI",
+    "I I",
     "IHI"
   ],
   "key": {
@@ -11,9 +11,6 @@
     },
     "I": {
       "item": "minecraft:iron_ingot"
-    },
-    "C": {
-      "item": "evilrobots:robot_core"
     },
     "H": {
       "item": "evilrobots:itsselo2_head"
