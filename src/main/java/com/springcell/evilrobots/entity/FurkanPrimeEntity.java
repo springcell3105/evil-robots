@@ -53,10 +53,10 @@ public class FurkanPrimeEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 6000.0D)
-                .add(Attributes.ATTACK_DAMAGE, 65.0D)
-                .add(Attributes.ARMOR, 80.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 50.0D)
+                .add(Attributes.MAX_HEALTH, 10000.0D)
+                .add(Attributes.ATTACK_DAMAGE, 85.0D)
+                .add(Attributes.ARMOR, 100.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 80.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.42D)
                 .add(Attributes.FLYING_SPEED, 0.85D)
@@ -193,7 +193,7 @@ public class FurkanPrimeEntity extends Monster {
             entityData.set(PHASE, next);
             getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(next == 3 ? 0.58D : next == 2 ? 0.50D : 0.42D);
             getAttribute(Attributes.FLYING_SPEED).setBaseValue(next == 3 ? 1.05D : next == 2 ? 0.95D : 0.85D);
-            getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(next == 3 ? 95.0D : next == 2 ? 80.0D : 65.0D);
+            getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(next == 3 ? 140.0D : next == 2 ? 110.0D : 85.0D);
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.0D, getZ(),
                         2, 0.8D, 0.8D, 0.8D, 0.0D);
@@ -211,7 +211,7 @@ public class FurkanPrimeEntity extends Monster {
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         // Cookie Explosive/TNT chains should pressure the boss, not delete him in a few hits.
         float adjustedDamage = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
-                ? amount * 0.15F : amount;
+                ? amount * 0.05F : amount;
         boolean damaged = super.hurt(source, adjustedDamage);
         if (damaged && !level().isClientSide) {
             attacked = true;
