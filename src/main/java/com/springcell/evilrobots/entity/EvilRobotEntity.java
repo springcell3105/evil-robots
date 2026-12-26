@@ -437,16 +437,15 @@ public class EvilRobotEntity extends Monster {
 
     private void performTerrainActions(Player target) {
         if (!(level() instanceof ServerLevel serverLevel) || target.level() != level()) return;
+
         Vec3 toward = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
         if (toward.lengthSqr() < 0.01D) return;
         Vec3 direction = toward.normalize();
         BlockPos front = BlockPos.containing(getX() + direction.x * 1.15D,
                 getY() + 0.05D, getZ() + direction.z * 1.15D);
-        BlockPos[] obstruction = {front, front.above()};
-        boolean brokeBlock = false;
 
-        // Break only ordinary solid blocks directly in front of the robot. Never destroy
-        // block entities (chests, machines, etc.) or unbreakable blocks.
+        // Breaking remains limited to a block directly obstructing the robot.
+        BlockPos[] obstruction = {front, front.above()};
         for (BlockPos pos : obstruction) {
             BlockState state = serverLevel.getBlockState(pos);
             if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F
@@ -454,33 +453,35 @@ public class EvilRobotEntity extends Monster {
                 continue;
             }
             if (serverLevel.destroyBlock(pos, true, this)) {
-                brokeBlock = true;
-                break;
+                terrainActionCooldown = 15;
+                return;
             }
         }
-        if (brokeBlock) {
-            terrainActionCooldown = 8;
+
+        // Building is intentionally rare: only bridge a real one-block gap while
+        // walking toward a nearby grounded target. Never build while flying or wandering.
+        if (!onGround() || flightTicks > 0 || !target.onGround()
+                || distanceToSqr(target) < 5.0D * 5.0D
+                || distanceToSqr(target) > 18.0D * 18.0D
+                || random.nextInt(4) != 0) {
+            terrainActionCooldown = 80 + random.nextInt(61);
             return;
         }
 
-        // If the target is above and the next step has no floor, place one cobblestone step.
-        // This is deliberately limited to a single block immediately ahead to avoid terrain spam.
-        BlockPos step = front;
-        boolean needsClimb = target.getY() > getY() + 1.6D;
-        boolean gapAhead = serverLevel.getBlockState(step.below()).isAir();
-        if (needsClimb || gapAhead) {
-            BlockState stepState = serverLevel.getBlockState(step);
-            if (stepState.canBeReplaced() && stepState.getFluidState().isEmpty()) {
-                AABB placedBlock = new AABB(step);
-                if (!getBoundingBox().intersects(placedBlock)
-                        && serverLevel.getWorldBorder().isWithinBounds(step)) {
-                    serverLevel.setBlock(step, Blocks.COBBLESTONE.defaultBlockState(), 3);
-                    terrainActionCooldown = 30;
-                    return;
-                }
-            }
+        BlockState stepState = serverLevel.getBlockState(front);
+        BlockState supportState = serverLevel.getBlockState(front.below());
+        BlockState targetSupport = serverLevel.getBlockState(target.blockPosition().below());
+        boolean realGap = supportState.isAir()
+                && targetSupport.isFaceSturdy(serverLevel, target.blockPosition().below(),
+                        net.minecraft.core.Direction.UP);
+        if (realGap && stepState.canBeReplaced() && stepState.getFluidState().isEmpty()
+                && !getBoundingBox().intersects(new AABB(front))
+                && serverLevel.getWorldBorder().isWithinBounds(front)) {
+            serverLevel.setBlock(front, Blocks.COBBLESTONE.defaultBlockState(), 3);
         }
-        terrainActionCooldown = 10;
+
+        // At least 4–7 seconds between attempts, even when a gap is detected.
+        terrainActionCooldown = 80 + random.nextInt(61);
     }
 
     public boolean canFollowTarget(Player player) {
@@ -602,7 +603,6 @@ public class EvilRobotEntity extends Monster {
         setNoGravity(false);
         setFlightNavigation(false);
         getNavigation().stop();
-        ejectPassengers();
         if (initialPositionStored && level() instanceof ServerLevel currentLevel) {
             net.minecraft.resources.ResourceLocation dimensionId = net.minecraft.resources.ResourceLocation.tryParse(initialDimension);
             if (dimensionId != null) {
