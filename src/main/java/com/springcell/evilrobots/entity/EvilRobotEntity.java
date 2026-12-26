@@ -32,6 +32,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.phys.Vec3;
 
@@ -97,6 +98,8 @@ public class EvilRobotEntity extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Entity attacker = source.getEntity();
+        // Explicitly allow the vanilla /kill command's generic-kill damage source.
+        if (source.is(DamageTypes.GENERIC_KILL)) return super.hurt(source, amount);
         // Robots do not accidentally kill themselves through environmental damage
         // or their own projectiles/explosions. Player and other-entity attacks still work.
         if (attacker == null || attacker == this) return false;
@@ -909,6 +912,7 @@ public class EvilRobotEntity extends Monster {
     public boolean isInvulnerableTo(DamageSource source) {
         Entity attacker = source.getEntity();
         Entity directAttacker = source.getDirectEntity();
+        if (source.is(DamageTypes.GENERIC_KILL)) return false;
         return super.isInvulnerableTo(source)
                 || source.is(DamageTypeTags.IS_FIRE)
                 || attacker instanceof EvilRobotEntity
