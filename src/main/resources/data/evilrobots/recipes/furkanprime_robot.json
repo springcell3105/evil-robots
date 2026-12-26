@@ -1,16 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IGI",
-    "ROR",
-    "ISI"
+    "RIR",
+    "ICI",
+    "IHI"
   ],
   "key": {
-    "I": { "item": "minecraft:iron_block" },
-    "G": { "item": "minecraft:glass" },
-    "R": { "item": "minecraft:redstone" },
-    "O": { "item": "minecraft:observer" },
-    "S": { "item": "evilrobots:furkan2460_head" }
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "evilrobots:robot_core"
+    },
+    "H": {
+      "item": "evilrobots:furkan2460_head"
+    }
   },
-  "result": { "item": "evilrobots:furkanprime_robot" }
+  "result": {
+    "item": "evilrobots:furkanprime_robot",
+    "count": 1
+  }
 }
