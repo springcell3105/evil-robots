@@ -227,10 +227,18 @@ public class FurkanPrimeEntity extends Monster {
     }
 
     private boolean isEligibleBossTarget(net.minecraft.world.entity.LivingEntity entity) {
-        return entity != this && entity.isAlive()
-                && !(entity instanceof EvilRobotEntity)
-                && !(entity instanceof FurkanPrimeNpcEntity)
-                && !(entity instanceof net.minecraft.world.entity.player.Player player && player.isSpectator());
+        if (entity == this || !entity.isAlive()
+                || entity instanceof EvilRobotEntity
+                || entity instanceof FurkanPrimeNpcEntity
+                || entity instanceof net.minecraft.world.entity.player.Player player && player.isSpectator()) {
+            return false;
+        }
+
+        // Cookie Guard is deliberately hostile to the boss and is a valid target.
+        if (entity instanceof CookieGuardEntity) return true;
+
+        // All other living entities are valid targets as well.
+        return true;
     }
 
     private void unleashShockwave() {
