@@ -110,19 +110,19 @@ public class EvilRobotEntity extends Monster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 300.0D)
-                .add(Attributes.ATTACK_DAMAGE, 14.0D)
+                .add(Attributes.ATTACK_DAMAGE, 18.0D)
                 .add(Attributes.ARMOR, 12.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D)
-                .add(Attributes.MOVEMENT_SPEED, 0.28D)
-                .add(Attributes.FLYING_SPEED, 0.42D)
-                .add(Attributes.FOLLOW_RANGE, 96.0D);
+                .add(Attributes.MOVEMENT_SPEED, 0.40D)
+                .add(Attributes.FLYING_SPEED, 0.58D)
+                .add(Attributes.FOLLOW_RANGE, 128.0D);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.45D, false));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -170,11 +170,11 @@ public class EvilRobotEntity extends Monster {
                 setDeltaMovement(Vec3.ZERO);
                 return;
             } else if (nadakhanFearActive) {
-                getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(14.0D);
+                getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(18.0D);
                 getAttribute(Attributes.ARMOR).setBaseValue(12.0D);
                 getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(6.0D);
-                getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.28D);
-                getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.42D);
+                getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.40D);
+                getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.58D);
                 nadakhanFearActive = false;
             }
         }
@@ -240,6 +240,12 @@ public class EvilRobotEntity extends Monster {
                 double targetDistance = distanceTo(movingTarget);
                 if (targetDistance > 4.0D && moved < 0.35D) {
                     navigationStuckTicks = Math.min(100, navigationStuckTicks + 10);
+                    // Jump immediately when wedged against a ledge; if that fails,
+                    // updateFlightMode switches to flight shortly afterwards.
+                    if (navigationStuckTicks >= 10 && onGround()) {
+                        getJumpControl().jump();
+                        setDeltaMovement(getDeltaMovement().add(0.0D, 0.18D, 0.0D));
+                    }
                 } else {
                     navigationStuckTicks = 0;
                 }
@@ -247,7 +253,7 @@ public class EvilRobotEntity extends Monster {
                 lastProgressY = getY();
                 lastProgressZ = getZ();
                 progressPositionInitialized = true;
-                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 1.45D : 1.25D);
+                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 1.75D : 1.55D);
             }
             if (terrainActionCooldown == 0) {
                 performTerrainActions(movingTarget);
@@ -349,9 +355,10 @@ public class EvilRobotEntity extends Monster {
                 || navigationStuckTicks >= 20;
         if (needsFlight) {
             // Fly long enough to clear the obstacle, then return to walking/bridging.
-            flightTicks = 50;
+            flightTicks = 70;
             setNoGravity(true);
             setFlightNavigation(true);
+            getNavigation().moveTo(target, 1.75D);
         }
     }
 
@@ -363,6 +370,9 @@ public class EvilRobotEntity extends Monster {
         // robot's normal way to approach a player.
         if (distance < 7.0D * 7.0D || distance > 20.0D * 20.0D
                 || hasLineOfSight(target) || blockedProgressTicks < 6) return;
+        // Never fire steeply downward: explosive impacts at the robot's feet can
+        // destroy its own support and trap it in a self-made pit.
+        if (target.getY() < getY() - 1.0D) return;
 
         // Fire toward the target's upper body. The projectile collides with cover
         // and its small vanilla fireball explosion can break the obstructing blocks.
@@ -567,7 +577,10 @@ public class EvilRobotEntity extends Monster {
         AABB forwardSweep = getBoundingBox()
                 .expandTowards(direction.scale(2.4D))
                 .inflate(0.06D, 0.02D, 0.06D);
-        int minY = net.minecraft.util.Mth.floor(getY() + 0.1D);
+        // Only mine blocks in front of the robot's upper body. Never mine the
+        // feet-level block or anything beneath it, so terrain clearing cannot dig
+        // away the robot's own floor/support.
+        int minY = net.minecraft.util.Mth.floor(getY()) + 1;
         int maxY = net.minecraft.util.Mth.floor(getY() + getBbHeight() - 0.1D);
         for (BlockPos pos : BlockPos.betweenClosed(
                 net.minecraft.util.Mth.floor(forwardSweep.minX), minY,
