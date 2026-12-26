@@ -48,7 +48,11 @@ public class EvilRobotEntity extends Monster {
     private int flightCooldownTicks;
     private int fireballCooldown;
     private int terrainActionCooldown;
+    private int bridgeBuildCooldown;
     private int blockedProgressTicks;
+    private int navigationStuckTicks;
+    private double lastProgressX, lastProgressY, lastProgressZ;
+    private boolean progressPositionInitialized;
     private int robotDialogueCooldownTicks = -1;
     private boolean usingFlightNavigation;
     private boolean initialPositionStored;
@@ -225,11 +229,32 @@ public class EvilRobotEntity extends Monster {
             return;
         }
 
-        // Preserve the original robot movement/navigation behavior.
         if (terrainActionCooldown > 0) terrainActionCooldown--;
-        if (terrainActionCooldown == 0 && getTarget() instanceof Player terrainTarget
-                && isEligibleTarget(terrainTarget)) {
-            performTerrainActions(terrainTarget);
+        if (bridgeBuildCooldown > 0) bridgeBuildCooldown--;
+
+        // Re-issue the target destination after navigation switches and keep track of stalls.
+        if (getTarget() instanceof Player movingTarget && isEligibleTarget(movingTarget)) {
+            if (tickCount % 10 == 0) {
+                double moved = progressPositionInitialized
+                        ? Math.sqrt(distanceToSqr(lastProgressX, lastProgressY, lastProgressZ)) : 1.0D;
+                double targetDistance = distanceTo(movingTarget);
+                if (targetDistance > 4.0D && moved < 0.35D) {
+                    navigationStuckTicks = Math.min(100, navigationStuckTicks + 10);
+                } else {
+                    navigationStuckTicks = 0;
+                }
+                lastProgressX = getX();
+                lastProgressY = getY();
+                lastProgressZ = getZ();
+                progressPositionInitialized = true;
+                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 1.45D : 1.25D);
+            }
+            if (terrainActionCooldown == 0 || bridgeBuildCooldown == 0) {
+                performTerrainActions(movingTarget);
+            }
+        } else {
+            navigationStuckTicks = 0;
+            progressPositionInitialized = false;
         }
 
         // Hedef taramasını saniyede bir yap; hedef geçerliyse her tick yeniden arama.
@@ -317,12 +342,14 @@ public class EvilRobotEntity extends Monster {
                     && !headBlock.isAir() && !headBlock.getCollisionShape(level(), ahead.above()).isEmpty();
         }
 
-        boolean needsFlight = horizontalDistance > 30.0D
-                || verticalDifference > 5.0D
-                || verticalDifference < -8.0D
-                || tallObstacle;
+        boolean needsFlight = horizontalDistance > 22.0D
+                || verticalDifference > 3.5D
+                || verticalDifference < -6.0D
+                || tallObstacle
+                || navigationStuckTicks >= 20;
         if (needsFlight) {
-            flightTicks = 30;
+            // Fly long enough to clear the obstacle, then return to walking/bridging.
+            flightTicks = 50;
             setNoGravity(true);
             setFlightNavigation(true);
         }
@@ -534,13 +561,11 @@ public class EvilRobotEntity extends Monster {
         if (toward.lengthSqr() < 0.01D) return;
         Vec3 direction = toward.normalize();
         double distance = Math.sqrt(distanceToSqr(target));
-        BlockPos front = BlockPos.containing(getX() + direction.x * 1.15D,
-                getY() + 0.05D, getZ() + direction.z * 1.15D);
 
-        // Keep the improved full-body mining scan so walls at head/body height are cleared.
+        // Break solid blocks across the robot's full body height, not just one foot-level point.
         AABB forwardSweep = getBoundingBox()
-                .expandTowards(direction.scale(2.6D))
-                .inflate(0.08D, 0.02D, 0.08D);
+                .expandTowards(direction.scale(2.4D))
+                .inflate(0.06D, 0.02D, 0.06D);
         int minY = net.minecraft.util.Mth.floor(getY() + 0.1D);
         int maxY = net.minecraft.util.Mth.floor(getY() + getBbHeight() - 0.1D);
         for (BlockPos pos : BlockPos.betweenClosed(
@@ -548,9 +573,7 @@ public class EvilRobotEntity extends Monster {
                 net.minecraft.util.Mth.floor(forwardSweep.minZ),
                 net.minecraft.util.Mth.floor(forwardSweep.maxX), maxY,
                 net.minecraft.util.Mth.floor(forwardSweep.maxZ))) {
-            Vec3 toBlock = Vec3.atCenterOf(pos).subtract(position());
-            if (toBlock.dot(direction) < 0.35D) continue;
-
+            if (Vec3.atCenterOf(pos).subtract(position()).dot(direction) < 0.3D) continue;
             BlockState state = serverLevel.getBlockState(pos);
             if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F
                     || serverLevel.getBlockEntity(pos) != null
@@ -559,34 +582,55 @@ public class EvilRobotEntity extends Monster {
 
             if (serverLevel.destroyBlock(pos, true, this)) {
                 blockedProgressTicks = Math.min(20, blockedProgressTicks + 1);
-                terrainActionCooldown = 15;
+                terrainActionCooldown = 6;
                 return;
             }
         }
 
-        // Restore the original rare bridge-building rules: only a real one-block gap,
-        // while grounded and walking toward a nearby grounded target.
-        if (!onGround() || flightTicks > 0 || !target.onGround()
-                || distance < 5.0D || distance > 18.0D
-                || random.nextInt(4) != 0) {
-            terrainActionCooldown = 80 + random.nextInt(61);
-            return;
+        // Build a short bridge only when there is a genuine gap and solid ground
+        // is visible again a few blocks ahead. Repeat one block at a time to form a path.
+        if (bridgeBuildCooldown == 0 && onGround() && target.onGround()
+                && distance >= 3.0D && distance <= 32.0D
+                && Math.abs(target.getY() - getY()) <= 3.0D) {
+            for (int step = 1; step <= 4; step++) {
+                BlockPos foot = BlockPos.containing(getX() + direction.x * step,
+                        getY() - 0.1D, getZ() + direction.z * step);
+                BlockPos support = foot.below();
+                BlockState footState = serverLevel.getBlockState(foot);
+                BlockState supportState = serverLevel.getBlockState(support);
+                if (!footState.isAir() || !supportState.isAir()) continue;
+
+                boolean farSideSupported = false;
+                for (int landing = step + 1; landing <= Math.min(7, step + 3); landing++) {
+                    BlockPos landingFoot = BlockPos.containing(getX() + direction.x * landing,
+                            getY() - 0.1D, getZ() + direction.z * landing);
+                    BlockPos landingSupport = landingFoot.below();
+                    BlockState landingState = serverLevel.getBlockState(landingSupport);
+                    if (!landingState.isAir()
+                            && !landingState.getCollisionShape(serverLevel, landingSupport).isEmpty()) {
+                        farSideSupported = true;
+                        break;
+                    }
+                }
+                if (!farSideSupported || !supportState.getFluidState().isEmpty()
+                        || serverLevel.getBlockEntity(support) != null
+                        || !serverLevel.getWorldBorder().isWithinBounds(support)
+                        || getBoundingBox().intersects(new AABB(support))) continue;
+
+                serverLevel.setBlock(support, Blocks.COBBLESTONE.defaultBlockState(), 3);
+                bridgeBuildCooldown = 6;
+                terrainActionCooldown = 2;
+                navigationStuckTicks = Math.max(0, navigationStuckTicks - 5);
+                return;
+            }
         }
 
-        BlockState stepState = serverLevel.getBlockState(front);
-        BlockState supportState = serverLevel.getBlockState(front.below());
-        BlockPos targetSupportPos = target.blockPosition().below();
-        BlockState targetSupport = serverLevel.getBlockState(targetSupportPos);
-        boolean realGap = supportState.isAir()
-                && targetSupport.isFaceSturdy(serverLevel, targetSupportPos,
-                        net.minecraft.core.Direction.UP);
-        if (realGap && stepState.canBeReplaced() && stepState.getFluidState().isEmpty()
-                && !getBoundingBox().intersects(new AABB(front))
-                && serverLevel.getWorldBorder().isWithinBounds(front)) {
-            serverLevel.setBlock(front, Blocks.COBBLESTONE.defaultBlockState(), 3);
+        terrainActionCooldown = 6;
+        if (hasLineOfSight(target)) {
+            blockedProgressTicks = Math.max(0, blockedProgressTicks - 1);
+        } else {
+            blockedProgressTicks = Math.min(20, blockedProgressTicks + 1);
         }
-
-        terrainActionCooldown = 80 + random.nextInt(61);
     }
 
     public boolean canFollowTarget(Player player) {
