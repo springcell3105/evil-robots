@@ -320,9 +320,9 @@ public class EvilRobotEntity extends Monster {
         // Walk and bridge short gaps; use controlled flight for long gaps, tall walls,
         // or major height differences. Flight is not the default movement mode.
         Vec3 toward = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+        Vec3 direction = toward.lengthSqr() > 0.01D ? toward.normalize() : Vec3.ZERO;
         boolean tallObstacle = false;
-        if (toward.lengthSqr() > 0.01D) {
-            Vec3 direction = toward.normalize();
+        if (direction != Vec3.ZERO) {
             BlockPos ahead = BlockPos.containing(getX() + direction.x * 1.6D,
                     getY() + 0.1D, getZ() + direction.z * 1.6D);
             BlockState feetBlock = level().getBlockState(ahead);
@@ -331,7 +331,7 @@ public class EvilRobotEntity extends Monster {
                     && !headBlock.isAir() && !headBlock.getCollisionShape(level(), ahead.above()).isEmpty();
         }
 
-        boolean wideGap = hasWideGapAhead(target, direction);
+        boolean wideGap = direction != Vec3.ZERO && hasWideGapAhead(target, direction);
         boolean needsFlight = horizontalDistance > 24.0D
                 || verticalDifference > 3.5D
                 || verticalDifference < -6.0D
