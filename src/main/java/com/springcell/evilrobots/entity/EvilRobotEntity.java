@@ -114,15 +114,15 @@ public class EvilRobotEntity extends Monster {
                 .add(Attributes.ARMOR, 12.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D)
-                .add(Attributes.MOVEMENT_SPEED, 0.40D)
-                .add(Attributes.FLYING_SPEED, 0.58D)
-                .add(Attributes.FOLLOW_RANGE, 128.0D);
+                .add(Attributes.MOVEMENT_SPEED, 0.52D)
+                .add(Attributes.FLYING_SPEED, 0.95D)
+                .add(Attributes.FOLLOW_RANGE, 256.0D);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.45D, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.75D, false));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -158,8 +158,8 @@ public class EvilRobotEntity extends Monster {
                     getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(7.0D);
                     getAttribute(Attributes.ARMOR).setBaseValue(6.0D);
                     getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(3.0D);
-                    getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.14D);
-                    getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.21D);
+                    getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.18D);
+                    getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.30D);
                     nadakhanFearActive = true;
                 }
                 setTarget(null);
@@ -173,8 +173,8 @@ public class EvilRobotEntity extends Monster {
                 getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(18.0D);
                 getAttribute(Attributes.ARMOR).setBaseValue(12.0D);
                 getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(6.0D);
-                getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.40D);
-                getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.58D);
+                getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.52D);
+                getAttribute(Attributes.FLYING_SPEED).setBaseValue(0.95D);
                 nadakhanFearActive = false;
             }
         }
@@ -253,7 +253,7 @@ public class EvilRobotEntity extends Monster {
                 lastProgressY = getY();
                 lastProgressZ = getZ();
                 progressPositionInitialized = true;
-                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 1.75D : 1.55D);
+                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 2.6D : 1.8D);
             }
             if (terrainActionCooldown == 0) {
                 performTerrainActions(movingTarget);
@@ -264,7 +264,7 @@ public class EvilRobotEntity extends Monster {
         }
 
         // Hedef taramasını saniyede bir yap; hedef geçerliyse her tick yeniden arama.
-        if (tickCount % 20 != 0) {
+        if (tickCount % 5 != 0) {
             updateFlightMode();
             return;
         }
@@ -318,7 +318,7 @@ public class EvilRobotEntity extends Monster {
             setNoGravity(true);
             setFlightNavigation(true);
             if (flightTicks == 0) {
-                flightCooldownTicks = Math.max(flightCooldownTicks, 100);
+                flightCooldownTicks = Math.max(flightCooldownTicks, 20);
                 setNoGravity(false);
                 setFlightNavigation(false);
             }
@@ -327,7 +327,7 @@ public class EvilRobotEntity extends Monster {
 
         setNoGravity(false);
         setFlightNavigation(false);
-        if (tickCount % 10 != 0 || flightCooldownTicks > 0) return;
+        if (tickCount % 5 != 0 || flightCooldownTicks > 0) return;
 
         Player target = getTarget() instanceof Player player && isEligibleTarget(player) ? player : null;
         if (target == null) return;
@@ -348,17 +348,19 @@ public class EvilRobotEntity extends Monster {
                     && !headBlock.isAir() && !headBlock.getCollisionShape(level(), ahead.above()).isEmpty();
         }
 
-        boolean needsFlight = horizontalDistance > 22.0D
-                || verticalDifference > 3.5D
-                || verticalDifference < -6.0D
+        // Stay airborne for most pursuits: this prevents terrain from making robots
+        // lose the player's position and lets them close long distances quickly.
+        boolean needsFlight = horizontalDistance > 12.0D
+                || verticalDifference > 2.0D
+                || verticalDifference < -4.0D
                 || tallObstacle
-                || navigationStuckTicks >= 20;
+                || navigationStuckTicks >= 10;
         if (needsFlight) {
-            // Fly long enough to clear the obstacle, then return to walking/bridging.
-            flightTicks = 70;
+            // Keep flight available almost continuously while pursuing a distant target.
+            flightTicks = 120;
             setNoGravity(true);
             setFlightNavigation(true);
-            getNavigation().moveTo(target, 1.75D);
+            getNavigation().moveTo(target, 2.6D);
         }
     }
 
