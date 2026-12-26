@@ -11,7 +11,7 @@ public class RobotConversationData extends SavedData {
             "Büyükkfc", "Furkan2460", "Springcell4216", "itsselo2", "Furkan2460"
     };
     private static final String[] LINES = {
-            "beyler fakerl'arı öldürünce ne yapak?",
+            "beyler faker'ları öldürünce ne yapak?",
             "ben yeni sunucu açayım ona gelin",
             "KAÇINCI LAN BU?!?",
             "gelirim aşko yeterki iste",
