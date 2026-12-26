@@ -1,20 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " G ",
-    "PCP",
-    " G "
+    "BCS",
+    "RGR",
+    "IEF"
   ],
   "key": {
-    "G": {
-      "item": "evilrobots:green_core"
-    },
-    "P": {
-      "item": "evilrobots:robot_parts"
-    },
-    "C": {
-      "item": "evilrobots:cookie_explosive"
-    }
+    "B": {"item": "evilrobots:buyukkfc_head"},
+    "C": {"item": "minecraft:cookie"},
+    "S": {"item": "evilrobots:springcell_head"},
+    "R": {"item": "minecraft:redstone"},
+    "G": {"item": "evilrobots:green_core"},
+    "I": {"item": "evilrobots:itsselo2_head"},
+    "E": {"item": "evilrobots:cookie_explosive"},
+    "F": {"item": "evilrobots:furkan2460_head"}
   },
   "result": {
     "item": "evilrobots:cookie_guard",
