@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [" G ", "RRR", " I "],
   "key": {
-    "G": {"item": "minecraft:golden_apple"},
+    "G": {"item": "minecraft:magma_cream"},
     "R": {"item": "minecraft:redstone"},
     "I": {"item": "minecraft:iron_ingot"}
   },
