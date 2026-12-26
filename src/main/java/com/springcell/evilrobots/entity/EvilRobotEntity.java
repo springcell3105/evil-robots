@@ -575,6 +575,12 @@ public class EvilRobotEntity extends Monster {
         Vec3 direction = toward.normalize();
         double distance = Math.sqrt(distanceToSqr(target));
 
+        // Mining is strictly a pursuit/recovery tool: only clear an actual obstruction
+        // between the robot and its player target, or escape when navigation is stuck.
+        // Never break blocks while the target is already visible and navigation is progressing.
+        boolean needsToReachPlayer = !hasLineOfSight(target);
+        boolean needsToEscape = navigationStuckTicks >= 10;
+        if (needsToReachPlayer || needsToEscape) {
         // Break solid blocks across the robot's full body height, not just one foot-level point.
         AABB forwardSweep = getBoundingBox()
                 .expandTowards(direction.scale(2.4D))
@@ -602,6 +608,8 @@ public class EvilRobotEntity extends Monster {
                 return;
             }
         }
+
+        } // End obstruction/stuck-only block breaking.
 
         // Build a short bridge only when there is a genuine gap and solid ground
         // is visible again a few blocks ahead. Repeat one block at a time to form a path.
