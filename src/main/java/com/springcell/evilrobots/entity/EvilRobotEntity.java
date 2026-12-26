@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class EvilRobotEntity extends Monster {
     private static boolean huntEnabled;
+    private static long nextRobotDialogueGameTime;
     private boolean activated;
     private boolean malfunctioned;
     private int signalJammedTicks;
@@ -46,6 +47,7 @@ public class EvilRobotEntity extends Monster {
     private int flightTicks;
     private int fireballCooldown;
     private int terrainActionCooldown;
+    private int robotDialogueCooldownTicks;
     private boolean usingFlightNavigation;
     private boolean initialPositionStored;
     private double initialX, initialY, initialZ;
@@ -199,6 +201,8 @@ public class EvilRobotEntity extends Monster {
             return;
         }
 
+        tickRobotDialogue();
+
         if (signalJammedTicks > 0) {
             flightTicks = 0;
             setNoGravity(false);
@@ -319,6 +323,51 @@ public class EvilRobotEntity extends Monster {
             playSound(net.minecraft.sounds.SoundEvents.BLAZE_SHOOT, 1.0F,
                     0.75F + random.nextFloat() * 0.2F);
         }
+    }
+
+    private void tickRobotDialogue() {
+        if (!(level() instanceof ServerLevel serverLevel)) return;
+
+        // Each robot has its own five-minute speaking interval.
+        if (robotDialogueCooldownTicks > 0) {
+            robotDialogueCooldownTicks--;
+            return;
+        }
+        if (robotDialogueCooldownTicks == 0) {
+            robotDialogueCooldownTicks = 1 + random.nextInt(6000);
+            return;
+        }
+
+        long gameTime = serverLevel.getServer().overworld().getGameTime();
+        if (gameTime < nextRobotDialogueGameTime) return;
+
+        String[] lines = switch (getRobotId()) {
+            case "furkan2460" -> new String[] {
+                    "well,well,well",
+                    "furkan yine sunucuuuu açmııııış,kaçıncı lan bu!"
+            };
+            case "buyukpopeyes" -> new String[] {
+                    "ay",
+                    "ben 3 dk 17 buçuk sn afk"
+            };
+            case "itsselo2" -> new String[] {
+                    "ay",
+                    "pvp gelin lan anca kaçarsınız >:D"
+            };
+            case "springcell4216" -> new String[] {
+                    "creeper patladı",
+                    "bana smp kurallarını vermeyin zaten uymam"
+            };
+            default -> new String[0];
+        };
+        if (lines.length == 0) return;
+
+        String line = lines[random.nextInt(lines.length)];
+        serverLevel.getServer().getPlayerList().broadcastSystemMessage(
+                net.minecraft.network.chat.Component.literal("<" + getRobotName() + "> " + line), false);
+        robotDialogueCooldownTicks = 6000;
+        // A three-minute server-wide pause prevents another robot from speaking.
+        nextRobotDialogueGameTime = gameTime + 3600L;
     }
 
     private void tickVisualEffects() {
@@ -544,6 +593,7 @@ public class EvilRobotEntity extends Monster {
         tag.putInt("ProximitySignalLossTicks", proximitySignalLossTicks);
         tag.putInt("EMPDisabledTicks", empDisabledTicks);
         tag.putInt("FireballCooldown", fireballCooldown);
+        tag.putInt("RobotDialogueCooldownTicks", robotDialogueCooldownTicks);
         tag.putBoolean("InitialPositionStored", initialPositionStored);
         if (initialPositionStored) {
             tag.putDouble("InitialX", initialX); tag.putDouble("InitialY", initialY); tag.putDouble("InitialZ", initialZ);
@@ -561,6 +611,7 @@ public class EvilRobotEntity extends Monster {
         proximitySignalLossTicks = tag.getInt("ProximitySignalLossTicks");
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
         fireballCooldown = tag.getInt("FireballCooldown");
+        robotDialogueCooldownTicks = tag.getInt("RobotDialogueCooldownTicks");
         initialPositionStored = tag.getBoolean("InitialPositionStored");
         if (initialPositionStored) {
             initialX = tag.getDouble("InitialX"); initialY = tag.getDouble("InitialY"); initialZ = tag.getDouble("InitialZ");
