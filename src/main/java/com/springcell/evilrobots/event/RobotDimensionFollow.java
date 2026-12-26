@@ -49,6 +49,12 @@ public final class RobotDimensionFollow {
             robot.setTarget(player);
             return;
         }
+        // Overworld <-> Nether travel must use resources the robot gathered itself.
+        // It will mine obsidian, loot containers/pick up dropped materials, then build a portal.
+        if (com.springcell.evilrobots.entity.RobotNetherPortalAI.requestTravel(robot, player)) {
+            return;
+        }
+
         ServerLevel destination = player.serverLevel();
         Entity transferred = robot.changeDimension(destination, new net.minecraftforge.common.util.ITeleporter() {
             @Override
