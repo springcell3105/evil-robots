@@ -209,6 +209,9 @@ public class EvilRobotEntity extends Monster {
             getNavigation().stop();
             return;
         }
+        // Nether yolculuğu gerekiyorsa robot önce malzeme toplar ve kendi portalını kurar.
+        if (RobotNetherPortalAI.tick(this)) return;
+
         // Boyut değişimi event'i kaçarsa da mevcut hedefin peşini bırakma.
         if (getTarget() instanceof ServerPlayer crossDimensionTarget
                 && crossDimensionTarget.serverLevel() != level()) {
