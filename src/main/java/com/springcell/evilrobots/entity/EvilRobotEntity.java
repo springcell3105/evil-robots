@@ -352,7 +352,8 @@ public class EvilRobotEntity extends Monster {
             };
             case "buyukpopeyes" -> new String[] {
                     "ay",
-                    "ben 3 dk 17 buçuk sn afk"
+                    "ben 3 dk 17 buçuk sn afk",
+                    "prof. dr. cemil taştaşoğlu şehir hastanesi"
             };
             case "itsselo2" -> new String[] {
                     "ay",
@@ -361,7 +362,8 @@ public class EvilRobotEntity extends Monster {
             };
             case "springcell4216" -> new String[] {
                     "creeper patladı",
-                    "bana smp kurallarını vermeyin zaten uymam"
+                    "bana smp kurallarını vermeyin zaten uymam",
+                    "benim adım cemil savaş"
             };
             default -> new String[0];
         };
