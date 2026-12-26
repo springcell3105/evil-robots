@@ -95,6 +95,17 @@ public class EvilRobotEntity extends Monster {
     }
 
     @Override
+    public boolean hurt(DamageSource source, float amount) {
+        Entity attacker = source.getEntity();
+        // Robots do not accidentally kill themselves through environmental damage
+        // or their own projectiles/explosions. Player and other-entity attacks still work.
+        if (attacker == null || attacker == this) return false;
+        if (attacker instanceof net.minecraft.world.entity.projectile.Projectile projectile
+                && projectile.getOwner() == this) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override
     public void setTarget(net.minecraft.world.entity.LivingEntity target) {
         super.setTarget(target);
         if (target instanceof Player player) {
@@ -109,20 +120,20 @@ public class EvilRobotEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 300.0D)
-                .add(Attributes.ATTACK_DAMAGE, 18.0D)
-                .add(Attributes.ARMOR, 12.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D)
-                .add(Attributes.MOVEMENT_SPEED, 0.62D)
-                .add(Attributes.FLYING_SPEED, 1.35D)
-                .add(Attributes.FOLLOW_RANGE, 512.0D);
+                .add(Attributes.MAX_HEALTH, 500.0D)
+                .add(Attributes.ATTACK_DAMAGE, 30.0D)
+                .add(Attributes.ARMOR, 24.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 16.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.9D)
+                .add(Attributes.MOVEMENT_SPEED, 0.85D)
+                .add(Attributes.FLYING_SPEED, 1.8D)
+                .add(Attributes.FOLLOW_RANGE, 1024.0D);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 2.0D, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 2.5D, false));
         goalSelector.addGoal(7, new RandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -253,7 +264,7 @@ public class EvilRobotEntity extends Monster {
                 lastProgressY = getY();
                 lastProgressZ = getZ();
                 progressPositionInitialized = true;
-                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 3.5D : 2.1D);
+                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 4.5D : 2.8D);
             }
             if (terrainActionCooldown == 0) {
                 performTerrainActions(movingTarget);
@@ -274,6 +285,26 @@ public class EvilRobotEntity extends Monster {
         Player selectedTarget = findTarget();
         if (selectedTarget != null && getTarget() != selectedTarget) {
             setTarget(selectedTarget);
+        }
+        // Keep every active robot within 500 blocks of its online target.
+        // Remote targets are handled by the existing cross-dimension transfer system.
+        if (getTarget() instanceof ServerPlayer globalTarget && isEligibleTarget(globalTarget)) {
+            if (globalTarget.serverLevel() != level()) {
+                com.springcell.evilrobots.event.RobotDimensionFollow.follow(this, globalTarget);
+                return;
+            }
+            if (distanceToSqr(globalTarget) > 500.0D * 500.0D) {
+                double angle = random.nextDouble() * (Math.PI * 2.0D);
+                double offsetX = Math.cos(angle) * 10.0D;
+                double offsetZ = Math.sin(angle) * 10.0D;
+                teleportTo(globalTarget.getX() + offsetX, globalTarget.getY() + 2.0D,
+                        globalTarget.getZ() + offsetZ);
+                getNavigation().stop();
+                setDeltaMovement(Vec3.ZERO);
+                flightTicks = Math.max(flightTicks, 40);
+                setNoGravity(true);
+                setFlightNavigation(true);
+            }
         }
         setAggressive(getTarget() instanceof Player target && isEligibleTarget(target));
         updateFlightMode();
@@ -320,7 +351,7 @@ public class EvilRobotEntity extends Monster {
             flightTicks = 40;
             setNoGravity(true);
             setFlightNavigation(true);
-            if (tickCount % 5 == 0) getNavigation().moveTo(target, 3.5D);
+            if (tickCount % 5 == 0) getNavigation().moveTo(target, 4.5D);
             return;
         }
 
@@ -365,7 +396,7 @@ public class EvilRobotEntity extends Monster {
             flightTicks = 120;
             setNoGravity(true);
             setFlightNavigation(true);
-            getNavigation().moveTo(target, 2.6D);
+            getNavigation().moveTo(target, 4.0D);
         }
     }
 
