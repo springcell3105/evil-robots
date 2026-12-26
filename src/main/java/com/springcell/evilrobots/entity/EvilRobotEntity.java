@@ -294,9 +294,11 @@ public class EvilRobotEntity extends Monster {
                 return;
             }
             if (distanceToSqr(globalTarget) > 500.0D * 500.0D) {
+                // Reappear on a 50-block ring around the player, rather than
+                // teleporting directly on top of them.
                 double angle = random.nextDouble() * (Math.PI * 2.0D);
-                double offsetX = Math.cos(angle) * 10.0D;
-                double offsetZ = Math.sin(angle) * 10.0D;
+                double offsetX = Math.cos(angle) * 50.0D;
+                double offsetZ = Math.sin(angle) * 50.0D;
                 teleportTo(globalTarget.getX() + offsetX, globalTarget.getY() + 2.0D,
                         globalTarget.getZ() + offsetZ);
                 getNavigation().stop();
