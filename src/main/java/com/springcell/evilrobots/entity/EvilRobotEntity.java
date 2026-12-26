@@ -467,7 +467,7 @@ public class EvilRobotEntity extends Monster {
             if (aim.lengthSqr() > 1.0E-4D) {
                 pearl.shoot(aim.x, aim.y + Math.min(0.35D, aim.horizontalDistance() * 0.012D),
                         aim.z, 1.45F, 1.0F);
-                if (level().addFreshEntity(pearl)) pearlCooldown = 600;
+                if (level().addFreshEntity(pearl)) pearlCooldown = 6000;
             }
         }
 
@@ -481,7 +481,7 @@ public class EvilRobotEntity extends Monster {
             if (aim.lengthSqr() > 1.0E-4D) {
                 arrow.shoot(aim.x, aim.y + aim.horizontalDistance() * 0.035D,
                         aim.z, 2.4F, 1.0F);
-                if (level().addFreshEntity(arrow)) bowCooldown = 100;
+                if (level().addFreshEntity(arrow)) bowCooldown = 2400;
             }
         }
 
@@ -499,7 +499,7 @@ public class EvilRobotEntity extends Monster {
                     Vec3 pull = position().subtract(target.position()).normalize().scale(0.42D);
                     target.setDeltaMovement(target.getDeltaMovement().add(pull.x, 0.12D, pull.z));
                     target.hurtMarked = true;
-                    fishingRodCooldown = 400;
+                    fishingRodCooldown = 6000;
                 }
             }
         }
@@ -511,7 +511,7 @@ public class EvilRobotEntity extends Monster {
             setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             startUsingItem(InteractionHand.OFF_HAND);
             shieldUseTicks = 40;
-            shieldCooldown = 200;
+            shieldCooldown = 3600;
         }
     }
 
