@@ -2,6 +2,7 @@ package com.springcell.evilrobots.event;
 
 import com.springcell.evilrobots.EvilRobots;
 import com.springcell.evilrobots.entity.EvilRobotEntity;
+import com.springcell.evilrobots.entity.RobotConversationData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.event.ServerChatEvent;
