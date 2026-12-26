@@ -18,13 +18,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -36,6 +35,7 @@ public class FurkanPrimeEntity extends Monster {
     private int empDisabledTicks;
     private int specialAttackCooldown = 160;
     private int specialAttackCharge;
+    private int laserCooldown = 100;
     private java.util.UUID provokedPlayer;
     private static final EntityDataAccessor<Integer> PHASE =
             SynchedEntityData.defineId(FurkanPrimeEntity.class, EntityDataSerializers.INT);
@@ -46,8 +46,8 @@ public class FurkanPrimeEntity extends Monster {
 
     public FurkanPrimeEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        setNoGravity(true);
-        moveControl = new FlyingMoveControl(this, 20, true);
+        // Furkan Prime is a ground boss; only his laser and shockwave are ranged attacks.
+        setNoGravity(false);
         setPersistenceRequired();
     }
 
@@ -87,8 +87,8 @@ public class FurkanPrimeEntity extends Monster {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
-        navigation.setCanFloat(true);
+        GroundPathNavigation navigation = new GroundPathNavigation(this, level);
+        navigation.setCanOpenDoors(true);
         return navigation;
     }
 
@@ -125,6 +125,7 @@ public class FurkanPrimeEntity extends Monster {
         }
 
         if (specialAttackCooldown > 0) specialAttackCooldown--;
+        if (laserCooldown > 0) laserCooldown--;
         if (specialAttackCharge > 0) {
             specialAttackCharge--;
             entityData.set(ATTACK_CHARGE, specialAttackCharge);
@@ -153,15 +154,20 @@ public class FurkanPrimeEntity extends Monster {
 
         net.minecraft.world.entity.LivingEntity target = getTarget();
         if (target != null && target.isAlive()) {
-            // Keep the boss on a deliberate pursuit line instead of letting its
-            // flying controller drift toward unrelated positions.
+            // Ground pursuit: pathfind across terrain instead of flying toward target coordinates.
             double distance = distanceToSqr(target);
             if (distance > 3.5D * 3.5D) {
                 double speed = getBossPhase() == 3 ? 1.25D : getBossPhase() == 2 ? 1.05D : 0.9D;
-                moveControl.setWantedPosition(target.getX(),
-                        target.getY() + target.getBbHeight() * 0.45D, target.getZ(), speed);
+                if (tickCount % 10 == 0) getNavigation().moveTo(target, speed);
             } else {
                 getNavigation().stop();
+            }
+
+            // Fire a focused laser at medium/long range; retain melee and shockwave up close.
+            if (distance >= 6.0D * 6.0D && distance <= 40.0D * 40.0D
+                    && laserCooldown == 0) {
+                fireLaser(target);
+                laserCooldown = getBossPhase() == 3 ? 60 : getBossPhase() == 2 ? 80 : 100;
             }
 
             // Shockwave is a situational area attack, not the boss's default attack.
@@ -255,6 +261,43 @@ public class FurkanPrimeEntity extends Monster {
         return true;
     }
 
+    private void fireLaser(net.minecraft.world.entity.LivingEntity target) {
+        if (!(level() instanceof ServerLevel server) || target == null || !target.isAlive()) return;
+
+        Vec3 start = position().add(0.0D, getBbHeight() * 0.72D, 0.0D);
+        Vec3 end = target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D);
+        Vec3 beam = end.subtract(start);
+        double length = beam.length();
+        if (length < 0.1D) return;
+
+        // Stop the beam at solid blocks so the laser cannot shoot through walls.
+        net.minecraft.world.phys.BlockHitResult blockHit = level().clip(
+                new net.minecraft.world.level.ClipContext(start, end,
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        Vec3 beamEnd = blockHit.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                ? end : blockHit.getLocation();
+        boolean hitsTarget = target.getBoundingBox().inflate(0.45D).clip(start, beamEnd).isPresent();
+
+        Vec3 direction = beamEnd.subtract(start).normalize();
+        double beamLength = start.distanceTo(beamEnd);
+        for (double step = 0.0D; step <= beamLength; step += 0.45D) {
+            Vec3 point = start.add(direction.scale(step));
+            server.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z,
+                    2, 0.035D, 0.035D, 0.035D, 0.01D);
+            server.sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z,
+                    1, 0.025D, 0.025D, 0.025D, 0.015D);
+        }
+        server.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT,
+                net.minecraft.sounds.SoundSource.HOSTILE, 1.8F, 1.6F);
+
+        if (hitsTarget) {
+            float damage = getBossPhase() == 3 ? 60.0F : getBossPhase() == 2 ? 45.0F : 30.0F;
+            target.hurt(damageSources().mobAttack(this), damage);
+            target.setSecondsOnFire(2);
+        }
+    }
+
     private void unleashShockwave() {
         if (!(level() instanceof ServerLevel server)) return;
         double radius = getBossPhase() == 3 ? 12.0D : 9.0D;
@@ -313,6 +356,7 @@ public class FurkanPrimeEntity extends Monster {
         tag.putInt("EMPDisabledTicks", empDisabledTicks);
         tag.putInt("SpecialAttackCooldown", specialAttackCooldown);
         tag.putInt("SpecialAttackCharge", specialAttackCharge);
+        tag.putInt("LaserCooldown", laserCooldown);
         if (provokedPlayer != null) tag.putUUID("ProvokedPlayer", provokedPlayer);
     }
 
@@ -324,6 +368,7 @@ public class FurkanPrimeEntity extends Monster {
         empDisabledTicks = tag.getInt("EMPDisabledTicks");
         specialAttackCooldown = tag.getInt("SpecialAttackCooldown");
         specialAttackCharge = tag.getInt("SpecialAttackCharge");
+        laserCooldown = tag.contains("LaserCooldown") ? tag.getInt("LaserCooldown") : 100;
         provokedPlayer = tag.hasUUID("ProvokedPlayer") ? tag.getUUID("ProvokedPlayer") : null;
         entityData.set(ATTACK_CHARGE, specialAttackCharge);
         if (empDisabledTicks > 0) setNoAi(true);
