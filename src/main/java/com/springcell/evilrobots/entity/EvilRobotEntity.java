@@ -260,7 +260,14 @@ public class EvilRobotEntity extends Monster {
                     // updateFlightMode switches to flight shortly afterwards.
                     if (navigationStuckTicks >= 10 && onGround()) {
                         getJumpControl().jump();
-                        setDeltaMovement(getDeltaMovement().add(0.0D, 0.18D, 0.0D));
+                        setDeltaMovement(getDeltaMovement().add(0.0D, 0.22D, 0.0D));
+                    }
+                    // If a route remains blocked, discard the stale path so the
+                    // navigation system calculates a fresh route on the next update.
+                    if (navigationStuckTicks >= 30) {
+                        getNavigation().stop();
+                        progressPositionInitialized = false;
+                        navigationStuckTicks = 10;
                     }
                 } else {
                     navigationStuckTicks = 0;
@@ -269,7 +276,7 @@ public class EvilRobotEntity extends Monster {
                 lastProgressY = getY();
                 lastProgressZ = getZ();
                 progressPositionInitialized = true;
-                getNavigation().moveTo(movingTarget, usingFlightNavigation ? 4.5D : 2.8D);
+                navigateIntelligently(movingTarget);
             }
             if (terrainActionCooldown == 0) {
                 performTerrainActions(movingTarget);
@@ -333,6 +340,35 @@ public class EvilRobotEntity extends Monster {
             navigation = groundNavigation;
         }
         usingFlightNavigation = flying;
+    }
+
+    /**
+     * Predicts where a moving player will be and sends the robot toward an
+     * intercept point instead of blindly following the player's last position.
+     * Ground navigation remains responsible for finding a safe walkable route.
+     */
+    private void navigateIntelligently(Player target) {
+        double distance = distanceTo(target);
+        if (distance <= 3.2D) {
+            getNavigation().stop();
+            getLookControl().setLookAt(target, 30.0F, 30.0F);
+            return;
+        }
+
+        double speed = usingFlightNavigation ? 6.0D : 2.8D;
+        double leadTicks = net.minecraft.util.Mth.clamp(distance / speed, 1.0D, 8.0D);
+        Vec3 targetMotion = target.getDeltaMovement();
+        double predictedX = target.getX() + targetMotion.x * leadTicks;
+        double predictedZ = target.getZ() + targetMotion.z * leadTicks;
+
+        // Do not aim at a guessed airborne Y coordinate while walking; the
+        // ground pathfinder should route to the player's actual floor level.
+        double predictedY = usingFlightNavigation
+                ? target.getY() + targetMotion.y * Math.min(leadTicks, 4.0D)
+                : target.getY();
+
+        getNavigation().moveTo(predictedX, predictedY, predictedZ, speed);
+        getLookControl().setLookAt(target, 30.0F, 30.0F);
     }
 
     // Kısa mesafede yürümeyi ve boşlukları blokla geçmeyi tercih et.
