@@ -570,27 +570,39 @@ public class EvilRobotEntity extends Monster {
         if (toward.lengthSqr() < 0.01D) return;
         Vec3 direction = toward.normalize();
         double distance = Math.sqrt(distanceToSqr(target));
-        BlockPos front = BlockPos.containing(getX() + direction.x * 1.25D,
-                getY() + 0.05D, getZ() + direction.z * 1.25D);
 
-        // Clear one or two solid blocks directly obstructing the route.
-        BlockPos[] obstruction = target.getY() < getY() - 2.0D
-                ? new BlockPos[]{front, front.above(), front.below()}
-                : new BlockPos[]{front, front.above()};
-        for (BlockPos pos : obstruction) {
+        // Sweep the robot's full body forward. Checking only one block at foot height
+        // missed walls, leaves and blocks at head height, so robots appeared not to mine.
+        AABB forwardSweep = getBoundingBox()
+                .expandTowards(direction.scale(2.6D))
+                .inflate(0.08D, 0.02D, 0.08D);
+        int minY = net.minecraft.util.Mth.floor(getY() + 0.1D);
+        int maxY = net.minecraft.util.Mth.floor(getY() + getBbHeight() - 0.1D);
+        for (BlockPos pos : BlockPos.betweenClosed(
+                net.minecraft.util.Mth.floor(forwardSweep.minX), minY,
+                net.minecraft.util.Mth.floor(forwardSweep.minZ),
+                net.minecraft.util.Mth.floor(forwardSweep.maxX), maxY,
+                net.minecraft.util.Mth.floor(forwardSweep.maxZ))) {
+            // Do not mine blocks touching the robot itself; only clear blocks ahead.
+            Vec3 blockCenter = Vec3.atCenterOf(pos);
+            Vec3 toBlock = blockCenter.subtract(position());
+            if (toBlock.dot(direction) < 0.35D) continue;
+
             BlockState state = serverLevel.getBlockState(pos);
             if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F
                     || serverLevel.getBlockEntity(pos) != null
-                    || !state.getFluidState().isEmpty()) continue;
+                    || !state.getFluidState().isEmpty()
+                    || state.getCollisionShape(serverLevel, pos).isEmpty()) continue;
+
             if (serverLevel.destroyBlock(pos, true, this)) {
                 blockedProgressTicks = Math.min(20, blockedProgressTicks + 1);
-                terrainActionCooldown = 8;
+                terrainActionCooldown = 2;
                 return;
             }
         }
 
-        // Bridge only a real, short gap on a direct route to a grounded target.
-        // Never place blocks beneath the target, inside an entity, in fluids, or at a tile entity.
+        // Bridge only a real gap on a direct route to a grounded target.
+        // Never place blocks under the target, inside entities, in fluids, or at tile entities.
         if (bridgeBuildCooldown == 0 && onGround() && target.onGround()
                 && distance >= 4.0D && distance <= 26.0D
                 && Math.abs(target.getY() - getY()) <= 2.5D
@@ -600,14 +612,13 @@ public class EvilRobotEntity extends Monster {
                         getY() - 0.1D, getZ() + direction.z * step);
                 BlockPos support = foot.below();
                 BlockState supportState = serverLevel.getBlockState(support);
-                if (!supportState.isAir()) continue;
+                if (!supportState.isAir() || !serverLevel.getBlockState(foot).isAir()) continue;
                 if (!supportState.getFluidState().isEmpty()
                         || serverLevel.getBlockEntity(support) != null
                         || !serverLevel.getWorldBorder().isWithinBounds(support)
-                        || !serverLevel.getBlockState(foot).isAir()
                         || getBoundingBox().intersects(new AABB(support))) continue;
 
-                // Confirm that the far side of the gap is supported before building.
+                // Build only when the target's side of the gap is safely supported.
                 BlockPos farFoot = BlockPos.containing(target.getX(), target.getY() - 0.1D, target.getZ());
                 BlockPos farSupport = farFoot.below();
                 BlockState farState = serverLevel.getBlockState(farSupport);
@@ -622,13 +633,12 @@ public class EvilRobotEntity extends Monster {
             }
         }
 
-        // If the robot has a clear line, stop accumulating obstruction attempts.
         if (hasLineOfSight(target)) {
             blockedProgressTicks = Math.max(0, blockedProgressTicks - 1);
         } else {
             blockedProgressTicks = Math.min(20, blockedProgressTicks + 1);
         }
-        terrainActionCooldown = 8;
+        terrainActionCooldown = 4;
     }
 
     public boolean canFollowTarget(Player player) {
