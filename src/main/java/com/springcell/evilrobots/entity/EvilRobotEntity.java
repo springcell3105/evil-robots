@@ -47,7 +47,7 @@ public class EvilRobotEntity extends Monster {
     private int flightTicks;
     private int fireballCooldown;
     private int terrainActionCooldown;
-    private int robotDialogueCooldownTicks;
+    private int robotDialogueCooldownTicks = -1;
     private boolean usingFlightNavigation;
     private boolean initialPositionStored;
     private double initialX, initialY, initialZ;
@@ -329,12 +329,12 @@ public class EvilRobotEntity extends Monster {
         if (!(level() instanceof ServerLevel serverLevel)) return;
 
         // Each robot has its own five-minute speaking interval.
-        if (robotDialogueCooldownTicks > 0) {
-            robotDialogueCooldownTicks--;
+        if (robotDialogueCooldownTicks < 0) {
+            robotDialogueCooldownTicks = 1 + random.nextInt(6000);
             return;
         }
-        if (robotDialogueCooldownTicks == 0) {
-            robotDialogueCooldownTicks = 1 + random.nextInt(6000);
+        if (robotDialogueCooldownTicks > 0) {
+            robotDialogueCooldownTicks--;
             return;
         }
 
