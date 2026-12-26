@@ -504,8 +504,11 @@ public class EvilRobotEntity extends Monster {
         BlockPos front = BlockPos.containing(getX() + direction.x * 1.15D,
                 getY() + 0.05D, getZ() + direction.z * 1.15D);
 
-        // Breaking remains limited to a block directly obstructing the robot.
-        BlockPos[] obstruction = {front, front.above()};
+        // If the target is underground, also clear the floor block one step ahead.
+        // This creates a descending route instead of leaving the robot stuck above the player.
+        BlockPos[] obstruction = target.getY() < getY() - 2.0D
+                ? new BlockPos[]{front, front.above(), front.below()}
+                : new BlockPos[]{front, front.above()};
         for (BlockPos pos : obstruction) {
             BlockState state = serverLevel.getBlockState(pos);
             if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F
