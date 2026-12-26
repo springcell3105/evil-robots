@@ -128,9 +128,8 @@ public class FurkanPrimeEntity extends Monster {
         if (specialAttackCharge > 0) {
             specialAttackCharge--;
             entityData.set(ATTACK_CHARGE, specialAttackCharge);
-            setTarget(null);
             getNavigation().stop();
-            setDeltaMovement(Vec3.ZERO);
+            setDeltaMovement(getDeltaMovement().scale(0.25D));
             if (level() instanceof ServerLevel server && specialAttackCharge % 3 == 0) {
                 server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(),
                         10, 0.9D, 0.8D, 0.9D, 0.12D);
@@ -153,12 +152,31 @@ public class FurkanPrimeEntity extends Monster {
         }
 
         net.minecraft.world.entity.LivingEntity target = getTarget();
-        if (target != null && target.isAlive()
-                && distanceToSqr(target) <= 16.0D * 16.0D && specialAttackCooldown == 0) {
-            specialAttackCooldown = getBossPhase() == 3 ? 75 : 110;
-            specialAttackCharge = getBossPhase() == 3 ? 12 : 18;
-            entityData.set(ATTACK_CHARGE, specialAttackCharge);
-            playSound(net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.55F);
+        if (target != null && target.isAlive()) {
+            // Keep the boss on a deliberate pursuit line instead of letting its
+            // flying controller drift toward unrelated positions.
+            double distance = distanceToSqr(target);
+            if (distance > 3.5D * 3.5D) {
+                double speed = getBossPhase() == 3 ? 1.25D : getBossPhase() == 2 ? 1.05D : 0.9D;
+                moveControl.setWantedPosition(target.getX(),
+                        target.getY() + target.getBbHeight() * 0.45D, target.getZ(), speed);
+            } else {
+                getNavigation().stop();
+            }
+
+            // Shockwave is a situational area attack, not the boss's default attack.
+            // Let melee handle close combat and reserve the blast for mid-range.
+            if (distance <= 9.0D * 9.0D && distance > 3.5D * 3.5D
+                    && specialAttackCooldown == 0) {
+                specialAttackCooldown = getBossPhase() == 3 ? 100 : getBossPhase() == 2 ? 150 : 200;
+                specialAttackCharge = getBossPhase() == 3 ? 8 : 12;
+                entityData.set(ATTACK_CHARGE, specialAttackCharge);
+                playSound(net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.55F);
+            }
+        } else {
+            // No target: damp horizontal drift so the boss does not fly off randomly.
+            Vec3 velocity = getDeltaMovement();
+            setDeltaMovement(velocity.x * 0.75D, velocity.y * 0.75D, velocity.z * 0.75D);
         }
 
         // Seyrek aura parçacıkları sunucu ve ağ yükünü azaltır.
