@@ -23,6 +23,7 @@ public class RobotConversationData extends SavedData {
     private int nextLine;
     private long nextLineGameTime;
     private long lastRollGameTime = Long.MIN_VALUE;
+    private long lastLineGameTime = Long.MIN_VALUE;
 
     public static RobotConversationData load(CompoundTag tag) {
         RobotConversationData data = new RobotConversationData();
@@ -31,6 +32,7 @@ public class RobotConversationData extends SavedData {
         data.nextLine = tag.getInt("NextLine");
         data.nextLineGameTime = tag.getLong("NextLineGameTime");
         data.lastRollGameTime = tag.getLong("LastRollGameTime");
+        data.lastLineGameTime = tag.getLong("LastLineGameTime");
         return data;
     }
 
@@ -41,12 +43,13 @@ public class RobotConversationData extends SavedData {
         tag.putInt("NextLine", nextLine);
         tag.putLong("NextLineGameTime", nextLineGameTime);
         tag.putLong("LastRollGameTime", lastRollGameTime);
+        tag.putLong("LastLineGameTime", lastLineGameTime);
         return tag;
     }
 
     public boolean tick(ServerLevel overworld) {
-        if (finished) return false;
         long gameTime = overworld.getGameTime();
+        if (finished) return gameTime == lastLineGameTime;
 
         // Roll once per world tick; roughly one chance every 20 minutes on average.
         if (!started && lastRollGameTime != gameTime) {
@@ -66,6 +69,7 @@ public class RobotConversationData extends SavedData {
                 net.minecraft.network.chat.Component.literal("<" + SPEAKERS[nextLine] + "> " + LINES[nextLine]),
                 false);
         nextLine++;
+        lastLineGameTime = gameTime;
         if (nextLine >= LINES.length) {
             finished = true;
             started = false;
