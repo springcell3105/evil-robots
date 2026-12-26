@@ -431,7 +431,8 @@ public class EvilRobotEntity extends Monster {
 
         String line = lines[random.nextInt(lines.length)];
         serverLevel.getServer().getPlayerList().broadcastSystemMessage(
-                net.minecraft.network.chat.Component.literal("<" + getRobotName() + "> " + line), false);
+                net.minecraft.network.chat.Component.literal("<" + getRobotName() + "> " + line)
+                        .withStyle(net.minecraft.ChatFormatting.RED), false);
         robotDialogueCooldownTicks = 6000;
         // A three-minute server-wide pause prevents another robot from speaking.
         nextRobotDialogueGameTime = gameTime + 3600L;
