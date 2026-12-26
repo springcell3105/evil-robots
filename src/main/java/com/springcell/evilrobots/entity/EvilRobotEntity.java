@@ -357,13 +357,12 @@ public class EvilRobotEntity extends Monster {
                     distanceToSqr(target) - Math.pow(target.getY() - getY(), 2.0D)));
             double verticalDifference = target.getY() - getY();
 
-            // Oyuncu çok yukarıdaysa uçmak yerine aşağıdaki tırmanma yapısını kullan.
-            boolean needsBlockClimb = verticalDifference >= 100.0D;
-            // Yalnızca gerçekten uzaktaki oyuncuya daha hızlı yetişmek için uç.
-            boolean needsSpeedFlight = horizontalDistance >= 32.0D
-                    && !needsBlockClimb;
+            // Oyuncu 100 blok veya daha fazla yukarıdaysa doğrudan uçarak yanına ulaş.
+            boolean needsVerticalFlight = verticalDifference >= 100.0D;
+            // Yatayda uzaktaki oyuncuya daha hızlı yetişmek için de uç.
+            boolean needsSpeedFlight = horizontalDistance >= 32.0D;
 
-            if (needsSpeedFlight) {
+            if (needsVerticalFlight || needsSpeedFlight) {
                 flightTicks = 20;
                 setNoGravity(true);
                 setFlightNavigation(true);
@@ -631,26 +630,6 @@ public class EvilRobotEntity extends Monster {
         if (toward.lengthSqr() < 0.01D) return;
         Vec3 direction = toward.normalize();
         double distance = Math.sqrt(distanceToSqr(target));
-
-        // Oyuncu en az 100 blok yukarıdaysa robot uçmak yerine önüne basamak koyarak tırmanır.
-        if (target.getY() - getY() >= 100.0D && terrainActionCooldown == 0
-                && toward.lengthSqr() > 0.01D && onGround()) {
-            BlockPos step = BlockPos.containing(getX() + direction.x * 1.35D,
-                    getY(), getZ() + direction.z * 1.35D);
-            BlockState stepState = serverLevel.getBlockState(step);
-            BlockState belowStep = serverLevel.getBlockState(step.below());
-            if (stepState.isAir() && !belowStep.isAir()
-                    && !belowStep.getCollisionShape(serverLevel, step.below()).isEmpty()
-                    && serverLevel.getBlockEntity(step) == null
-                    && serverLevel.getWorldBorder().isWithinBounds(step)
-                    && !getBoundingBox().intersects(new AABB(step))) {
-                serverLevel.setBlock(step, Blocks.COBBLESTONE.defaultBlockState(), 3);
-                getJumpControl().jump();
-                setDeltaMovement(getDeltaMovement().add(0.0D, 0.12D, 0.0D));
-                terrainActionCooldown = 8;
-                return;
-            }
-        }
 
         // Mining is strictly a pursuit/recovery tool: only clear an actual obstruction
         // between the robot and its player target, or escape when navigation is stuck.
