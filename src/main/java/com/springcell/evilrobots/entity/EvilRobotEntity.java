@@ -249,7 +249,7 @@ public class EvilRobotEntity extends Monster {
                 progressPositionInitialized = true;
                 getNavigation().moveTo(movingTarget, usingFlightNavigation ? 1.45D : 1.25D);
             }
-            if (terrainActionCooldown == 0 || bridgeBuildCooldown == 0) {
+            if (terrainActionCooldown == 0) {
                 performTerrainActions(movingTarget);
             }
         } else {
@@ -601,7 +601,7 @@ public class EvilRobotEntity extends Monster {
                 if (!footState.isAir() || !supportState.isAir()) continue;
 
                 boolean farSideSupported = false;
-                for (int landing = step + 1; landing <= Math.min(7, step + 3); landing++) {
+                for (int landing = step + 1; landing <= 10; landing++) {
                     BlockPos landingFoot = BlockPos.containing(getX() + direction.x * landing,
                             getY() - 0.1D, getZ() + direction.z * landing);
                     BlockPos landingSupport = landingFoot.below();
