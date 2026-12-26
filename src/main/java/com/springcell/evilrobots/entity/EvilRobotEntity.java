@@ -356,7 +356,8 @@ public class EvilRobotEntity extends Monster {
             };
             case "itsselo2" -> new String[] {
                     "ay",
-                    "pvp gelin lan anca kaçarsınız >:D"
+                    "pvp gelin lan anca kaçarsınız >:D",
+                    "benim adım selim menemen karapapatya"
             };
             case "springcell4216" -> new String[] {
                     "creeper patladı",
